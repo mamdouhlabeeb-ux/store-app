@@ -7116,10 +7116,10 @@ function tgtDetect(rows){
     rc:     find([/receipt\s*number/, /receipt/, /رقم الفاتورة|فاتورة/]),
     date:   find([/date/, /تاريخ/]),
     offer:  find([/order lines\/offer name/, /offer\s*name/, /offer/, /عرض|اوفر|أوفر/]),
-    disc:   find([/order lines\/discount/, /discount/, /خصم/]),
+    disc:   find([/order lines\/discount\s*\(%\)/, /discount\s*\(%\)/, /order lines\/discount(?!\s*amount)/, /discount(?!\s*amount)/, /خصم/]),
     prod:   find([/order lines\/product\/name/, /product\/name/, /product\s*name/, /product/, /المنتج|الصنف/]),
     gender: find([/order lines\/product\/gender/, /product\/gender/, /gender/, /الجنس/]),
-    price:  find([/order lines\/product\/sales price/, /product\/sales price/, /sales price/, /list price/, /سعر البيع/])
+    price:  find([/order lines\/discount amount/, /discount amount/, /order lines\/product\/sales price/, /product\/sales price/, /sales price/, /list price/, /سعر البيع/])
   }};
 }
 function tgtParseDate(v){
@@ -8165,7 +8165,7 @@ function btAggregate(rows, det, map, bc){
   const hasGen = map.gender >= 0;
   const hasPrice = map.price >= 0;
   const votes = {};
-  let hasDates = false, used = 0, maxDay = 0, nBranchless = 0, nOtherMonth = 0, nPriceBlank = 0;
+  let hasDates = false, used = 0, maxDay = 0, nBranchless = 0, nOtherMonth = 0, nPriceBlank = 0, onRows = 0, onAmt = 0;
   for(let i = start; i < rows.length; i++){
     const r = rows[i]; if(!r || !r.length) continue;
     if(!r.some(c=> c !== '' && c != null)) continue;
@@ -8218,15 +8218,23 @@ function btAggregate(rows, det, map, bc){
       const set = rcSets[key] || (rcSets[key] = new Set());
       if(!set.has(rc)){ set.add(rc); dv[2] += 1; }
     }
-    const sk = tgtNorm(sname || '(بدون اسم)');
-    const s = b.s[sk] || (b.s[sk] = { name:sname || '(بدون اسم)', d:{}, ret:0, retN:0 });
-    const sv = s.d[day] || (s.d[day] = [0, 0, 0]);
-    sv[0] += amt; sv[1] += qty;
-    if(amt < 0){ s.ret += amt; s.retN += 1; }
-    if(rc){
-      const key2 = bk + '|' + sk + '|' + day;
-      const set2 = rcSets[key2] || (rcSets[key2] = new Set());
-      if(!set2.has(rc)){ set2.add(rc); sv[2] += 1; }
+    // Sales Employee من غير رقم في أوله = اسم فرع = مرتجعات أونلاين: القيمة السالبة بتتحول موجبة وبتتضاف لمحقق الفرع (ومش بتتحسب بائع)
+    const isOnline = !!sname && !/^\s*\d/.test(sname);
+    if(isOnline){
+      const ov = b.on || (b.on = {}), od = ov[day] || (ov[day] = [0, 0, 0]);
+      if(amt < 0) od[0] += -amt; else if(amt > 0) od[1] += amt;
+      od[2] += 1; onRows++; onAmt += -amt;
+    } else {
+      const sk = tgtNorm(sname || '(بدون اسم)');
+      const s = b.s[sk] || (b.s[sk] = { name:sname || '(بدون اسم)', d:{}, ret:0, retN:0 });
+      const sv = s.d[day] || (s.d[day] = [0, 0, 0]);
+      sv[0] += amt; sv[1] += qty;
+      if(amt < 0){ s.ret += amt; s.retN += 1; }
+      if(rc){
+        const key2 = bk + '|' + sk + '|' + day;
+        const set2 = rcSets[key2] || (rcSets[key2] = new Set());
+        if(!set2.has(rc)){ set2.add(rc); sv[2] += 1; }
+      }
     }
     used++;
   }
@@ -8239,6 +8247,7 @@ function btAggregate(rows, det, map, bc){
   });
   Object.keys(branches).forEach(bk=>{
     const b = branches[bk];
+    if(b.on) Object.keys(b.on).forEach(d=>{ b.on[d][0] = Math.round(b.on[d][0] * 100) / 100; b.on[d][1] = Math.round(b.on[d][1] * 100) / 100; });
     if(b.od) Object.keys(b.od).forEach(d=> Object.keys(b.od[d]).forEach(l=>{ b.od[d][l][1] = Math.round(b.od[d][l][1] * 100) / 100; }));
     if(b.cd) Object.keys(b.cd).forEach(d=> Object.keys(b.cd[d]).forEach(c=>{ const v = b.cd[d][c]; v[0] = Math.round(v[0] * 100) / 100; v[1] = Math.round(v[1] * 100) / 100; }));
     if(b.gd) Object.keys(b.gd).forEach(d=> Object.keys(b.gd[d]).forEach(g=>{ const v = b.gd[d][g]; v[0] = Math.round(v[0] * 100) / 100; v[1] = Math.round(v[1] * 100) / 100; }));
@@ -8250,7 +8259,7 @@ function btAggregate(rows, det, map, bc){
   });
   const catGender = {};
   Object.keys(votes).forEach(c=>{ const v = votes[c]; catGender[c] = (v.wom >= v.men && v.wom >= v.oth) ? 'wom' : (v.men >= v.oth ? 'men' : 'oth'); });
-  return { branches, hasDates, ym:maxYM, maxDay, used, hasOff, hasCat, hasGen, hasPrice, catGender, diag:{ used, noBranch:nBranchless, otherMonth:nOtherMonth, priceBlank:nPriceBlank } };
+  return { branches, hasDates, ym:maxYM, maxDay, used, hasOff, hasCat, hasGen, hasPrice, catGender, diag:{ used, noBranch:nBranchless, otherMonth:nOtherMonth, priceBlank:nPriceBlank, onlineRows:onRows, onlineAmt:Math.round(onAmt) } };
 }
 function btBuildFromRaw(colIdx){
   const det = tgtDetect(btRaw.rows1);
@@ -8261,7 +8270,7 @@ function btBuildFromRaw(colIdx){
   bt.catGender = res.catGender || {};
   bt.colIdx = colIdx >= 0 ? colIdx : -1;
   bt.meta = { fileName:btRaw.fileName, uploadedAt:new Date().toISOString(), ym:res.ym, maxDay:res.maxDay, hasDates:res.hasDates, rows:res.used, branchCol:bc,
-    hasOff: res.hasOff, hasCat: res.hasCat, hasGen: res.hasGen, hasPrice: res.hasPrice, diag: res.diag,
+    onV: 2, hasOff: res.hasOff, hasCat: res.hasCat, hasGen: res.hasGen, hasPrice: res.hasPrice, diag: res.diag,
     cols:{ price:det.headers[det.map.price] || '', gender:det.headers[det.map.gender] || '', prod:det.headers[det.map.prod] || '', seller:det.headers[det.map.seller] || '', amt:det.headers[det.map.amt] || '', qty:det.headers[det.map.qty] || '', rc:det.headers[det.map.rc] || '', date:det.headers[det.map.date] || '' } };
   return { det, res, bc };
 }
@@ -8328,7 +8337,7 @@ function btCompute(){
   const rows = [], sellersAll = [], cross = [];
   bks.forEach(bk=>{
     const b = bt.branches[bk], tg = tByB[bk];
-    let amt = 0, qty = 0, rc = 0, ret = 0, retN = 0;
+    let amt = 0, qty = 0, rc = 0, ret = 0, retN = 0, onl = 0, onN = 0, onNeg = 0, onPos = 0;
     const daily = new Array(dim + 1).fill(0), dRc = new Array(dim + 1).fill(0);
     Object.keys(b.d).forEach(k=>{
       const d = +k; if(!inRange(d)) return;
@@ -8336,6 +8345,16 @@ function btCompute(){
       amt += v[0]; qty += v[1]; rc += v[2]; ret += v[3]; retN += v[4];
       if(d > 0 && d <= dim){ daily[d] += v[0]; dRc[d] += v[2]; }
     });
+    if(b.on) Object.keys(b.on).forEach(k=>{
+      const d = +k; if(!inRange(d)) return;
+      const v = b.on[k];
+      const v2 = bt.meta && bt.meta.onV >= 2;
+      const neg = v[0], pos = v2 ? v[1] : 0;
+      onNeg += neg; onPos += pos; onN += v2 ? v[2] : v[1];
+      if(d > 0 && d <= dim) daily[d] += neg - pos;
+    });
+    onl = onNeg - onPos;
+    const amtRaw = amt; amt += onl;
     const off = {}; let offN = 0, offA = 0;
     if(b.od) Object.keys(b.od).forEach(k=>{
       if(!inRange(+k)) return;
@@ -8399,10 +8418,10 @@ function btCompute(){
     const topS = active.length ? Math.max.apply(null, active.map(s=> s.amt)) : 0;
     const actAmt = active.reduce((t, s)=> t + s.amt, 0);
     const r = { bk, name:b.name, target, tracked: !!tg, abbr: tg ? tg.abbr : '', label: tg ? tg.abbr.toUpperCase() : b.name,
-      amt, qty, rc, ret, retN, gross: amt - ret, daily, dRc, exp, pct, pace, proj, projPct, remaining, reqDaily, curDaily, dl,
+      amt, amtRaw, onl, onN, onNeg, onPos, qty, rc, ret, retN, gross: amtRaw - ret, daily, dRc, exp, pct, pace, proj, projPct, remaining, reqDaily, curDaily, dl,
       atv: rc > 0 ? amt / rc : null, upt: rc > 0 ? qty / rc : null, status, sellers, active, sellerTarget:sT, cat, catA, catQ, uncA, gen, off, offN, offA, offPct: amt > 0 ? offA / amt * 100 : null,
       wd, wdN, bestDay, worstDay, weak, topShare: actAmt > 0 ? topS / actAmt * 100 : null,
-      perSeller: active.length ? actAmt / active.length : null, retRate: (amt - ret) > 0 ? -ret / (amt - ret) * 100 : null };
+      perSeller: active.length ? actAmt / active.length : null, retRate: (amtRaw - ret) > 0 ? -ret / (amtRaw - ret) * 100 : null };
     rows.push(r);
     active.forEach(s=>{ if(s.target > 0) sellersAll.push(s); });
   });
@@ -8445,6 +8464,7 @@ function btCompute(){
     nG: tracked.filter(r=> r.status === 'g').length, nY: tracked.filter(r=> r.status === 'y').length, nR: tracked.filter(r=> r.status === 'r').length,
     nHit: tracked.filter(r=> r.pct >= 100).length,
     unmatchedT: bt.targets.filter(t=> !map[btAKey(t.abbr)]) };
+  C.onl = sum(tracked, r=> r.onl); C.onN = sum(tracked, r=> r.onN); C.onNeg = sum(tracked, r=> r.onNeg); C.onPos = sum(tracked, r=> r.onPos);
   C.perSeller = C.sellersAll.length ? sum(C.sellersAll, s=> s.amt) / C.sellersAll.length : null;
   tracked.slice().sort((p, q)=> (q.pct || 0) - (p.pct || 0)).forEach((r, i)=>{ r.rank = i + 1; });
   return C;
@@ -8455,6 +8475,7 @@ function btInsights(r, C){
   const out = [];
   const add = (c, t)=> out.push({ c, t });
   const wdName = (i)=> BT_DAYS_AR[i];
+  if(r.onl) add('n', '↩️ المحقق ' + tgtF(r.amt) + ' = صافي المبيعات ' + tgtF(r.amtRaw) + ' + مرتجعات أونلاين ' + tgtF(r.onl) + ' (مرتجعات ' + tgtF(r.onNeg) + (r.onPos ? ' − تبديلات بفروق أسعار ' + tgtF(r.onPos) : '') + ')');
   if(r.target > 0){
     if(r.pct >= 100) add('g', '✅ الفرع حقق التارجت (' + tgtF(r.pct, 1) + '%) وزاد عنه بـ ' + tgtF(r.amt - r.target) + '.');
     else if(r.pace >= 100) add('g', '🟢 ماشي أعلى من المعدل: المفروض لحد يوم ' + C.today + ' ' + tgtF(r.exp) + ' والمحقق ' + tgtF(r.amt) + ' (سرعة ' + tgtF(r.pace, 1) + '%).');
@@ -8490,9 +8511,9 @@ function btInsights(r, C){
     const L = Object.keys(r.cat).map(code=> ({ code, a:r.cat[code][0] })).sort((p, q)=> q.a - p.a);
     const hi = L[0], P = L.filter(c=> c.a > 0), lo = P[P.length - 1];
     const shr = (v)=> r.catA > 0 ? v / r.catA * 100 : 0;
-    add('n', '🏷️ أكتر كاتيجري بيتباع في الفرع هو ' + hi.code + ' (مبيعاته بعيدًا عن الأوفرات ' + tgtF(hi.a) + ' يعني ' + tgtF(shr(hi.a), 1) + '% من مبيعات الفرع)');
+    add('n', '🏷️ أكتر كاتيجري بيتباع في الفرع هو ' + hi.code + ' (' + tgtF(hi.a) + ' يعني ' + tgtF(shr(hi.a), 1) + '% من مبيعات الفرع)');
     if(lo){
-      const loTxt = shr(lo.a) < 0.1 ? '(مبيعاته بعيدًا عن الأوفرات ' + tgtF(lo.a) + '، أقل من 0.1% من مبيعات الفرع)' : '(مبيعاته بعيدًا عن الأوفرات ' + tgtF(lo.a) + ' يعني ' + tgtF(shr(lo.a), 1) + '% من مبيعات الفرع)';
+      const loTxt = shr(lo.a) < 0.1 ? '(' + tgtF(lo.a) + '، أقل من 0.1% من مبيعات الفرع)' : '(' + tgtF(lo.a) + ' يعني ' + tgtF(shr(lo.a), 1) + '% من مبيعات الفرع)';
       add('n', '🔻 أقل كاتيجري بيتباع في الفرع هو ' + lo.code + ' ' + loTxt);
     }
     const gt = r.gen.men[0] + r.gen.wom[0] + r.gen.oth[0], cg = C.genTot.men[0] + C.genTot.wom[0] + C.genTot.oth[0];
@@ -8593,7 +8614,8 @@ function btRenderOverview(C){
   const pill = (p, k)=> tgtPill(p, k);
   h += '<div class="bt-kpis">' +
     btKpi('تارجت الشركة', tgtF(C.target), C.tracked.length + ' فرع') +
-    btKpi('المحقق', tgtF(C.amt), 'لحد يوم ' + C.today + ' من ' + C.dim) +
+    btKpi('المحقق', tgtF(C.amt), 'لحد يوم ' + C.today + ' من ' + C.dim + (C.onl ? ' • شامل مرتجعات أونلاين' : '')) +
+    (C.onl ? btKpi('مرتجعات أونلاين', '+' + tgtF(C.onl), 'مرتجعات ' + tgtF(C.onNeg) + (C.onPos ? ' − فروق أسعار ' + tgtF(C.onPos) : '') + ' • قبل الإضافة ' + tgtF(C.amt - C.onl)) : '') +
     btKpi('نسبة التحقيق', C.pct == null ? '—' : tgtF(C.pct, 1) + '%', 'المفروض ' + tgtF(C.expPct * 100, 1) + '%') +
     btKpi('المفروض لحد اليوم', tgtF(C.exp), 'السرعة ' + (C.pace == null ? '—' : tgtF(C.pace, 1) + '%')) +
     btKpi('التوقع آخر الشهر', tgtF(C.proj), C.projPct == null ? '' : tgtF(C.projPct, 1) + '% من التارجت') +
@@ -8604,6 +8626,7 @@ function btRenderOverview(C){
     btKpi('حالة الفروع', '✅' + C.nHit + ' 🟢' + (C.nG - C.nHit) + ' 🟡' + C.nY + ' 🔴' + C.nR, 'محقق / ماشي / قريب / متأخر') +
     '</div>';
   let warn = '';
+  if(C.onl) warn += '<div class="tgt-note">↩️ <b>المحقق شامل مرتجعات الأونلاين:</b> سطور Sales Employee اللي مفيهاش رقم في أولها (اسم فرع زي City Stars) بتتعتبر مرتجعات أونلاين. القيم السالبة (مرتجعات ' + tgtF(C.onNeg) + ') بتتحول موجبة، والقيم الموجبة (تبديل بفروق أسعار ' + tgtF(C.onPos) + ') بتتحسب معاها وبتتخصم منها، فالصافي المضاف لمحقق الفرع ' + tgtF(C.onl) + '. المحقق قبل الإضافة ' + tgtF(C.amt - C.onl) + '، وبعدها ' + tgtF(C.amt) + '. مش بتتحسب كبائع ولا بتأثر على الكاتيجري.</div>';
   if(C.unmatchedT.length) warn += '<div class="tgt-warn">اختصارات فيها تارجت ومالقيتش لها فرع في الشيت: <b>' + C.unmatchedT.map(t=> btE(t.abbr)).join('، ') + '</b> — اربطها من تاب "ربط الفروع".</div>';
   if(C.untracked.length) warn += '<div class="tgt-warn">فروع في الشيت من غير تارجت (مش داخلة في إجمالي الشركة): <b>' + C.untracked.map(r=> btE(r.name)).join('، ') + '</b>.</div>';
   h += warn;
@@ -8613,13 +8636,13 @@ function btRenderOverview(C){
   const mini = (arr)=> arr.map(r=> '<div class="bt-mini" data-bk="' + escapeAttr(r.bk) + '"><b>' + btE(r.label) + '</b><span>' + btE(r.name) + '</span>' + pill(r.pace, 'd') + '<em>' + tgtF(r.amt) + ' / ' + tgtF(r.exp) + '</em></div>').join('');
   h += '<div class="tgt-grid" style="margin-top:12px;"><div class="tgt-card"><h4>🚀 أفضل 3 فروع في السرعة (المحقق ÷ المفروض)</h4>' + mini(best) + '</div><div class="tgt-card"><h4>⚠️ أضعف 3 فروع في السرعة</h4>' + mini(worst) + '</div></div>';
   h += '<div class="tgt-dash-title">🎁 تحليل الأوفرات لإجمالي كل فرع <small style="font-size:12px;color:#6b7280;">(التفاصيل الكاملة في تاب "تحليل الأوفرات")</small></div>' + btOffersSummary(C);
-  h += '<div class="tgt-dash-title">🏷️ الكاتيجري — أعلى وأقل مبيعًا + نسبة MEN / WOM <small style="font-size:12px;color:#6b7280;">(على مستوى الشركة — بعيدًا عن الأوفرات)</small></div>' + btRenderCatCompany(C);
+  h += '<div class="tgt-dash-title">🏷️ الكاتيجري — أعلى وأقل مبيعًا + نسبة MEN / WOM <small style="font-size:12px;color:#6b7280;">(على مستوى الشركة)</small></div>' + btRenderCatCompany(C);
   h += '<div class="tgt-grid" style="margin-top:12px;"><div class="tgt-card"><h4>🎯 جودة البيع للفروع: UPT مقابل ATV</h4>' + btBubble(C) + '</div><div class="tgt-card"><h4>📅 أقوى أيام الأسبوع على مستوى الشركة</h4>' + btWeekdayBars(C.wdC, C.wdCn) + '</div></div>';
   return h;
 }
 function btRenderBranches(C){
   const cols = [
-    ['label', 'الفرع'], ['target', 'التارجت'], ['amt', 'المحقق'], ['pct', 'النسبة %'], ['exp', 'المفروض لحد اليوم'], ['pace', 'السرعة %'], ['projPct', 'التوقع آخر الشهر %'],
+    ['label', 'الفرع'], ['target', 'التارجت'], ['amt', 'المحقق (شامل مرتجعات الأونلاين)'], ['onl', 'منها مرتجعات أونلاين'], ['pct', 'النسبة %'], ['exp', 'المفروض لحد اليوم'], ['pace', 'السرعة %'], ['projPct', 'التوقع آخر الشهر %'],
     ['remaining', 'المتبقي'], ['reqDaily', 'مطلوب يوميًا'], ['curDaily', 'المتوسط اليومي'], ['atv', 'ATV'], ['upt', 'UPT'], ['rc', 'الفواتير'], ['sellersN', 'عدد البائعين'], ['status', 'الحالة']
   ];
   const val = (r, k)=> k === 'label' ? r.label : (k === 'sellersN' ? r.active.length : (k === 'status' ? ({ g:3, y:2, r:1, n:0 })[r.status] : r[k]));
@@ -8628,16 +8651,16 @@ function btRenderBranches(C){
     if(typeof a === 'string' || typeof b === 'string') return String(a).localeCompare(String(b)) * btSort.dir * -1;
     return ((a == null ? -Infinity : a) - (b == null ? -Infinity : b)) * btSort.dir;
   });
-  let h = '<div class="tgt-note">اضغط على عنوان أي عمود للترتيب، وعلى الفرع لفتح تحليله.</div><div class="tgt-wrap"><table class="tgt-table" style="min-width:1250px;"><thead><tr><th>#</th>';
+  let h = '<div class="tgt-note">اضغط على عنوان أي عمود للترتيب، وعلى الفرع لفتح تحليله.</div><div class="tgt-wrap"><table class="tgt-table" style="min-width:1400px;"><thead><tr><th>#</th>';
   cols.forEach(c=> { h += '<th class="bt-sort" data-sort="' + c[0] + '">' + c[1] + (btSort.key === c[0] ? (btSort.dir < 0 ? ' ▼' : ' ▲') : '') + '</th>'; });
   h += '</tr></thead><tbody>';
   rows.forEach((r, i)=>{
     h += '<tr class="bt-row" data-bk="' + escapeAttr(r.bk) + '"><td>' + (i + 1) + '</td><td class="nm"><b>' + btE(r.label) + '</b><div style="font-size:11px;color:#6b7280;font-weight:600;">' + btE(r.name) + '</div></td>' +
-      '<td class="num">' + (r.target ? tgtF(r.target) : '—') + '</td><td class="num"><b>' + tgtF(r.amt) + '</b></td><td>' + tgtPill(r.pct, 'm') + '</td><td class="num">' + (r.target ? tgtF(r.exp) : '—') + '</td><td>' + tgtPill(r.pace, 'd') + '</td><td>' + tgtPill(r.projPct, 'm') + '</td>' +
+      '<td class="num">' + (r.target ? tgtF(r.target) : '—') + '</td><td class="num"><b>' + tgtF(r.amt) + '</b></td><td class="num">' + (r.onl ? '+' + tgtF(r.onl) : '—') + '</td><td>' + tgtPill(r.pct, 'm') + '</td><td class="num">' + (r.target ? tgtF(r.exp) : '—') + '</td><td>' + tgtPill(r.pace, 'd') + '</td><td>' + tgtPill(r.projPct, 'm') + '</td>' +
       '<td class="num">' + (r.target ? tgtF(r.remaining) : '—') + '</td><td class="num">' + (r.target ? tgtF(r.reqDaily) : '—') + '</td><td class="num">' + tgtF(r.curDaily) + '</td><td class="num">' + tgtF(r.atv) + '</td><td class="num">' + tgtF(r.upt, 2) + '</td><td class="num">' + tgtF(r.rc) + '</td><td class="num">' + r.active.length + '</td><td>' + btStatusTxt(r) + '</td></tr>';
   });
   const t = C;
-  h += '</tbody><tfoot><tr><td></td><td class="nm">🏢 إجمالي الشركة (الفروع اللي ليها تارجت)</td><td class="num">' + tgtF(t.target) + '</td><td class="num">' + tgtF(t.amt) + '</td><td>' + tgtPill(t.pct, 'm') + '</td><td class="num">' + tgtF(t.exp) + '</td><td>' + tgtPill(t.pace, 'd') + '</td><td>' + tgtPill(t.projPct, 'm') + '</td><td class="num">' + tgtF(t.remaining) + '</td><td class="num">' + tgtF(t.reqDaily) + '</td><td class="num">' + tgtF(t.amt / t.today) + '</td><td class="num">' + tgtF(t.atv) + '</td><td class="num">' + tgtF(t.upt, 2) + '</td><td class="num">' + tgtF(t.rc) + '</td><td class="num">' + C.sellersAll.length + '</td><td></td></tr></tfoot></table></div>';
+  h += '</tbody><tfoot><tr><td></td><td class="nm">🏢 إجمالي الشركة (الفروع اللي ليها تارجت)</td><td class="num">' + tgtF(t.target) + '</td><td class="num">' + tgtF(t.amt) + '</td><td class="num">' + (t.onl ? '+' + tgtF(t.onl) : '—') + '</td><td>' + tgtPill(t.pct, 'm') + '</td><td class="num">' + tgtF(t.exp) + '</td><td>' + tgtPill(t.pace, 'd') + '</td><td>' + tgtPill(t.projPct, 'm') + '</td><td class="num">' + tgtF(t.remaining) + '</td><td class="num">' + tgtF(t.reqDaily) + '</td><td class="num">' + tgtF(t.amt / t.today) + '</td><td class="num">' + tgtF(t.atv) + '</td><td class="num">' + tgtF(t.upt, 2) + '</td><td class="num">' + tgtF(t.rc) + '</td><td class="num">' + C.sellersAll.length + '</td><td></td></tr></tfoot></table></div>';
   return h;
 }
 function btRenderBranch(C){
@@ -8648,7 +8671,8 @@ function btRenderBranch(C){
   let h = '<div class="bt-pick"><label>اختار الفرع: <select id="btBranchSel">' + rows.map(x=> '<option value="' + escapeAttr(x.bk) + '"' + (x.bk === btSel ? ' selected' : '') + '>' + btE(x.label) + (x.tracked ? '' : ' (من غير تارجت)') + ' — ' + btE(x.name) + '</option>').join('') + '</select></label></div>';
   h += '<div class="bt-kpis">' +
     btKpi('التارجت', r.target ? tgtF(r.target) : '—', r.rank ? 'ترتيبه ' + r.rank + ' من ' + C.tracked.length : '') +
-    btKpi('المحقق', tgtF(r.amt), r.pct == null ? '' : tgtF(r.pct, 1) + '% من التارجت') +
+    btKpi('المحقق', tgtF(r.amt), (r.pct == null ? '' : tgtF(r.pct, 1) + '% من التارجت') + (r.onl ? ' • شامل أونلاين' : '')) +
+    (r.onl ? btKpi('مرتجعات أونلاين', '+' + tgtF(r.onl), 'مرتجعات ' + tgtF(r.onNeg) + (r.onPos ? ' − فروق أسعار ' + tgtF(r.onPos) : '') + ' • قبل الإضافة ' + tgtF(r.amtRaw)) : '') +
     btKpi('المفروض لحد اليوم', r.target ? tgtF(r.exp) : '—', 'السرعة ' + (r.pace == null ? '—' : tgtF(r.pace, 1) + '%')) +
     btKpi('التوقع آخر الشهر', tgtF(r.proj), r.projPct == null ? '' : tgtF(r.projPct, 1) + '%') +
     btKpi('المتبقي', r.target ? tgtF(r.remaining) : '—', 'مطلوب يوميًا ' + (r.target ? tgtF(r.reqDaily) : '—')) +
@@ -8658,7 +8682,8 @@ function btRenderBranch(C){
     btKpi('الفواتير', tgtF(r.rc), tgtF(r.qty) + ' قطعة') +
     btKpi('الحالة', btStatusTxt(r), '') + '</div>';
   h += '<div class="tgt-dash-title">🧠 تحليل الأداء</div><div class="tgt-card wide"><ul class="bt-ins">' + btInsights(r, C).map(x=> '<li class="' + x.c + '">' + btE(x.t) + '</li>').join('') + '</ul></div>';
-  h += '<div class="tgt-dash-title">🏷️ الكاتيجري و MEN / WOM في الفرع <small style="font-size:12px;color:#6b7280;">(بعيدًا عن الأوفرات)</small></div>' + btRenderCatBranch(r, C);
+  h += '<div class="tgt-dash-title">🏷️ الكاتيجري و MEN / WOM في الفرع</div>' + btRenderCatBranch(r, C);
+  h += '<div class="tgt-dash-title">🎁 تحليل الأوفرات في الفرع</div>' + btRenderOffersBranch(r, C);
   h += '<div class="tgt-grid" style="margin-top:12px;"><div class="tgt-card wide"><h4>📊 المبيعات يوم بيوم مقابل المعدل اليومي للتارجت</h4>' + btDailyBars(r, C) + '<div class="tgt-legend"><span><i style="background:#16a34a"></i>فوق المعدل</span><span><i style="background:#f59e0b"></i>60%+ من المعدل</span><span><i style="background:#ef4444"></i>أقل</span></div></div>' +
     '<div class="tgt-card"><h4>📅 أيام الأسبوع في الفرع</h4>' + btWeekdayBars(r.wd, r.wdN) + '</div></div>';
   h += '<div class="tgt-dash-title">👥 بائعين الفرع <small style="font-size:12px;color:#6b7280;">تارجت البائع = تارجت الفرع ÷ عدد البائعين المحسوبين (' + r.active.length + ')</small></div>';
@@ -8719,9 +8744,9 @@ function btRenderHeat(C){
 }
 function btRenderReturns(C){
   const rows = C.rows.slice().sort((p, q)=> p.ret - q.ret);
-  let h = '<div class="tgt-dash-title">↩️ المرتجعات على مستوى الفرع</div><div class="tgt-wrap"><table class="tgt-table" style="min-width:760px;"><thead><tr><th>الفرع</th><th>قيمة المرتجع</th><th>عدد سطور المرتجع</th><th>مبيعات قبل المرتجع</th><th>نسبة المرتجع %</th><th>صافي المبيعات</th></tr></thead><tbody>';
+  let h = '<div class="tgt-dash-title">↩️ المرتجعات على مستوى الفرع</div><div class="tgt-wrap"><table class="tgt-table" style="min-width:760px;"><thead><tr><th>الفرع</th><th>قيمة المرتجع</th><th>عدد سطور المرتجع</th><th>مبيعات قبل المرتجع</th><th>نسبة المرتجع %</th><th>صافي المبيعات (قبل الأونلاين)</th><th>مرتجعات أونلاين (بتتضاف للمحقق)</th><th>المحقق الفعلي</th></tr></thead><tbody>';
   rows.forEach(r=>{
-    h += '<tr class="bt-row" data-bk="' + escapeAttr(r.bk) + '"><td class="nm"><b>' + btE(r.label) + '</b></td><td class="num">' + (r.ret < 0 ? tgtF(-r.ret) : '—') + '</td><td class="num">' + tgtF(r.retN) + '</td><td class="num">' + tgtF(r.gross) + '</td><td>' + (r.retRate == null ? '<span class="tgt-pill n">—</span>' : '<span class="tgt-pill ' + (r.retRate >= 10 ? 'r' : (r.retRate >= 5 ? 'y' : 'g')) + '">' + tgtF(r.retRate, 1) + '%</span>') + '</td><td class="num"><b>' + tgtF(r.amt) + '</b></td></tr>';
+    h += '<tr class="bt-row" data-bk="' + escapeAttr(r.bk) + '"><td class="nm"><b>' + btE(r.label) + '</b></td><td class="num">' + (r.ret < 0 ? tgtF(-r.ret) : '—') + '</td><td class="num">' + tgtF(r.retN) + '</td><td class="num">' + tgtF(r.gross) + '</td><td>' + (r.retRate == null ? '<span class="tgt-pill n">—</span>' : '<span class="tgt-pill ' + (r.retRate >= 10 ? 'r' : (r.retRate >= 5 ? 'y' : 'g')) + '">' + tgtF(r.retRate, 1) + '%</span>') + '</td><td class="num">' + tgtF(r.amtRaw) + '</td><td class="num">' + (r.onl ? '+' + tgtF(r.onl) : '—') + '</td><td class="num"><b>' + tgtF(r.amt) + '</b></td></tr>';
   });
   h += '</tbody></table></div>';
   const cross = C.cross.slice().sort((p, q)=> Math.abs(q.amt) - Math.abs(p.amt)).slice(0, 80);
@@ -8860,7 +8885,8 @@ function btCatBasis(){
   if(!bt.meta) return '';
   if(bt.meta.hasPrice === undefined) return '⚠️ الشيت اترفع قبل التحديث الأخير — ارفعه تاني عشان قيمة الكاتيجري تتحسب من سعر البيع.';
   const d = bt.meta.diag, parts = [];
-  parts.push(bt.meta.hasPrice ? 'قيمة كل كاتيجري = عدد القطع × Order Lines/Product/Sales Price (يعني سعر البيع قبل الخصومات والأوفرات، والمرتجع بالسالب).' : 'الشيت مفيهوش عمود Order Lines/Product/Sales Price فالقيمة محسوبة من Total (بعد الأوفرات).');
+  const pc = (bt.meta.cols && bt.meta.cols.price) || 'Order Lines/Discount Amount';
+  parts.push(bt.meta.hasPrice ? 'قيمة كل كاتيجري = عدد القطع × ' + pc + ' (والمرتجع بالسالب).' : 'الشيت مفيهوش عمود Order Lines/Discount Amount فالقيمة محسوبة من Total (بعد الأوفرات).');
   if(d){
     const x = [];
     x.push('اتحسب ' + tgtF(d.used) + ' سطر');
@@ -8909,7 +8935,7 @@ function btRenderCatCompany(C){
   h += '</tbody></table></div>';
   // جدول كل الكاتيجري
   let cum = 0;
-  h += '<div class="tgt-dash-title" style="font-size:15px;">📋 كل الكاتيجري (من الأعلى للأقل)</div><div class="tgt-wrap"><table class="tgt-table" style="min-width:820px;"><thead><tr><th>#</th><th>الكاتيجري</th><th>النوع</th><th>المبيعات (بعيدًا عن الأوفرات)</th><th>القطع</th><th>النسبة %</th><th>التراكمي %</th><th>عدد الفروع اللي بتبيعه</th><th>أقوى فرع</th></tr></thead><tbody>';
+  h += '<div class="tgt-dash-title" style="font-size:15px;">📋 كل الكاتيجري (من الأعلى للأقل)</div><div class="tgt-wrap"><table class="tgt-table" style="min-width:820px;"><thead><tr><th>#</th><th>الكاتيجري</th><th>النوع</th><th>المبيعات</th><th>القطع</th><th>النسبة %</th><th>التراكمي %</th><th>عدد الفروع اللي بتبيعه</th><th>أقوى فرع</th></tr></thead><tbody>';
   L.forEach((c, i)=>{
     cum += c.share;
     const bb = C.rows.find(r=> r.bk === c.bestBk);
@@ -8918,6 +8944,29 @@ function btRenderCatCompany(C){
   h += '</tbody><tfoot><tr><td></td><td class="nm">الإجمالي</td><td></td><td class="num"><b>' + tgtF(C.catTotal) + '</b></td><td class="num">' + tgtF(L.reduce((t, c)=> t + c.q, 0)) + '</td><td class="num">100%</td><td></td><td></td><td></td></tr></tfoot></table></div>';
   if(C.uncTot) h += '<p class="tgt-note">' + btCatBasis() + ' مبيعات بدون كاتيجري (اسم المنتج من غير كود بين قوسين): ' + tgtF(C.uncTot) + ' — مش داخلة في النسب. الكاتيجري = أول 3 حروف من الكود اللي بين () في Order Lines/Product/Name (مثلًا MSWB و MSWG بيتجمعوا في MSW).</p>';
   else h += '<p class="tgt-note">' + btCatBasis() + ' الكاتيجري = أول 3 حروف من الكود اللي بين () في Order Lines/Product/Name (مثلًا MSWB و MSWG بيتجمعوا في MSW). الأرقام لحد يوم ' + C.today + '.</p>';
+  return h;
+}
+
+function btRenderOffersBranch(r, C){
+  if(!bt.meta.hasOff) return '<div class="tgt-warn">الشيت مفيهوش عمود Order Lines/Offer Name أو Order Lines/Discount (%) — أو اترفع قبل التحديث، ارفعه تاني.</div>';
+  const labels = Object.keys(r.off);
+  if(!labels.length) return '<div class="tgt-note">مفيش أوفرات أو خصومات على فواتير الفرع ده.</div>';
+  const L = labels.map(l=> ({ l, n:r.off[l][0], a:r.off[l][1], sh: r.amt > 0 ? r.off[l][1] / r.amt * 100 : 0, cSh: (C.offTot[l] && C.offSales > 0) ? C.offTot[l].a / C.offSales * 100 : 0 })).sort((p, q)=> q.a - p.a);
+  const top = L[0];
+  let h = '<div class="bt-kpis">' +
+    btKpi('إجمالي قيمة الأوفرات', tgtF(r.offA), r.offPct == null ? '' : tgtF(r.offPct, 1) + '% من مبيعات الفرع') +
+    btKpi('فواتير الأوفرات', tgtF(r.offN), r.rc > 0 ? tgtF(r.offN / r.rc * 100, 1) + '% من فواتير الفرع' : '') +
+    btKpi('عدد الأوفرات', L.length, '') +
+    btKpi('أقوى أوفر (بالقيمة)', btE(top.l), tgtF(top.a) + ' • ' + tgtF(top.n) + ' فاتورة') + '</div>';
+  h += '<div class="tgt-card wide"><h4>🎁 ترتيب أوفرات ' + btE(r.label) + ' بالقيمة</h4>' +
+    btHBars(L.slice(0, 10).map(x=> ({ n:x.l, v:x.a, a:x.a, c:x.n, p:x.sh })), x=> tgtF(x.a) + ' • ' + tgtF(x.c) + ' فاتورة • ' + tgtF(x.p, 1) + '% من مبيعات الفرع', '#4f46e5') + '</div>';
+  h += '<div class="tgt-wrap" style="margin-top:12px;"><table class="tgt-table" style="min-width:760px;"><thead><tr><th>#</th><th>الأوفر</th><th>عدد الفواتير</th><th>قيمة الفواتير</th><th>نسبتها من مبيعات الفرع</th><th>نسبتها من مبيعات الشركة</th><th>الفرق (نقطة)</th></tr></thead><tbody>';
+  L.forEach((x, i)=>{
+    const d = x.sh - x.cSh;
+    h += '<tr><td>' + (i + 1) + '</td><td class="nm"><b>' + btE(x.l) + '</b></td><td class="num">' + tgtF(x.n) + '</td><td class="num"><b>' + tgtF(x.a) + '</b></td><td class="num">' + tgtF(x.sh, 1) + '%</td><td class="num">' + tgtF(x.cSh, 1) + '%</td><td><span class="tgt-pill ' + (d >= 0.5 ? 'g' : (d <= -0.5 ? 'y' : 'n')) + '">' + (d >= 0 ? '▲ ' : '▼ ') + tgtF(Math.abs(d), 1) + '</span></td></tr>';
+  });
+  h += '</tbody><tfoot><tr><td></td><td class="nm">الإجمالي</td><td class="num">' + tgtF(r.offN) + '</td><td class="num"><b>' + tgtF(r.offA) + '</b></td><td class="num">' + (r.offPct == null ? '—' : tgtF(r.offPct, 1) + '%') + '</td><td></td><td></td></tr></tfoot></table></div>';
+  h += '<p class="tgt-note">الفاتورة كلها بتتحسب على الأوفر لو أي سطر فيها له اسم أوفر، ولو مفيش اسم أوفر بتتحسب على نسبة الخصم. النسب من مبيعات الفرع (شاملة مرتجعات الأونلاين). الأرقام لحد يوم ' + C.today + '.</p>';
   return h;
 }
 function btRenderCatBranch(r, C){
@@ -8940,7 +8989,7 @@ function btRenderCatBranch(r, C){
   h += '<div class="tgt-grid"><div class="tgt-card"><h4>🔝 أعلى 5 كاتيجري في ' + btE(r.label) + '</h4>' + btCatBars(L.slice(0, 5), '#16a34a', C) + '</div>' +
     '<div class="tgt-card"><h4>🔻 أقل 5 كاتيجري في ' + btE(r.label) + '</h4>' + btCatBars(P.slice(-5).reverse(), '#f59e0b', C) + '</div></div>';
   h += '<div class="tgt-card wide" style="margin-top:12px;"><h4>👔👗 MEN و WOM — الفرع مقابل الشركة</h4>' + btGenBar(r.gen, '<b>' + btE(r.label) + '</b>') + '<div class="bt-gline">' + btGenLine(r.gen) + '</div>' + btGenBar(C.genTot, '<b>الشركة</b>') + '<div class="bt-gline">' + btGenLine(C.genTot) + '</div></div>';
-  h += '<div class="tgt-dash-title" style="font-size:15px;">📋 كل كاتيجري الفرع مقارنة بالشركة</div><div class="tgt-wrap"><table class="tgt-table" style="min-width:860px;"><thead><tr><th>#</th><th>الكاتيجري</th><th>النوع</th><th>مبيعات الفرع (بعيدًا عن الأوفرات)</th><th>القطع</th><th>نسبتها في الفرع</th><th>نسبتها في الشركة</th><th>الفرق (نقطة)</th><th>ترتيب الفرع فيها</th></tr></thead><tbody>';
+  h += '<div class="tgt-dash-title" style="font-size:15px;">📋 كل كاتيجري الفرع مقارنة بالشركة</div><div class="tgt-wrap"><table class="tgt-table" style="min-width:860px;"><thead><tr><th>#</th><th>الكاتيجري</th><th>النوع</th><th>مبيعات الفرع</th><th>القطع</th><th>نسبتها في الفرع</th><th>نسبتها في الشركة</th><th>الفرق (نقطة)</th><th>ترتيب الفرع فيها</th></tr></thead><tbody>';
   L.forEach((c, i)=>{
     const d = c.share - c.cShare, rk = C.catRank[c.code], pos = rk && rk.pos[r.bk];
     h += '<tr><td>' + (i + 1) + '</td><td class="nm"><b>' + btE(c.code) + '</b></td><td><span style="color:' + BT_GEN[c.gender].c + ';font-weight:900;">' + BT_GEN[c.gender].n + '</span></td><td class="num"><b>' + tgtF(c.a) + '</b></td><td class="num">' + tgtF(c.q) + '</td><td class="num">' + tgtF(c.share, 1) + '%</td><td class="num">' + tgtF(c.cShare, 1) + '%</td><td><span class="tgt-pill ' + (d >= 1 ? 'g' : (d <= -1 ? 'r' : 'y')) + '">' + (d >= 0 ? '▲ ' : '▼ ') + tgtF(Math.abs(d), 1) + '</span></td><td class="num">' + (pos ? pos + ' من ' + rk.n : '—') + '</td></tr>';
@@ -8986,12 +9035,12 @@ function btExport(){
   if(!btC) return;
   const C = btC;
   const wb = XLSX.utils.book_new();
-  const r1 = [['الفرع','الاسم','التارجت','المحقق','النسبة %','المفروض لحد اليوم ' + C.today,'السرعة %','التوقع آخر الشهر','التوقع %','المتبقي','مطلوب يوميًا','المتوسط اليومي','ATV','UPT','الفواتير','القطع','عدد البائعين','قيمة المرتجع','الحالة']];
-  C.rows.forEach(r=> r1.push([r.label, r.name, Math.round(r.target), Math.round(r.amt), r.pct == null ? '' : Math.round(r.pct * 10) / 10, Math.round(r.exp), r.pace == null ? '' : Math.round(r.pace * 10) / 10, Math.round(r.proj), r.projPct == null ? '' : Math.round(r.projPct * 10) / 10, Math.round(r.remaining), Math.round(r.reqDaily), Math.round(r.curDaily), r.atv == null ? '' : Math.round(r.atv), r.upt == null ? '' : Math.round(r.upt * 100) / 100, r.rc, r.qty, r.active.length, Math.round(-r.ret), btStatusTxt(r)]));
-  r1.push([]); r1.push(['إجمالي الشركة', '', Math.round(C.target), Math.round(C.amt), C.pct == null ? '' : Math.round(C.pct * 10) / 10, Math.round(C.exp), C.pace == null ? '' : Math.round(C.pace * 10) / 10, Math.round(C.proj), C.projPct == null ? '' : Math.round(C.projPct * 10) / 10, Math.round(C.remaining), Math.round(C.reqDaily), Math.round(C.amt / C.today), C.atv == null ? '' : Math.round(C.atv), C.upt == null ? '' : Math.round(C.upt * 100) / 100, C.rc, C.qty]);
+  const r1 = [['الفرع','الاسم','التارجت','المحقق (شامل مرتجعات الأونلاين)','منها مرتجعات أونلاين','النسبة %','المفروض لحد اليوم ' + C.today,'السرعة %','التوقع آخر الشهر','التوقع %','المتبقي','مطلوب يوميًا','المتوسط اليومي','ATV','UPT','الفواتير','القطع','عدد البائعين','قيمة المرتجع','الحالة']];
+  C.rows.forEach(r=> r1.push([r.label, r.name, Math.round(r.target), Math.round(r.amt), Math.round(r.onl), r.pct == null ? '' : Math.round(r.pct * 10) / 10, Math.round(r.exp), r.pace == null ? '' : Math.round(r.pace * 10) / 10, Math.round(r.proj), r.projPct == null ? '' : Math.round(r.projPct * 10) / 10, Math.round(r.remaining), Math.round(r.reqDaily), Math.round(r.curDaily), r.atv == null ? '' : Math.round(r.atv), r.upt == null ? '' : Math.round(r.upt * 100) / 100, r.rc, r.qty, r.active.length, Math.round(-r.ret), btStatusTxt(r)]));
+  r1.push([]); r1.push(['إجمالي الشركة', '', Math.round(C.target), Math.round(C.amt), Math.round(C.onl), C.pct == null ? '' : Math.round(C.pct * 10) / 10, Math.round(C.exp), C.pace == null ? '' : Math.round(C.pace * 10) / 10, Math.round(C.proj), C.projPct == null ? '' : Math.round(C.projPct * 10) / 10, Math.round(C.remaining), Math.round(C.reqDaily), Math.round(C.amt / C.today), C.atv == null ? '' : Math.round(C.atv), C.upt == null ? '' : Math.round(C.upt * 100) / 100, C.rc, C.qty]);
   XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(r1), 'Branches');
   if(bt.meta.hasCat && C.catList.length){
-    const cd = [['الكاتيجري', 'النوع', 'المبيعات (بعيدًا عن الأوفرات)', 'القطع', 'النسبة %', 'عدد الفروع', 'أقوى فرع', 'مبيعات أقوى فرع']];
+    const cd = [['الكاتيجري', 'النوع', 'المبيعات', 'القطع', 'النسبة %', 'عدد الفروع', 'أقوى فرع', 'مبيعات أقوى فرع']];
     C.catList.forEach(c=>{ const bb = C.rows.find(r=> r.bk === c.bestBk); cd.push([c.code, BT_GEN[c.gender].n, Math.round(c.a), Math.round(c.q), Math.round(c.share * 10) / 10, c.nb, bb ? bb.label : '', Math.round(c.bestA)]); });
     cd.push([]); cd.push(['MEN', '', Math.round(C.genTot.men[0]), Math.round(C.genTot.men[1])]); cd.push(['WOM', '', Math.round(C.genTot.wom[0]), Math.round(C.genTot.wom[1])]); cd.push(['أخرى', '', Math.round(C.genTot.oth[0]), Math.round(C.genTot.oth[1])]);
     XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(cd), 'Categories');
