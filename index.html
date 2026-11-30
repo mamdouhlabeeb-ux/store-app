@@ -1465,10 +1465,12 @@ service cloud.firestore {
     .tgt-tabs{display:flex;gap:8px;margin:4px 0 12px;flex-wrap:wrap;}
     .tgt-tabs button{flex:1 1 160px;border:1px solid #cdd3db;background:#fff;border-radius:12px;padding:10px 14px;font-family:inherit;font-size:15px;font-weight:900;color:#475569;cursor:pointer;}
     .tgt-tabs button.on{background:linear-gradient(135deg,#064e3b,#0f766e);color:#fff;border-color:#064e3b;box-shadow:0 6px 16px rgba(6,78,59,.25);}
-    #tgtCmTopBox{background:linear-gradient(135deg,#7c2d12,#b45309 55%,#0f766e);color:#fff;border-radius:16px;padding:14px 16px;margin:10px 0 14px;box-shadow:0 10px 26px rgba(124,45,18,.28);}
-    #tgtCmTopBox select{padding:6px 8px;border-radius:8px;border:1px solid rgba(255,255,255,.5);background:rgba(0,0,0,.35);color:#fff;font-family:inherit;font-weight:800;font-size:14px;max-width:260px;}
-    #tgtCmTopBox select option{color:#111;background:#fff;}
-    #tgtCmTopBox .tgt-settings input{width:120px;}
+    #tgtCmTopBox,#tgtSimBox{background:linear-gradient(135deg,#7c2d12,#b45309 55%,#0f766e);color:#fff;border-radius:16px;padding:14px 16px;margin:10px 0 14px;box-shadow:0 10px 26px rgba(124,45,18,.28);}
+    #tgtCmTopBox select,#tgtSimBox select{padding:6px 8px;border-radius:8px;border:1px solid rgba(255,255,255,.5);background:rgba(0,0,0,.35);color:#fff;font-family:inherit;font-weight:800;font-size:14px;max-width:260px;}
+    #tgtCmTopBox select option,#tgtSimBox select option{color:#111;background:#fff;}
+    #tgtCmTopBox .tgt-settings input,#tgtSimBox .tgt-settings input{width:120px;}
+    #tgtSimBox .tgt-kpi b{font-size:18px;}
+    #tgtSimTable tr.hit td{background:#fef3c7 !important;font-weight:900;}
     #tgtCmTopBox .tgt-kpi b{font-size:18px;}
     .tgt-kpi.big b{font-size:22px !important;}
     #tgtWkTopBox{position:sticky;top:0;z-index:30;background:linear-gradient(135deg,#1e3a8a,#0369a1 55%,#0f766e);color:#fff;border-radius:16px;padding:14px 16px;margin:10px 0 14px;box-shadow:0 10px 26px rgba(30,58,138,.28);}
@@ -1672,6 +1674,25 @@ service cloud.firestore {
     <div id="tgtCmWarn"></div>
     <div id="tgtCmTable"></div>
     <p class="tgt-note" id="tgtCmNote"></p>
+
+    <div class="tgt-dash-title">🧪 حساب تارجت افتراضي</div>
+    <div id="tgtSimBox">
+      <div class="tgt-settings" style="margin-top:0;">
+        <label>الوظيفة
+          <select id="tgtSimRole">
+            <option value="COO">STORE COORDINATOR</option>
+            <option value="MER">STORE MERCHANDIS</option>
+            <option value="MGR">STORE MANGER</option>
+            <option value="AST">STORE ASSIST MANGER</option>
+          </select>
+        </label>
+        <label>التارجت <input id="tgtSimTarget" inputmode="decimal" autocomplete="off" placeholder="مثلاً 100000"></label>
+        <label>نسبة التحقيق % <input id="tgtSimPct" inputmode="decimal" autocomplete="off" placeholder="مثلاً 100"></label>
+      </div>
+      <div class="tgt-kpis" id="tgtSimKpis" style="margin-top:10px;"></div>
+    </div>
+    <div id="tgtSimTable"></div>
+    <p class="tgt-note" id="tgtSimNote"></p>
   </div>
 </div>
 
@@ -9618,6 +9639,39 @@ function tgtRenderComm(){
   $('tgtCmKpis').innerHTML = kp;
   $('tgtCmTable').innerHTML = tb;
   $('tgtCmNote').textContent = note;
+  tgtRenderSim();
+}
+var tgtSim = { role:'COO', t:0, p:0 };
+function tgtSimLockHtml(){
+  return '<div class="tgt-note" style="background:#fff7ed;border:1px solid #fdba74;border-radius:12px;padding:14px;text-align:center;">' +
+    '<div style="font-size:15px;font-weight:900;margin-bottom:8px;">🔒 عمولة المدير ونائب المدير محمية بكود</div>' +
+    '<input type="password" id="tgtSimCode" placeholder="اكتب الكود" autocomplete="off" style="padding:8px 10px;border-radius:8px;border:1px solid #cdd3db;font-family:inherit;font-size:14px;text-align:center;"> ' +
+    '<button class="btn-primary" id="tgtSimUnlock" type="button">فتح</button>' +
+    '<div id="tgtSimLockMsg" style="margin-top:6px;font-weight:800;color:#b91c1c;"></div></div>';
+}
+function tgtRenderSim(){
+  if(!$('tgtSimTable')) return;
+  const role = tgtSim.role, T = tgtSim.t, P = tgtSim.p;
+  $('tgtSimRole').value = role;
+  let kp = '', tb = '', note = '';
+  if((role === 'MGR' || role === 'AST') && !tgtCmUnlocked){
+    tb = tgtSimLockHtml();
+  } else if(!(T > 0) || !(P > 0)){
+    note = 'اكتب التارجت ونسبة التحقيق وهيظهرلك العمولة.';
+  } else {
+    const gross = T * P / 100;
+    const r = tgtCmCalc(gross, T, role);
+    kp = tgtCmKpi('التارجت', tgtF(T)) + tgtCmKpi('المحقق (التارجت × النسبة)', tgtF(gross)) +
+      tgtCmKpi('الشريحة / نسبة الصرف', r.k < 0 ? 'أقل من 90%' : (TGT_CM_TIERS[r.k] + '% / ' + r.rate.toFixed(2) + '%')) +
+      tgtCmKpi('الصافي بعد خصم 14%', tgtF(r.net)) + tgtCmKpi('💰 العمولة', tgtF(r.comm, 2), true);
+    tb = '<div class="tgt-wrap" style="margin-top:12px;"><table class="tgt-table" style="min-width:560px;"><thead><tr><th>الشريحة</th><th>المحقق المطلوب</th><th>الصافي (−14%)</th><th>نسبة الصرف</th><th>العمولة</th></tr></thead><tbody>' +
+      TGT_CM_TIERS.map((t, i)=>{ const g = T * t / 100, x = tgtCmCalc(g, T, role); return '<tr' + (i === r.k ? ' class="hit"' : '') + '><td>' + t + '%</td><td class="num">' + tgtF(g) + '</td><td class="num">' + tgtF(x.net) + '</td><td class="num">' + TGT_CM_RATES[role][i].toFixed(2) + '%</td><td class="num">' + tgtF(x.comm, 2) + '</td></tr>'; }).join('') +
+      '</tbody></table></div>';
+    note = TGT_CM_NAMES[role] + ': حساب افتراضي. المحقق = التارجت × نسبة التحقيق، والنسبة بتتقرّب لأقرب رقم صحيح لتحديد الشريحة، والعمولة = (المحقق − 14%) × نسبة الصرف. الصف المظلل هو شريحتك، والباقي بيوريك العمولة لو وصلت لأي شريحة تانية. أقل من 90% مفيش عمولة.';
+  }
+  $('tgtSimKpis').innerHTML = kp;
+  $('tgtSimTable').innerHTML = tb;
+  $('tgtSimNote').textContent = note;
 }
 (function(){
   const pane = $('tgtPaneComm'); if(!pane) return;
@@ -9626,6 +9680,7 @@ function tgtRenderComm(){
     if(id === 'tgtCmRole') tgtCm.role = e.target.value;
     else if(id === 'tgtCmPeriod') tgtCm.period = e.target.value;
     else if(id === 'tgtCmWho') tgtCm.who = e.target.value;
+    else if(id === 'tgtSimRole'){ tgtSim.role = e.target.value; tgtRenderSim(); return; }
     else return;
     if(role_isOther()) tgtCmUnlocked = false;
     tgtRenderComm();
@@ -9637,9 +9692,19 @@ function tgtRenderComm(){
     if(v === tgtCmGetCode()){ tgtCmUnlocked = true; tgtRenderComm(); }
     else { msg('tgtCmLockMsg', 'الكود غلط', false); if($('tgtCmCode')) $('tgtCmCode').select(); }
   }
+  function trySimUnlock(){
+    const v = ($('tgtSimCode') && $('tgtSimCode').value) || '';
+    if(v === tgtCmGetCode()){ tgtCmUnlocked = true; tgtRenderComm(); }
+    else { msg('tgtSimLockMsg', 'الكود غلط', false); if($('tgtSimCode')) $('tgtSimCode').select(); }
+  }
+  pane.addEventListener('input', (e)=>{
+    if(e.target.id === 'tgtSimTarget'){ tgtSim.t = Math.max(0, tgtNum(e.target.value)); tgtRenderSim(); }
+    else if(e.target.id === 'tgtSimPct'){ tgtSim.p = Math.max(0, tgtNum(e.target.value)); tgtRenderSim(); }
+  });
   pane.addEventListener('click', (e)=>{
     const id = e.target.id;
-    if(id === 'tgtCmUnlock') tryUnlock();
+    if(id === 'tgtSimUnlock') trySimUnlock();
+    else if(id === 'tgtCmUnlock') tryUnlock();
     else if(id === 'tgtCmRelock'){ tgtCmUnlocked = false; tgtRenderComm(); }
     else if(id === 'tgtCmChange'){
       const o = $('tgtCmOld').value, n = $('tgtCmNew').value, n2 = $('tgtCmNew2').value;
@@ -9651,7 +9716,7 @@ function tgtRenderComm(){
       msg('tgtCmCtrlMsg', 'تم تغيير الكود', true);
     }
   });
-  pane.addEventListener('keydown', (e)=>{ if(e.key === 'Enter' && e.target.id === 'tgtCmCode'){ e.preventDefault(); tryUnlock(); } });
+  pane.addEventListener('keydown', (e)=>{ if(e.key === 'Enter' && e.target.id === 'tgtCmCode'){ e.preventDefault(); tryUnlock(); } else if(e.key === 'Enter' && e.target.id === 'tgtSimCode'){ e.preventDefault(); trySimUnlock(); } });
 })();
 $('tgtWkTarget') && $('tgtWkTarget').addEventListener('change', ()=>{ tgt.weekTarget = Math.max(0, tgtNum($('tgtWkTarget').value)); tgtPersist(); tgtRender(); });
 $('tgtWkTarget') && $('tgtWkTarget').addEventListener('keydown', e=>{ if(e.key === 'Enter'){ e.preventDefault(); e.currentTarget.blur(); } });
