@@ -1465,6 +1465,12 @@ service cloud.firestore {
     .tgt-tabs{display:flex;gap:8px;margin:4px 0 12px;flex-wrap:wrap;}
     .tgt-tabs button{flex:1 1 160px;border:1px solid #cdd3db;background:#fff;border-radius:12px;padding:10px 14px;font-family:inherit;font-size:15px;font-weight:900;color:#475569;cursor:pointer;}
     .tgt-tabs button.on{background:linear-gradient(135deg,#064e3b,#0f766e);color:#fff;border-color:#064e3b;box-shadow:0 6px 16px rgba(6,78,59,.25);}
+    #tgtCmTopBox{background:linear-gradient(135deg,#7c2d12,#b45309 55%,#0f766e);color:#fff;border-radius:16px;padding:14px 16px;margin:10px 0 14px;box-shadow:0 10px 26px rgba(124,45,18,.28);}
+    #tgtCmTopBox select{padding:6px 8px;border-radius:8px;border:1px solid rgba(255,255,255,.5);background:rgba(0,0,0,.35);color:#fff;font-family:inherit;font-weight:800;font-size:14px;max-width:260px;}
+    #tgtCmTopBox select option{color:#111;background:#fff;}
+    #tgtCmTopBox .tgt-settings input{width:120px;}
+    #tgtCmTopBox .tgt-kpi b{font-size:18px;}
+    .tgt-kpi.big b{font-size:22px !important;}
     #tgtWkTopBox{position:sticky;top:0;z-index:30;background:linear-gradient(135deg,#1e3a8a,#0369a1 55%,#0f766e);color:#fff;border-radius:16px;padding:14px 16px;margin:10px 0 14px;box-shadow:0 10px 26px rgba(30,58,138,.28);}
     .tgt-settings input.wide{width:92px;}
     .tgt-seg{display:inline-flex;border:1px solid #cdd3db;border-radius:999px;overflow:hidden;}
@@ -1556,6 +1562,7 @@ service cloud.firestore {
   <div class="tgt-tabs" id="tgtTabs">
     <button type="button" class="on" data-tgt-tab="month">📅 التارجت الشهري</button>
     <button type="button" data-tgt-tab="week">🗓 التارجت الأسبوعي</button>
+    <button type="button" data-tgt-tab="comm">🧮 احسب عمولتك</button>
   </div>
   <p class="tgt-note">
     ارفع شيت المبيعات: التاب الأول فيه (Total ، Order Lines/Quantity ، Receipt Number ، عمود اسم البائع، وعمود التاريخ لو موجود)، والتاب التاني فيه أسماء السيلز في الفرع. التارجت بيتوزع على البائعين المستمرين بنسبة أيام عمل كل واحد، ولما بائع يترك العمل بيتثبّت له اللي حققه لحد يوم خروجه ويتخصم من تارجت الفرع والباقي يتوزع على الباقيين.
@@ -1639,6 +1646,32 @@ service cloud.firestore {
 
     <div class="tgt-dash-title">📊 داش بورد الفرع <small id="tgtWkPer4" style="font-size:13px;font-weight:800;color:#0369a1;"></small></div>
     <div id="tgtWkDash"></div>
+  </div>
+
+  <div id="tgtPaneComm" style="display:none;">
+    <div id="tgtCmTopBox">
+      <div class="tgt-top"><div class="tgt-kpis" id="tgtCmKpis"></div></div>
+      <div class="tgt-settings">
+        <label>الوظيفة
+          <select id="tgtCmRole">
+            <option value="MGR">STORE MANGER</option>
+            <option value="AST">STORE ASSIST MANGER</option>
+            <option value="COO">STORE COORDINATOR</option>
+            <option value="MER">STORE MERCHANDIS</option>
+          </select>
+        </label>
+        <label>الحساب على
+          <select id="tgtCmPeriod">
+            <option value="month">التارجت الشهري</option>
+            <option value="week">التارجت الأسبوعي</option>
+          </select>
+        </label>
+        <label id="tgtCmWhoWrap" style="display:none;">اختار اسمك <select id="tgtCmWho"></select></label>
+      </div>
+    </div>
+    <div id="tgtCmWarn"></div>
+    <div id="tgtCmTable"></div>
+    <p class="tgt-note" id="tgtCmNote"></p>
   </div>
 </div>
 
@@ -7443,6 +7476,7 @@ function tgtRender(){
   tgtRenderDash(C);
   tgtRenderOffersDash(C);
   tgtRenderWeek();
+  try{ tgtRenderComm(); }catch(e){ console.warn('commission tab', e); }
 }
 
 
@@ -9456,13 +9490,169 @@ $('tgtTable') && $('tgtTable').addEventListener('change', (event)=>{
 
 let tgtTab = 'month';
 function tgtSetTab(t){
-  tgtTab = t === 'week' ? 'week' : 'month';
-  const pm = $('tgtPaneMonth'), pw = $('tgtPaneWeek');
+  tgtTab = (t === 'week' || t === 'comm') ? t : 'month';
+  const pm = $('tgtPaneMonth'), pw = $('tgtPaneWeek'), pc = $('tgtPaneComm');
   if(pm) pm.style.display = tgtTab === 'month' ? '' : 'none';
   if(pw) pw.style.display = tgtTab === 'week' ? '' : 'none';
+  if(pc) pc.style.display = tgtTab === 'comm' ? '' : 'none';
+  if(tgtTab !== 'comm') tgtCmUnlocked = false;
+  if(tgtTab === 'comm'){ try{ tgtRenderComm(); }catch(e){ console.warn('commission tab', e); } }
   document.querySelectorAll('#tgtTabs button[data-tgt-tab]').forEach(b=> b.classList.toggle('on', b.getAttribute('data-tgt-tab') === tgtTab));
 }
 $('tgtTabs') && $('tgtTabs').addEventListener('click', (e)=>{ const b = e.target.closest('button[data-tgt-tab]'); if(b) tgtSetTab(b.getAttribute('data-tgt-tab')); });
+
+/* ---------- احسب عمولتك ---------- */
+const TGT_CM_TIERS = [90, 95, 100, 110, 120];
+const TGT_CM_TAX = 0.14;
+const TGT_CM_RATES = {
+  MGR: [0.30, 0.40, 0.50, 0.60, 0.70],
+  AST: [0.15, 0.20, 0.25, 0.30, 0.35],
+  COO: [0.45, 0.85, 1.13, 1.41, 1.60],
+  MER: [0.04, 0.08, 0.10, 0.13, 0.22]
+};
+const TGT_CM_NAMES = { MGR:'STORE MANGER', AST:'STORE ASSIST MANGER', COO:'STORE COORDINATOR', MER:'STORE MERCHANDIS' };
+let tgtCm = { role:'MGR', period:'month', who:'' };
+var tgtCmUnlocked = false;
+function tgtCmGetCode(){ try{ return localStorage.getItem('tgtCmLockCode') || 'admin'; }catch(e){ return 'admin'; } }
+function tgtCmSetCode(c){ try{ localStorage.setItem('tgtCmLockCode', c); return true; }catch(e){ return false; } }
+function tgtCmLockHtml(){
+  return '<div class="tgt-note" style="background:#fff7ed;border:1px solid #fdba74;border-radius:12px;padding:14px;text-align:center;">' +
+    '<div style="font-size:15px;font-weight:900;margin-bottom:8px;">🔒 عمولة المدير ونائب المدير محمية بكود</div>' +
+    '<input type="password" id="tgtCmCode" placeholder="اكتب الكود" autocomplete="off" style="padding:8px 10px;border-radius:8px;border:1px solid #cdd3db;font-family:inherit;font-size:14px;text-align:center;"> ' +
+    '<button class="btn-primary" id="tgtCmUnlock" type="button">فتح</button>' +
+    '<div id="tgtCmLockMsg" style="margin-top:6px;font-weight:800;color:#b91c1c;"></div></div>';
+}
+function tgtCmCtrlHtml(){
+  const inp = 'padding:7px 9px;border-radius:8px;border:1px solid #cdd3db;font-family:inherit;font-size:13px;';
+  return '<div class="tgt-note" style="margin-top:10px;"><button class="export-btn" id="tgtCmRelock" type="button">🔒 قفل</button> ' +
+    '<details style="display:inline-block;vertical-align:top;margin-inline-start:8px;"><summary style="cursor:pointer;font-weight:800;">🔑 تغيير الكود</summary>' +
+    '<div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap;align-items:center;">' +
+    '<input type="password" id="tgtCmOld" placeholder="الكود الحالي" autocomplete="off" style="' + inp + '">' +
+    '<input type="password" id="tgtCmNew" placeholder="الكود الجديد" autocomplete="off" style="' + inp + '">' +
+    '<input type="password" id="tgtCmNew2" placeholder="تأكيد الكود الجديد" autocomplete="off" style="' + inp + '">' +
+    '<button class="btn-primary" id="tgtCmChange" type="button">حفظ الكود</button></div>' +
+    '<div id="tgtCmCtrlMsg" style="margin-top:6px;font-weight:800;"></div></details></div>';
+}
+/* الشريحة بتتحدد من المحقق قبل خصم 14%، والعمولة = (المحقق − 14%) × نسبة الصرف */
+function tgtCmCalc(gross, target, role){
+  const net = gross * (1 - TGT_CM_TAX);
+  const pct = target > 0 ? gross / target * 100 : null;
+  let k = -1;
+  const pr = pct == null ? null : Math.round(pct + 1e-9);   // النسبة بتتقرّب لأقرب رقم صحيح قبل تحديد الشريحة (99.5 = 100)
+  if(pr != null) TGT_CM_TIERS.forEach((x, i)=>{ if(pr >= x) k = i; });
+  const rate = k < 0 ? 0 : TGT_CM_RATES[role][k];
+  return { gross, net, pct, k, rate, comm: net * rate / 100 };
+}
+/* مرتجعات الأونلاين: أي اسم في عمود البائع مش بادئ برقم = اسم فرع (City Stars ...). السالب بيتحول لموجب ويتضاف، والموجب (تبديل بفروق أسعار) بيتحسب معاهم */
+function tgtCmOnline(wk, R){
+  let neg = 0, pos = 0;
+  Object.keys(tgt.agg).forEach(k=>{
+    const a = tgt.agg[k], nm = String(a.name || '').trim();
+    if(!nm || nm === '(بدون اسم)' || /^[0-9٠-٩]/.test(nm)) return;
+    Object.keys(a.d).forEach(d=>{
+      const day = +d;
+      if(wk && !(day >= R.ws && day <= R.we)) return;
+      const v = a.d[d][0] || 0;
+      if(v < 0) neg += -v; else pos += v;
+    });
+  });
+  return { neg, pos, net: neg - pos };
+}
+function tgtCmKpi(label, val, big){ return '<div class="tgt-kpi' + (big ? ' big' : '') + '"><span>' + label + '</span><b>' + val + '</b></div>'; }
+function tgtCmKpis(r, targetLabel, target, grossLabel, extra){
+  return tgtCmKpi(targetLabel, tgtF(target)) + (extra || '') + tgtCmKpi(grossLabel, tgtF(r.gross)) +
+    tgtCmKpi('نسبة التحقيق (قبل الضريبة)', r.pct == null ? '—' : tgtF(r.pct, 1) + '%') +
+    tgtCmKpi('الشريحة / نسبة الصرف', r.k < 0 ? 'أقل من 90%' : (TGT_CM_TIERS[r.k] + '% / ' + r.rate.toFixed(2) + '%')) +
+    tgtCmKpi('الصافي بعد خصم 14%', tgtF(r.net)) +
+    tgtCmKpi('💰 العمولة', tgtF(r.comm, 2), true);
+}
+function tgtRenderComm(){
+  if(!$('tgtCmTable')) return;
+  const role = tgtCm.role, wk = tgtCm.period === 'week';
+  const C = wk ? tgtComputeWeek() : tgtCompute();
+  const B = wk ? (tgt.weekTarget || 0) : (tgt.branchTarget || 0);
+  const rows = C.rows.filter(r=> !r.left);
+  const pLbl = wk ? 'الأسبوعي' : 'الشهري';
+  const locked = (role === 'MGR' || role === 'AST') && !tgtCmUnlocked;
+  $('tgtCmRole').value = role; $('tgtCmPeriod').value = tgtCm.period;
+  $('tgtCmWhoWrap').style.display = role === 'COO' ? '' : 'none';
+
+  const sel = $('tgtCmWho'), names = rows.map(r=> r.s.name), sig = names.join('|');
+  if(sel.dataset.sig !== sig){ sel.innerHTML = names.map(n=> '<option value="' + escapeHtml(n) + '">' + escapeHtml(n) + '</option>').join(''); sel.dataset.sig = sig; }
+  if(names.indexOf(tgtCm.who) < 0) tgtCm.who = names[0] || '';
+  sel.value = tgtCm.who;
+
+  let warn = '', kp = '', tb = '', note = '', info = '';
+  const hasData = tgt.sellers.length > 0 || C.totAmt > 0;
+  if(!hasData) warn = '<div class="tgt-warn">ارفع شيت المبيعات الأول عشان تتحسب العمولة.</div>';
+  else if(!locked && !(B > 0) && (role === 'MGR' || role === 'AST')) warn = '<div class="tgt-warn">اكتب تارجت الفرع ' + pLbl + ' في التاب بتاعه الأول.</div>';
+
+  if(locked){
+    tb = tgtCmLockHtml();
+    note = 'عمولة المدير ونائب المدير بتظهر بعد إدخال الكود.';
+  } else if(role === 'MGR' || role === 'AST'){
+    const on = tgtCmOnline(wk, C.R);
+    const gross = C.totAmt + on.net;
+    const r = tgtCmCalc(gross, B, role);
+    kp = tgtCmKpis(r, 'تارجت الفرع ' + pLbl, B, 'المحقق بعد إضافة المرتجعات', tgtCmKpi('مرتجعات الأونلاين المضافة', tgtF(on.net, 2)));
+    tb = tgtCmCtrlHtml();
+    info = '<div class="tgt-note">إجمالي الشيت: ' + tgtF(C.totAmt, 2) + ' | مرتجعات أونلاين (سالب اتحول لموجب): ' + tgtF(on.neg, 2) + ' | تبديل بفروق أسعار (موجب): ' + tgtF(on.pos, 2) + ' | الصافي المضاف = ' + tgtF(on.net, 2) + '</div>';
+    note = TGT_CM_NAMES[role] + ': العمولة على إجمالي تارجت الفرع. المحقق بعد إضافة المرتجعات بيتقارن بالتارجت قبل خصم 14% عشان نحدد الشريحة (90 / 95 / 100 / 110 / 120)، وبعدها العمولة = (المحقق − 14%) × نسبة الصرف بتاعة الشريحة. النسبة بتتقرّب لأقرب رقم صحيح قبل تحديد الشريحة (99.5% = 100%، و94.5% = 95%). أقل من 90% مفيش عمولة. مرتجعات الأونلاين بتتعرف من الاسم في عمود البائع: أي اسم مش بادئ برقم هو اسم فرع.';
+  } else if(role === 'COO'){
+    const row = rows.filter(r=> r.s.name === tgtCm.who)[0];
+    if(row){
+      const r = tgtCmCalc(row.amt, row.target, 'COO');
+      kp = tgtCmKpis(r, 'تارجتك ' + pLbl, row.target, 'المحقق بتاعك');
+    }
+    note = 'STORE COORDINATOR: بتتحسب على اللي حققته إنت بس. المحقق بيتقارن بتارجتك قبل خصم 14% عشان نحدد الشريحة، وبعدها العمولة = (المحقق − 14%) × نسبة الصرف. أقل من 90% مفيش عمولة.';
+  } else {
+    let tot = 0, totNet = 0;
+    const list = rows.map(row=>{ const r = tgtCmCalc(row.amt, row.target, 'MER'); tot += r.comm; totNet += r.net; return { row, r }; });
+    tb = '<div class="tgt-wrap"><table class="tgt-table" style="min-width:760px;"><thead><tr><th>#</th><th>البائع / المنسق</th><th>التارجت ' + pLbl + '</th><th>المحقق</th><th>نسبة التحقيق</th><th>الشريحة</th><th>نسبة الصرف</th><th>الصافي (−14%)</th><th>العمولة</th></tr></thead><tbody>' +
+      list.map((x, i)=> '<tr><td>' + (i + 1) + '</td><td class="nm">' + escapeHtml(x.row.s.name) + '</td><td class="num">' + tgtF(x.row.target) + '</td><td class="num">' + tgtF(x.row.amt) + '</td><td class="num">' + (x.r.pct == null ? '—' : tgtF(x.r.pct, 1) + '%') + '</td><td>' + (x.r.k < 0 ? 'أقل من 90%' : TGT_CM_TIERS[x.r.k] + '%') + '</td><td class="num">' + (x.r.k < 0 ? '—' : x.r.rate.toFixed(2) + '%') + '</td><td class="num">' + tgtF(x.r.net) + '</td><td class="num">' + tgtF(x.r.comm, 2) + '</td></tr>').join('') +
+      '</tbody><tfoot><tr><td></td><td class="nm">الإجمالي</td><td></td><td></td><td></td><td></td><td></td><td class="num">' + tgtF(totNet) + '</td><td class="num">' + tgtF(tot, 2) + '</td></tr></tfoot></table></div>';
+    kp = tgtCmKpi('عدد البائعين والمنسقين', String(list.length)) + tgtCmKpi('إجمالي الصافي بعد 14%', tgtF(totNet)) + tgtCmKpi('💰 عمولة الميرشنديزر', tgtF(tot, 2), true);
+    note = 'STORE MERCHANDIS: بتتحسب على كل بائع ومنسق مهما كانت نسبة تحقيقه. لكل واحد: المحقق بيتقارن بتارجته قبل خصم 14% عشان نحدد الشريحة، وبعدها (المحقق − 14%) × نسبة صرف الميرشنديزر بتاعة الشريحة، وفي الآخر بنجمع الكل. اللي نسبته أقل من 90% بيدي صفر، والبائعين التاركين مش داخلين في الحساب.';
+  }
+  $('tgtCmWarn').innerHTML = warn + info;
+  $('tgtCmKpis').innerHTML = kp;
+  $('tgtCmTable').innerHTML = tb;
+  $('tgtCmNote').textContent = note;
+}
+(function(){
+  const pane = $('tgtPaneComm'); if(!pane) return;
+  pane.addEventListener('change', (e)=>{
+    const id = e.target.id;
+    if(id === 'tgtCmRole') tgtCm.role = e.target.value;
+    else if(id === 'tgtCmPeriod') tgtCm.period = e.target.value;
+    else if(id === 'tgtCmWho') tgtCm.who = e.target.value;
+    else return;
+    if(role_isOther()) tgtCmUnlocked = false;
+    tgtRenderComm();
+  });
+  function role_isOther(){ return tgtCm.role !== 'MGR' && tgtCm.role !== 'AST'; }
+  function msg(id, t, ok){ const m = $(id); if(m){ m.textContent = t; m.style.color = ok ? '#15803d' : '#b91c1c'; } }
+  function tryUnlock(){
+    const v = ($('tgtCmCode') && $('tgtCmCode').value) || '';
+    if(v === tgtCmGetCode()){ tgtCmUnlocked = true; tgtRenderComm(); }
+    else { msg('tgtCmLockMsg', 'الكود غلط', false); if($('tgtCmCode')) $('tgtCmCode').select(); }
+  }
+  pane.addEventListener('click', (e)=>{
+    const id = e.target.id;
+    if(id === 'tgtCmUnlock') tryUnlock();
+    else if(id === 'tgtCmRelock'){ tgtCmUnlocked = false; tgtRenderComm(); }
+    else if(id === 'tgtCmChange'){
+      const o = $('tgtCmOld').value, n = $('tgtCmNew').value, n2 = $('tgtCmNew2').value;
+      if(o !== tgtCmGetCode()) return msg('tgtCmCtrlMsg', 'الكود الحالي غلط', false);
+      if(n.length < 3) return msg('tgtCmCtrlMsg', 'الكود الجديد لازم يكون 3 حروف أو أرقام على الأقل', false);
+      if(n !== n2) return msg('tgtCmCtrlMsg', 'تأكيد الكود مش مطابق', false);
+      if(!tgtCmSetCode(n)) return msg('tgtCmCtrlMsg', 'مقدرتش أحفظ الكود على الجهاز ده', false);
+      $('tgtCmOld').value = ''; $('tgtCmNew').value = ''; $('tgtCmNew2').value = '';
+      msg('tgtCmCtrlMsg', 'تم تغيير الكود', true);
+    }
+  });
+  pane.addEventListener('keydown', (e)=>{ if(e.key === 'Enter' && e.target.id === 'tgtCmCode'){ e.preventDefault(); tryUnlock(); } });
+})();
 $('tgtWkTarget') && $('tgtWkTarget').addEventListener('change', ()=>{ tgt.weekTarget = Math.max(0, tgtNum($('tgtWkTarget').value)); tgtPersist(); tgtRender(); });
 $('tgtWkTarget') && $('tgtWkTarget').addEventListener('keydown', e=>{ if(e.key === 'Enter'){ e.preventDefault(); e.currentTarget.blur(); } });
 $('tgtWkFrom') && $('tgtWkFrom').addEventListener('change', ()=>{ const n = Math.round(tgtNum($('tgtWkFrom').value)); tgt.weekFrom = (n >= 1 && n <= 31) ? n : 0; if(tgt.weekFrom && tgt.weekTo && tgt.weekTo < tgt.weekFrom) tgt.weekTo = 0; tgtPersist(); tgtRender(); });
