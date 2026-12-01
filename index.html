@@ -9538,7 +9538,7 @@ function tgtCmGetCode(){ try{ return localStorage.getItem('tgtCmLockCode') || 'a
 function tgtCmSetCode(c){ try{ localStorage.setItem('tgtCmLockCode', c); return true; }catch(e){ return false; } }
 function tgtCmLockHtml(){
   return '<div class="tgt-note" style="background:#fff7ed;border:1px solid #fdba74;border-radius:12px;padding:14px;text-align:center;">' +
-    '<div style="font-size:15px;font-weight:900;margin-bottom:8px;">🔒 عمولة المدير ونائب المدير محمية بكود</div>' +
+    '<div style="font-size:15px;font-weight:900;margin-bottom:8px;">🔒 العمولة محمية بكود، اسأل مدير الفرع</div>' +
     '<input type="password" id="tgtCmCode" placeholder="اكتب الكود" autocomplete="off" style="padding:8px 10px;border-radius:8px;border:1px solid #cdd3db;font-family:inherit;font-size:14px;text-align:center;"> ' +
     '<button class="btn-primary" id="tgtCmUnlock" type="button">فتح</button>' +
     '<div id="tgtCmLockMsg" style="margin-top:6px;font-weight:800;color:#b91c1c;"></div></div>';
@@ -9594,7 +9594,7 @@ function tgtRenderComm(){
   const B = wk ? (tgt.weekTarget || 0) : (tgt.branchTarget || 0);
   const rows = C.rows.filter(r=> !r.left);
   const pLbl = wk ? 'الأسبوعي' : 'الشهري';
-  const locked = (role === 'MGR' || role === 'AST') && !tgtCmUnlocked;
+  const locked = !tgtCmUnlocked;
   $('tgtCmRole').value = role; $('tgtCmPeriod').value = tgtCm.period;
   $('tgtCmWhoWrap').style.display = role === 'COO' ? '' : 'none';
 
@@ -9610,13 +9610,12 @@ function tgtRenderComm(){
 
   if(locked){
     tb = tgtCmLockHtml();
-    note = 'عمولة المدير ونائب المدير بتظهر بعد إدخال الكود.';
+    note = 'العمولة بتظهر بعد إدخال الكود.';
   } else if(role === 'MGR' || role === 'AST'){
     const on = tgtCmOnline(wk, C.R);
     const gross = C.totAmt + on.net;
     const r = tgtCmCalc(gross, B, role);
     kp = tgtCmKpis(r, 'تارجت الفرع ' + pLbl, B, 'المحقق بعد إضافة المرتجعات', tgtCmKpi('مرتجعات الأونلاين المضافة', tgtF(on.net, 2)));
-    tb = tgtCmCtrlHtml();
     info = '<div class="tgt-note">إجمالي الشيت: ' + tgtF(C.totAmt, 2) + ' | مرتجعات أونلاين (سالب اتحول لموجب): ' + tgtF(on.neg, 2) + ' | تبديل بفروق أسعار (موجب): ' + tgtF(on.pos, 2) + ' | الصافي المضاف = ' + tgtF(on.net, 2) + '</div>';
     note = TGT_CM_NAMES[role] + ': العمولة على إجمالي تارجت الفرع. المحقق بعد إضافة المرتجعات بيتقارن بالتارجت قبل خصم 14% عشان نحدد الشريحة (90 / 95 / 100 / 110 / 120)، وبعدها العمولة = (المحقق − 14%) × نسبة الصرف بتاعة الشريحة. النسبة بتتقرّب لأقرب رقم صحيح قبل تحديد الشريحة (99.5% = 100%، و94.5% = 95%). أقل من 90% مفيش عمولة. مرتجعات الأونلاين بتتعرف من الاسم في عمود البائع: أي اسم مش بادئ برقم هو اسم فرع.';
   } else if(role === 'COO'){
@@ -9635,6 +9634,7 @@ function tgtRenderComm(){
     kp = tgtCmKpi('عدد البائعين والمنسقين', String(list.length)) + tgtCmKpi('إجمالي الصافي بعد 14%', tgtF(totNet)) + tgtCmKpi('💰 عمولة الميرشنديزر', tgtF(tot, 2), true);
     note = 'STORE MERCHANDIS: بتتحسب على كل بائع ومنسق مهما كانت نسبة تحقيقه. لكل واحد: المحقق بيتقارن بتارجته قبل خصم 14% عشان نحدد الشريحة، وبعدها (المحقق − 14%) × نسبة صرف الميرشنديزر بتاعة الشريحة، وفي الآخر بنجمع الكل. اللي نسبته أقل من 90% بيدي صفر، والبائعين التاركين مش داخلين في الحساب.';
   }
+  if(!locked) tb += tgtCmCtrlHtml();
   $('tgtCmWarn').innerHTML = warn + info;
   $('tgtCmKpis').innerHTML = kp;
   $('tgtCmTable').innerHTML = tb;
@@ -9682,7 +9682,7 @@ function tgtRenderSim(){
     else if(id === 'tgtCmWho') tgtCm.who = e.target.value;
     else if(id === 'tgtSimRole'){ tgtSim.role = e.target.value; tgtRenderSim(); return; }
     else return;
-    if(role_isOther()) tgtCmUnlocked = false;
+    tgtCmUnlocked = false;
     tgtRenderComm();
   });
   function role_isOther(){ return tgtCm.role !== 'MGR' && tgtCm.role !== 'AST'; }
