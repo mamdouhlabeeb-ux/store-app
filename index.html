@@ -7196,7 +7196,102 @@ function tgtOfferName(v){
   return t;
 }
 function tgtDiscLabel(v){ return (Math.round(v * 100) / 100) + '%'; }
-function tgtAggregate(rows, det, map){
+
+/* ---------- تجهيز الشيت: ملء البلانك + فلتر أوفرات تاب OFFERS ---------- */
+function tgtHdrText(v){ return String(v == null ? '' : v).replace(/[\u00a0\u200b\u200e\u200f]/g, ' ').replace(/\s+/g, ' ').trim(); }
+function tgtHdrKey(v){ return tgtHdrText(v).toLowerCase(); }
+function tgtNoFillHeader(h){
+  const s = tgtHdrKey(h);
+  if(!s) return false;
+  if(s === 'total' || s === 'order lines/total') return true;
+  if(/^total\s*\(tax\s*incl/.test(s)) return true;
+  if(/offer\s*name/.test(s) || /^offer$/.test(s) || /^order lines\/offer/.test(s)) return true;
+  return false;
+}
+// نفس فكرة Excel: Ctrl+G > Blanks ثم = الخلية اللي فوقها ثم Ctrl+Enter
+// بيتملى أي عمود ما عدا Total و Order Lines/Offer Name
+function fillSheetBlanksDown(rows, headerIdx, forceSkip){
+  if(!Array.isArray(rows) || !rows.length) return 0;
+  const hi = (headerIdx >= 0 && headerIdx < rows.length) ? headerIdx : 0;
+  const headers = rows[hi] || [];
+  let width = headers.length;
+  for(let i = hi + 1; i < rows.length; i++){ const r = rows[i] || []; if(r.length > width) width = r.length; }
+  let last = hi;
+  for(let i = rows.length - 1; i > hi; i--){
+    const r = rows[i] || [];
+    if(r.some(c=> tgtHdrText(c) !== '')){ last = i; break; }
+  }
+  if(last <= hi || !width) return 0;
+  const skip = [];
+  const forced = forceSkip || {};
+  for(let c = 0; c < width; c++) skip[c] = !!forced[c] || tgtNoFillHeader(headers[c]);
+  const emptyRow = [];
+  for(let i = hi + 1; i <= last; i++){
+    const r = rows[i] || [];
+    emptyRow[i] = !r.some(c=> tgtHdrText(c) !== '');
+  }
+  let filled = 0;
+  for(let c = 0; c < width; c++){
+    if(skip[c]) continue;
+    let prev = null, hasPrev = false;
+    for(let i = hi + 1; i <= last; i++){
+      if(emptyRow[i]) continue;
+      const r = rows[i] || (rows[i] = []);
+      const v = r[c];
+      if(tgtHdrText(v) !== ''){ prev = v; hasPrev = true; }
+      else if(hasPrev){ r[c] = prev; filled++; }
+    }
+  }
+  return filled;
+}
+function tgtFindOffersSheet(names){
+  if(!Array.isArray(names)) return -1;
+  for(let i = 0; i < names.length; i++){ if(/^offers?$/i.test(String(names[i] == null ? '' : names[i]).trim())) return i; }
+  for(let i = 0; i < names.length; i++){ if(/offer/i.test(String(names[i] == null ? '' : names[i]))) return i; }
+  return -1;
+}
+function tgtDiscKeys(v){
+  const n = tgtNum(v);
+  return n > 0 ? [tgtDiscLabel(n)] : [];
+}
+function tgtOfferFilterFromRows(rows){
+  if(!Array.isArray(rows) || !rows.length) return null;
+  let hi = -1, oi = -1, di = -1;
+  for(let i = 0; i < Math.min(rows.length, 20); i++){
+    const hs = (rows[i] || []).map(tgtHdrKey);
+    const o = hs.findIndex(h=> /offer\s*name/.test(h) || /^offer$/.test(h) || /^order lines\/offer/.test(h));
+    const d = hs.findIndex(h=> /discount\s*\(%\)/.test(h) || (/discount/.test(h) && !/amount/.test(h)));
+    if(o >= 0 || d >= 0){ hi = i; oi = o; di = d; break; }
+  }
+  if(hi < 0) return null;
+  const names = new Set(), discs = new Set();
+  for(let i = hi + 1; i < rows.length; i++){
+    const r = rows[i] || [];
+    if(oi >= 0){ const n = tgtOfferName(r[oi]); if(n) names.add(tgtNorm(n)); }
+    if(di >= 0) tgtDiscKeys(r[di]).forEach(k=> discs.add(k));
+  }
+  return { names, discs };
+}
+function tgtOfferAllowed(label, filter){
+  if(!filter) return true;
+  return filter.names.has(tgtNorm(label)) || filter.discs.has(String(label));
+}
+function tgtFilterFromMeta(meta){
+  const f = meta && meta.offerFilter;
+  if(!f) return null;
+  return { names: new Set(Array.isArray(f.names) ? f.names : []), discs: new Set(Array.isArray(f.discs) ? f.discs : []) };
+}
+function tgtFilterOfferSrc(src, filter){
+  if(!src || !filter) return src;
+  const out = {};
+  Object.keys(src).forEach(k=>{
+    const m = src[k] || {}, nm = {};
+    Object.keys(m).forEach(l=>{ if(tgtOfferAllowed(l, filter)) nm[l] = m[l]; });
+    if(Object.keys(nm).length) out[k] = nm;
+  });
+  return out;
+}
+function tgtAggregate(rows, det, map, offerFilter){
   const start = det.hi + 1;
   const items = [];
   let maxYM = 0;
@@ -7256,7 +7351,9 @@ function tgtAggregate(rows, det, map){
     const ro = recOff[rk];
     let sk = blankKey, best = 0;
     Object.keys(ro.names).forEach(n=>{ if(ro.names[n] > best){ best = ro.names[n]; sk = n; } });
-    const labels = Array.from(ro.offers.size ? ro.offers : ro.discs);
+    // الميكانيزيم زي ما هو: اسم الأوفر ليه الأولوية، والخصم بديل لو مفيش اسم أوفر
+    // والفلتر بيطبق قبل توزيع قيمة الفاتورة عشان الأرقام تفضل صح
+    const labels = (ro.offers.size ? Array.from(ro.offers) : Array.from(ro.discs)).filter(l=> tgtOfferAllowed(l, offerFilter));
     if(!labels.length) return;
     const share = ro.amt / labels.length;
     labels.forEach(l=>{
@@ -7299,12 +7396,15 @@ function tgtReadNames(rows2){
 function tgtBuildFromRaw(userMap){
   const det = tgtDetect(tgtRaw.rows1);
   const map = Object.assign({}, det.map, userMap || {});
-  const res = tgtAggregate(tgtRaw.rows1, det, map);
+  const offerFilter = tgtOfferFilterFromRows(tgtRaw.rows3);
+  const res = tgtAggregate(tgtRaw.rows1, det, map, offerFilter);
   tgt.agg = res.agg;
   tgt.offers = res.offers;
   tgt.offersD = res.offersD;
   tgt.meta = {
     fileName: tgtRaw.fileName, uploadedAt: new Date().toISOString(), hasDates: res.hasDates, ym: res.ym, tot: res.tot,
+    offersSheet: tgtRaw.offersSheet || '', filledBlanks: tgtRaw.filledBlanks || 0,
+    offerFilter: offerFilter ? { names: Array.from(offerFilter.names), discs: Array.from(offerFilter.discs) } : null,
     cols: { seller: det.headers[map.seller] || '', amt: det.headers[map.amt] || '', qty: det.headers[map.qty] || '', rc: det.headers[map.rc] || '', date: det.headers[map.date] || '', offer: det.headers[map.offer] || '', disc: det.headers[map.disc] || '' }
   };
   tgtRaw.det = det; tgtRaw.map = map;
@@ -7326,9 +7426,16 @@ async function tgtHandleFile(file){
       const bytes = new Uint8Array(event.target.result);
       const wb = parseSheetData(bytes, file.name);
       const names = wb.SheetNames;
+      const offersIdx = tgtFindOffersSheet(names);
+      const sellersIdx = names.findIndex((n, i)=> i !== 0 && i !== offersIdx);
       const rows1 = XLSX.utils.sheet_to_json(wb.Sheets[names[0]], { header:1, defval:'', raw:true });
-      const rows2 = names.length > 1 ? XLSX.utils.sheet_to_json(wb.Sheets[names[1]], { header:1, defval:'', raw:true }) : [];
-      tgtRaw = { rows1, rows2, fileName: file.name };
+      const rows2 = sellersIdx >= 0 ? XLSX.utils.sheet_to_json(wb.Sheets[names[sellersIdx]], { header:1, defval:'', raw:true }) : [];
+      const rows3 = offersIdx >= 0 ? XLSX.utils.sheet_to_json(wb.Sheets[names[offersIdx]], { header:1, defval:'', raw:true }) : [];
+      const det0 = tgtDetect(rows1), skipMap = {};
+      if(det0.map.amt >= 0) skipMap[det0.map.amt] = true;
+      if(det0.map.offer >= 0) skipMap[det0.map.offer] = true;
+      const filledBlanks = fillSheetBlanksDown(rows1, det0.hi, skipMap);
+      tgtRaw = { rows1, rows2, rows3, fileName: file.name, filledBlanks, offersSheet: offersIdx >= 0 ? names[offersIdx] : '' };
       const info = tgtBuildFromRaw(null);
       tgtPersist();
       tgtRender();
@@ -7338,7 +7445,7 @@ async function tgtHandleFile(file){
       if(info.map.rc < 0) miss.push('Receipt Number');
       if(info.map.qty < 0) miss.push('Order Lines/Quantity');
       if(miss.length) setStatus(st, 'اتقرا الملف لكن مش لاقي عمود: ' + miss.join(' ، ') + ' — اختاره من "ربط الأعمدة" تحت.', 'err');
-      else setStatus(st, 'تم ✓ (' + Object.keys(tgt.agg).length + ' بائع في الشيت' + (info.res.hasDates ? '' : ' — مفيش عمود تاريخ') + ')', 'ok');
+      else setStatus(st, 'تم ✓ (' + Object.keys(tgt.agg).length + ' بائع في الشيت' + (info.res.hasDates ? '' : ' — مفيش عمود تاريخ') + (filledBlanks ? ' — تم ملء ' + filledBlanks + ' خانة فاضية' : '') + ')', 'ok');
     }catch(error){
       console.error(error);
       setStatus(st, 'تعذر قراءة الملف (' + ((error && error.message) || '').slice(0, 90) + '). تأكد إنه xlsx/xls/csv وغير محمي بكلمة مرور.', 'err');
@@ -7734,6 +7841,8 @@ function tgtSellerSales(k){
 function tgtOfferMatrix(src, salesFn){
   src = src === undefined ? tgt.offers : src; salesFn = salesFn || tgtSellerSales;
   if(!src) return null;
+  const offerFilter = tgtFilterFromMeta(tgt.meta);
+  if(offerFilter) src = tgtFilterOfferSrc(src, offerFilter);
   // الصفوف = أسماء البائعين من التاب التاني (قائمة السيلز) بس
   const rowsDef = tgt.sellers.map(s=>{ const k = tgtNorm(s.name); return { name:s.name, k, left:s.status === 'left', sales: salesFn(k) }; });
   const colTot = {};
@@ -7774,7 +7883,7 @@ function tgtRenderOffers(C, opt){
   });
   let gn = 0, ga = 0;
   h += '</tbody><tfoot><tr><td></td><td class="nm">الإجمالي</td>' + M.cols.map(c=>{ const t = M.colTot[c]; gn += t.n; ga += t.a; return tgtOfferCell(t.n, t.a, M.grandSales, ''); }).join('') + tgtOfferCell(gn, ga, M.grandSales, '') + '<td class="num"><b>' + tgtF(M.grandSales) + '</b></td></tr></tfoot></table></div>';
-  h += '<p class="tgt-note">في كل خانة: (1) عدد الفواتير اللي فيها الأوفر، (2) إجمالي Total للفواتير دي، (3) نسبتها % من إجمالي مبيعات البائع. الفاتورة كلها بتتحسب على الأوفر لو أي سطر فيها له اسم أوفر (حتى لو باقي السطور بلانك)، ولو مفيش اسم أوفر بتتحسب على نسبة الخصم (Discount %). الصفوف هي أسماء السيلز في التاب التاني من الشيت.</p>';
+  h += '<p class="tgt-note">في كل خانة: (1) عدد الفواتير اللي فيها الأوفر، (2) إجمالي Total للفواتير دي، (3) نسبتها % من إجمالي مبيعات البائع. الفاتورة كلها بتتحسب على الأوفر لو أي سطر فيها له اسم أوفر (حتى لو باقي السطور بلانك)، ولو مفيش اسم أوفر بتتحسب على نسبة الخصم (Discount %). الصفوف هي أسماء السيلز في التاب التاني من الشيت.' + (tgt.meta && tgt.meta.offerFilter ? ' <b>الأوفرات المعروضة محددة من تاب OFFERS بس</b> (Order Lines/Offer Name و Order Lines/Discount (%)).' : '') + '</p>';
 
   el.innerHTML = h;
 }
@@ -8204,7 +8313,7 @@ function btGender(code){
   btPfxList(bt.womPfx).forEach(p=>{ if(code.indexOf(p) === 0 && p.length > bw) bw = p.length; });
   return bm > bw ? 'men' : (bw > bm ? 'wom' : 'oth');
 }
-function btAggregate(rows, det, map, bc){
+function btAggregate(rows, det, map, bc, offerFilter){
   const start = det.hi + 1;
   let maxYM = 0;
   if(map.date >= 0){
@@ -8294,7 +8403,9 @@ function btAggregate(rows, det, map, bc){
     used++;
   }
   if(hasOff) Object.keys(recOff).forEach(k=>{
-    const ro = recOff[k], labels = ro.of.length ? ro.of : ro.dc;
+    const ro = recOff[k];
+    // اسم الأوفر ليه الأولوية، والخصم بديل لو مفيش اسم أوفر — والفلتر قبل توزيع قيمة الفاتورة
+    const labels = (ro.of.length ? ro.of : ro.dc).filter(l=> tgtOfferAllowed(l, offerFilter));
     if(!labels.length) return;
     const share = ro.amt / labels.length, b = branches[ro.bk];
     const od = b.od || (b.od = {}), dd = od[ro.day] || (od[ro.day] = {});
@@ -8320,12 +8431,15 @@ function btBuildFromRaw(colIdx){
   const det = tgtDetect(btRaw.rows1);
   const bc = colIdx >= 0 ? colIdx : btFindBranchCol(btRaw.rows1, det.hi);
   if(bc < 0) return { err:'مش لاقي عمود الفرع في التاب الأول.' };
-  const res = btAggregate(btRaw.rows1, det, det.map, bc);
+  const offerFilter = tgtOfferFilterFromRows(btRaw.rows3);
+  const res = btAggregate(btRaw.rows1, det, det.map, bc, offerFilter);
   bt.branches = res.branches;
   bt.catGender = res.catGender || {};
   bt.colIdx = colIdx >= 0 ? colIdx : -1;
   bt.meta = { fileName:btRaw.fileName, uploadedAt:new Date().toISOString(), ym:res.ym, maxDay:res.maxDay, hasDates:res.hasDates, rows:res.used, branchCol:bc,
     onV: 2, hasOff: res.hasOff, hasCat: res.hasCat, hasGen: res.hasGen, hasPrice: res.hasPrice, diag: res.diag,
+    offersSheet: btRaw.offersSheet || '', filledBlanks: btRaw.filledBlanks || 0,
+    offerFilter: offerFilter ? { names: Array.from(offerFilter.names), discs: Array.from(offerFilter.discs) } : null,
     cols:{ price:det.headers[det.map.price] || '', gender:det.headers[det.map.gender] || '', prod:det.headers[det.map.prod] || '', seller:det.headers[det.map.seller] || '', amt:det.headers[det.map.amt] || '', qty:det.headers[det.map.qty] || '', rc:det.headers[det.map.rc] || '', date:det.headers[det.map.date] || '' } };
   return { det, res, bc };
 }
@@ -8338,10 +8452,18 @@ async function btHandleFile(file){
     try{
       const bytes = new Uint8Array(event.target.result);
       const wb = parseSheetData(bytes, file.name);
-      const sheets = wb.SheetNames.map(n=> ({ n, rows: XLSX.utils.sheet_to_json(wb.Sheets[n], { header:1, defval:'', raw:true }) }));
-      let sales = sheets[0], targ = sheets[1] || null;
+      const names = wb.SheetNames;
+      const offersIdx = tgtFindOffersSheet(names);
+      const sheets = names.map(n=> ({ n, rows: XLSX.utils.sheet_to_json(wb.Sheets[n], { header:1, defval:'', raw:true }) }));
+      const dataSheets = sheets.filter((s, i)=> i !== offersIdx);
+      let sales = dataSheets[0], targ = dataSheets[1] || null;
       if(targ && targ.rows.length > sales.rows.length){ const t = sales; sales = targ; targ = t; }
-      btRaw = { rows1: sales.rows, rows2: targ ? targ.rows : [], fileName: file.name };
+      const det0 = tgtDetect(sales.rows), skipMap = {};
+      if(det0.map.amt >= 0) skipMap[det0.map.amt] = true;
+      if(det0.map.offer >= 0) skipMap[det0.map.offer] = true;
+      const filledBlanks = fillSheetBlanksDown(sales.rows, det0.hi, skipMap);
+      const offersRows = offersIdx >= 0 ? sheets[offersIdx].rows : [];
+      btRaw = { rows1: sales.rows, rows2: targ ? targ.rows : [], rows3: offersRows, fileName: file.name, filledBlanks, offersSheet: offersIdx >= 0 ? names[offersIdx] : '' };
       const out = btBuildFromRaw(-1);
       if(out.err){ setStatus(st, out.err + ' لازم آخر عمود في التاب الأول يكون اسم الفرع.', 'err'); return; }
       const newT = targ ? btReadTargets(targ.rows) : [];
@@ -8354,6 +8476,7 @@ async function btHandleFile(file){
       let msg = 'تم ✓ (' + nb + ' فرع في الشيت، ' + bt.targets.length + ' تارجت، اتربط ' + matched + ')';
       if(!out.res.hasDates) msg += ' — مفيش عمود تاريخ';
       if(!newT.length) msg += ' — مفيش تارجت في التاب التاني';
+      if(filledBlanks) msg += ' — تم ملء ' + filledBlanks + ' خانة فاضية';
       setStatus(st, msg, matched === bt.targets.length && newT.length ? 'ok' : '');
     }catch(error){
       console.error(error);
@@ -8373,6 +8496,7 @@ function btCompute(){
   const today = Math.max(1, Math.min(dim, bt.today > 0 ? bt.today : maxDay));
   const expPct = today / dim;
   const map = btAutoMap();
+  const offerFilter = tgtFilterFromMeta(bt.meta);
   const tByB = {};
   bt.targets.forEach(t=>{ const bk = map[btAKey(t.abbr)]; if(bk) tByB[bk] = t; });
   const inRange = (d)=> d === 0 || d <= today;
@@ -8413,7 +8537,10 @@ function btCompute(){
     const off = {}; let offN = 0, offA = 0;
     if(b.od) Object.keys(b.od).forEach(k=>{
       if(!inRange(+k)) return;
-      Object.keys(b.od[k]).forEach(l=>{ const v = b.od[k][l], t = off[l] || (off[l] = [0, 0]); t[0] += v[0]; t[1] += v[1]; offN += v[0]; offA += v[1]; });
+      Object.keys(b.od[k]).forEach(l=>{
+        if(!tgtOfferAllowed(l, offerFilter)) return;
+        const v = b.od[k][l], t = off[l] || (off[l] = [0, 0]); t[0] += v[0]; t[1] += v[1]; offN += v[0]; offA += v[1];
+      });
     });
     const cat = {}, gen = { men:[0, 0], wom:[0, 0], oth:[0, 0] };
     const useGd = !!(bt.meta && bt.meta.hasGen && b.gd);
@@ -8916,7 +9043,7 @@ function btRenderOffers(C){
   });
   let gn = 0, ga = 0;
   h += '</tbody><tfoot><tr><td></td><td class="nm">إجمالي الشركة</td>' + C.offCols.map(c=>{ const t = C.offTot[c]; gn += t.n; ga += t.a; return tgtOfferCell(t.n, t.a, C.offSales, ''); }).join('') + tgtOfferCell(gn, ga, C.offSales, '') + '<td class="num"><b>' + tgtF(C.offSales) + '</b></td></tr></tfoot></table></div>';
-  h += '<p class="tgt-note">في كل خانة: (1) عدد الفواتير اللي فيها الأوفر، (2) إجمالي Total للفواتير دي، (3) نسبتها % من إجمالي مبيعات الفرع (مش من مبيعات كل بائع). الفاتورة كلها بتتحسب على الأوفر لو أي سطر فيها له اسم أوفر، ولو مفيش اسم أوفر بتتحسب على نسبة الخصم. الأرقام لحد يوم ' + C.today + '، واضغط على أي فرع لتحليله.</p>';
+  h += '<p class="tgt-note">في كل خانة: (1) عدد الفواتير اللي فيها الأوفر، (2) إجمالي Total للفواتير دي، (3) نسبتها % من إجمالي مبيعات الفرع (مش من مبيعات كل بائع). الفاتورة كلها بتتحسب على الأوفر لو أي سطر فيها له اسم أوفر، ولو مفيش اسم أوفر بتتحسب على نسبة الخصم. الأرقام لحد يوم ' + C.today + '، واضغط على أي فرع لتحليله.' + (bt.meta && bt.meta.offerFilter ? ' <b>الأوفرات المعروضة محددة من تاب OFFERS بس</b> (Order Lines/Offer Name و Order Lines/Discount (%)).' : '') + '</p>';
   return h;
 }
 
@@ -9021,7 +9148,7 @@ function btRenderOffersBranch(r, C){
     h += '<tr><td>' + (i + 1) + '</td><td class="nm"><b>' + btE(x.l) + '</b></td><td class="num">' + tgtF(x.n) + '</td><td class="num"><b>' + tgtF(x.a) + '</b></td><td class="num">' + tgtF(x.sh, 1) + '%</td><td class="num">' + tgtF(x.cSh, 1) + '%</td><td><span class="tgt-pill ' + (d >= 0.5 ? 'g' : (d <= -0.5 ? 'y' : 'n')) + '">' + (d >= 0 ? '▲ ' : '▼ ') + tgtF(Math.abs(d), 1) + '</span></td></tr>';
   });
   h += '</tbody><tfoot><tr><td></td><td class="nm">الإجمالي</td><td class="num">' + tgtF(r.offN) + '</td><td class="num"><b>' + tgtF(r.offA) + '</b></td><td class="num">' + (r.offPct == null ? '—' : tgtF(r.offPct, 1) + '%') + '</td><td></td><td></td></tr></tfoot></table></div>';
-  h += '<p class="tgt-note">الفاتورة كلها بتتحسب على الأوفر لو أي سطر فيها له اسم أوفر، ولو مفيش اسم أوفر بتتحسب على نسبة الخصم. النسب من مبيعات الفرع (شاملة مرتجعات الأونلاين). الأرقام لحد يوم ' + C.today + '.</p>';
+  h += '<p class="tgt-note">الفاتورة كلها بتتحسب على الأوفر لو أي سطر فيها له اسم أوفر، ولو مفيش اسم أوفر بتتحسب على نسبة الخصم. النسب من مبيعات الفرع (شاملة مرتجعات الأونلاين). الأرقام لحد يوم ' + C.today + '.' + (bt.meta && bt.meta.offerFilter ? ' <b>الأوفرات المعروضة محددة من تاب OFFERS بس</b> (Order Lines/Offer Name و Order Lines/Discount (%)).' : '') + '</p>';
   return h;
 }
 function btRenderCatBranch(r, C){
