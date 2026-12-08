@@ -7270,6 +7270,7 @@ function tgtOfferFilterFromRows(rows){
     if(oi >= 0){ const n = tgtOfferName(r[oi]); if(n) names.add(tgtNorm(n)); }
     if(di >= 0) tgtDiscKeys(r[di]).forEach(k=> discs.add(k));
   }
+  if(!names.size && !discs.size) return null;
   return { names, discs };
 }
 function tgtOfferAllowed(label, filter){
@@ -7279,7 +7280,15 @@ function tgtOfferAllowed(label, filter){
 function tgtFilterFromMeta(meta){
   const f = meta && meta.offerFilter;
   if(!f) return null;
-  return { names: new Set(Array.isArray(f.names) ? f.names : []), discs: new Set(Array.isArray(f.discs) ? f.discs : []) };
+  const names = new Set(Array.isArray(f.names) ? f.names : []);
+  const discs = new Set(Array.isArray(f.discs) ? f.discs : []);
+  return { names, discs };
+}
+function tgtOfferFilterNote(meta){
+  const f = tgtFilterFromMeta(meta);
+  if(!f) return '';
+  if(!f.names.size && !f.discs.size) return ' <b>مفيش أوفرات تظهر لأن تاب OFFERS غير موجودة أو فاضية</b> (لازم تكون فيه Order Lines/Offer Name أو Order Lines/Discount (%)).';
+  return ' <b>الأوفرات المعروضة محددة من تاب OFFERS بس</b> (Order Lines/Offer Name و Order Lines/Discount (%)).';
 }
 function tgtFilterOfferSrc(src, filter){
   if(!src || !filter) return src;
@@ -7396,7 +7405,7 @@ function tgtReadNames(rows2){
 function tgtBuildFromRaw(userMap){
   const det = tgtDetect(tgtRaw.rows1);
   const map = Object.assign({}, det.map, userMap || {});
-  const offerFilter = tgtOfferFilterFromRows(tgtRaw.rows3);
+  const offerFilter = tgtOfferFilterFromRows(tgtRaw.rows3) || { names: new Set(), discs: new Set() };
   const res = tgtAggregate(tgtRaw.rows1, det, map, offerFilter);
   tgt.agg = res.agg;
   tgt.offers = res.offers;
@@ -7883,7 +7892,7 @@ function tgtRenderOffers(C, opt){
   });
   let gn = 0, ga = 0;
   h += '</tbody><tfoot><tr><td></td><td class="nm">الإجمالي</td>' + M.cols.map(c=>{ const t = M.colTot[c]; gn += t.n; ga += t.a; return tgtOfferCell(t.n, t.a, M.grandSales, ''); }).join('') + tgtOfferCell(gn, ga, M.grandSales, '') + '<td class="num"><b>' + tgtF(M.grandSales) + '</b></td></tr></tfoot></table></div>';
-  h += '<p class="tgt-note">في كل خانة: (1) عدد الفواتير اللي فيها الأوفر، (2) إجمالي Total للفواتير دي، (3) نسبتها % من إجمالي مبيعات البائع. الفاتورة كلها بتتحسب على الأوفر لو أي سطر فيها له اسم أوفر (حتى لو باقي السطور بلانك)، ولو مفيش اسم أوفر بتتحسب على نسبة الخصم (Discount %). الصفوف هي أسماء السيلز في التاب التاني من الشيت.' + (tgt.meta && tgt.meta.offerFilter ? ' <b>الأوفرات المعروضة محددة من تاب OFFERS بس</b> (Order Lines/Offer Name و Order Lines/Discount (%)).' : '') + '</p>';
+  h += '<p class="tgt-note">في كل خانة: (1) عدد الفواتير اللي فيها الأوفر، (2) إجمالي Total للفواتير دي، (3) نسبتها % من إجمالي مبيعات البائع. الفاتورة كلها بتتحسب على الأوفر لو أي سطر فيها له اسم أوفر (حتى لو باقي السطور بلانك)، ولو مفيش اسم أوفر بتتحسب على نسبة الخصم (Discount %). الصفوف هي أسماء السيلز في التاب التاني من الشيت.' + tgtOfferFilterNote(tgt.meta) + '</p>';
 
   el.innerHTML = h;
 }
@@ -8431,15 +8440,13 @@ function btBuildFromRaw(colIdx){
   const det = tgtDetect(btRaw.rows1);
   const bc = colIdx >= 0 ? colIdx : btFindBranchCol(btRaw.rows1, det.hi);
   if(bc < 0) return { err:'مش لاقي عمود الفرع في التاب الأول.' };
-  const offerFilter = tgtOfferFilterFromRows(btRaw.rows3);
-  const res = btAggregate(btRaw.rows1, det, det.map, bc, offerFilter);
+  const res = btAggregate(btRaw.rows1, det, det.map, bc, null);
   bt.branches = res.branches;
   bt.catGender = res.catGender || {};
   bt.colIdx = colIdx >= 0 ? colIdx : -1;
   bt.meta = { fileName:btRaw.fileName, uploadedAt:new Date().toISOString(), ym:res.ym, maxDay:res.maxDay, hasDates:res.hasDates, rows:res.used, branchCol:bc,
     onV: 2, hasOff: res.hasOff, hasCat: res.hasCat, hasGen: res.hasGen, hasPrice: res.hasPrice, diag: res.diag,
-    offersSheet: btRaw.offersSheet || '', filledBlanks: btRaw.filledBlanks || 0,
-    offerFilter: offerFilter ? { names: Array.from(offerFilter.names), discs: Array.from(offerFilter.discs) } : null,
+    filledBlanks: btRaw.filledBlanks || 0,
     cols:{ price:det.headers[det.map.price] || '', gender:det.headers[det.map.gender] || '', prod:det.headers[det.map.prod] || '', seller:det.headers[det.map.seller] || '', amt:det.headers[det.map.amt] || '', qty:det.headers[det.map.qty] || '', rc:det.headers[det.map.rc] || '', date:det.headers[det.map.date] || '' } };
   return { det, res, bc };
 }
@@ -9043,7 +9050,7 @@ function btRenderOffers(C){
   });
   let gn = 0, ga = 0;
   h += '</tbody><tfoot><tr><td></td><td class="nm">إجمالي الشركة</td>' + C.offCols.map(c=>{ const t = C.offTot[c]; gn += t.n; ga += t.a; return tgtOfferCell(t.n, t.a, C.offSales, ''); }).join('') + tgtOfferCell(gn, ga, C.offSales, '') + '<td class="num"><b>' + tgtF(C.offSales) + '</b></td></tr></tfoot></table></div>';
-  h += '<p class="tgt-note">في كل خانة: (1) عدد الفواتير اللي فيها الأوفر، (2) إجمالي Total للفواتير دي، (3) نسبتها % من إجمالي مبيعات الفرع (مش من مبيعات كل بائع). الفاتورة كلها بتتحسب على الأوفر لو أي سطر فيها له اسم أوفر، ولو مفيش اسم أوفر بتتحسب على نسبة الخصم. الأرقام لحد يوم ' + C.today + '، واضغط على أي فرع لتحليله.' + (bt.meta && bt.meta.offerFilter ? ' <b>الأوفرات المعروضة محددة من تاب OFFERS بس</b> (Order Lines/Offer Name و Order Lines/Discount (%)).' : '') + '</p>';
+  h += '<p class="tgt-note">في كل خانة: (1) عدد الفواتير اللي فيها الأوفر، (2) إجمالي Total للفواتير دي، (3) نسبتها % من إجمالي مبيعات الفرع (مش من مبيعات كل بائع). الفاتورة كلها بتتحسب على الأوفر لو أي سطر فيها له اسم أوفر، ولو مفيش اسم أوفر بتتحسب على نسبة الخصم. الأرقام لحد يوم ' + C.today + '، واضغط على أي فرع لتحليله.' + tgtOfferFilterNote(bt.meta) + '</p>';
   return h;
 }
 
@@ -9148,7 +9155,7 @@ function btRenderOffersBranch(r, C){
     h += '<tr><td>' + (i + 1) + '</td><td class="nm"><b>' + btE(x.l) + '</b></td><td class="num">' + tgtF(x.n) + '</td><td class="num"><b>' + tgtF(x.a) + '</b></td><td class="num">' + tgtF(x.sh, 1) + '%</td><td class="num">' + tgtF(x.cSh, 1) + '%</td><td><span class="tgt-pill ' + (d >= 0.5 ? 'g' : (d <= -0.5 ? 'y' : 'n')) + '">' + (d >= 0 ? '▲ ' : '▼ ') + tgtF(Math.abs(d), 1) + '</span></td></tr>';
   });
   h += '</tbody><tfoot><tr><td></td><td class="nm">الإجمالي</td><td class="num">' + tgtF(r.offN) + '</td><td class="num"><b>' + tgtF(r.offA) + '</b></td><td class="num">' + (r.offPct == null ? '—' : tgtF(r.offPct, 1) + '%') + '</td><td></td><td></td></tr></tfoot></table></div>';
-  h += '<p class="tgt-note">الفاتورة كلها بتتحسب على الأوفر لو أي سطر فيها له اسم أوفر، ولو مفيش اسم أوفر بتتحسب على نسبة الخصم. النسب من مبيعات الفرع (شاملة مرتجعات الأونلاين). الأرقام لحد يوم ' + C.today + '.' + (bt.meta && bt.meta.offerFilter ? ' <b>الأوفرات المعروضة محددة من تاب OFFERS بس</b> (Order Lines/Offer Name و Order Lines/Discount (%)).' : '') + '</p>';
+  h += '<p class="tgt-note">الفاتورة كلها بتتحسب على الأوفر لو أي سطر فيها له اسم أوفر، ولو مفيش اسم أوفر بتتحسب على نسبة الخصم. النسب من مبيعات الفرع (شاملة مرتجعات الأونلاين). الأرقام لحد يوم ' + C.today + '.' + tgtOfferFilterNote(bt.meta) + '</p>';
   return h;
 }
 function btRenderCatBranch(r, C){
