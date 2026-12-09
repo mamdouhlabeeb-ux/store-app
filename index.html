@@ -8295,7 +8295,7 @@ function btAggregate(rows, det, map, bc, offerFilter){
       ro.amt += amt;
       if(day && !ro.day) ro.day = day;
       if(offer){ if(ro.of.indexOf(offer) < 0) ro.of.push(offer); }
-      else if(disc > 0){ const lb = tgtDiscLabel(disc); if(ro.dc.indexOf(lb) < 0) ro.dc.push(lb); }
+      else if(disc > 0 && disc < 99.99){ const lb = tgtDiscLabel(disc); if(ro.dc.indexOf(lb) < 0) ro.dc.push(lb); }
     }
     // قيمة الكاتيجري = عدد القطع × سعر البيع (Order Lines/Product/Sales Price) والمرتجع بالسالب؛ ولو السعر فاضي بنرجع لـ Total
     let camt = amt;
@@ -8340,10 +8340,16 @@ function btAggregate(rows, det, map, bc, offerFilter){
     }
     used++;
   }
+  const dcCnt = {};
   if(hasOff) Object.keys(recOff).forEach(k=>{
     const ro = recOff[k];
-    // اسم الأوفر ليه الأولوية، والخصم بديل لو مفيش اسم أوفر — والفلتر قبل توزيع قيمة الفاتورة
-    const labels = (ro.of.length ? ro.of : ro.dc).filter(l=> tgtOfferAllowed(l, offerFilter));
+    if(ro.of.length) return;
+    ro.dc.forEach(l=>{ const ck = ro.bk + '|' + l; dcCnt[ck] = (dcCnt[ck] || 0) + 1; });
+  });
+  if(hasOff) Object.keys(recOff).forEach(k=>{
+    const ro = recOff[k];
+    // اسم الأوفر ليه الأولوية، والخصم بديل لو مفيش اسم أوفر (وبيتحسب بس لو اتكرر في أكتر من 10 فواتير في نفس الفرع) — والفلتر قبل توزيع قيمة الفاتورة
+    const labels = (ro.of.length ? ro.of : ro.dc.filter(l=> dcCnt[ro.bk + '|' + l] > 10)).filter(l=> tgtOfferAllowed(l, offerFilter));
     if(!labels.length) return;
     const share = ro.amt / labels.length, b = branches[ro.bk];
     const od = b.od || (b.od = {}), dd = od[ro.day] || (od[ro.day] = {});
