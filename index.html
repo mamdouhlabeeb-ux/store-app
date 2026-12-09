@@ -460,7 +460,6 @@ service cloud.firestore {
       <div>
         <div class="eyebrow">نظام الفروع</div>
         <h1>تسجيل الدخول</h1>
-        <p class="sub">اختار الفرع وادخل بالباسورد الخاص بيه عشان ترفع شيت المخزون وشيت المبيعات وتشوف التقرير.</p>
       </div>
       <div class="error-msg" id="loginError"></div>
       <div class="field">
@@ -485,15 +484,9 @@ service cloud.firestore {
     <h2>إدارة الفروع</h2>
     <button class="btn-ghost" id="adminBackBtn">رجوع لتسجيل الدخول</button>
   </div>
-  <p style="color:var(--muted);font-size:13.5px;margin-top:-10px;">غيّر اسم أو باسورد أي فرع من الـ 33 هنا. أي تعديل بيتحفظ تلقائي.</p>
   <div id="branchListWrap" style="margin-top:16px;"></div>
   <div class="panel" style="margin-top:18px;padding:16px;border-top:2px solid var(--line);">
     <h2 style="font-size:16px;margin:0 0 6px;">إعداد صور اللوكيشنات</h2>
-    <p style="color:var(--muted);font-size:12.5px;line-height:1.8;margin:0 0 10px;">
-      اكتب <b>مفتاح Google API</b> مرة واحدة بس هنا (متخفي عن الفروع نهائيًا). <b>رابط الفولدر المشترك</b> اختياري:
-      لو كل الفروع بتستخدم نفس صور اللوكيشنات، اكتب رابطه هنا وهتظهر الصور تلقائيًا لكل الفروع من غير ما أي فرع يسوي حاجة.
-      ولو فرع عندو فولدر خاص بيه، هو بس اللي بيحط رابطه من نافذة "تحضير التحويلات".
-    </p>
     <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
       <input class="search-input" id="adminDriveKey" placeholder="مفتاح Google API" style="width:260px;direction:ltr;text-align:left;">
       <input class="search-input" id="adminDriveLink" placeholder="https://drive.google.com/drive/folders/..." style="width:360px;direction:ltr;text-align:left;">
@@ -526,77 +519,66 @@ service cloud.firestore {
       <div class="upload-card" id="uploadCardReports" style="margin:0;">
       <div class="step-tag">📊 تقرير المبيعات</div>
       <h3>تقرير المبيعات</h3>
-      <p>افتح النافذة وارفع الشيتات الثلاثة (المخزون، المبيعات، اللوكيشن) وكل نتائج التقرير تظهر تحتها.</p>
       <button class="upload-btn" id="openSalesPanelBtn">فتح نافذة تقرير المبيعات</button>
       <div class="upload-status" id="uploadStatusReports"></div>
     </div>
       <div class="upload-card" id="uploadCardTransfers">
         <div class="step-tag">4 - تحضير التحويلات</div>
         <h3>تحضير التحويلات</h3>
-        <p>ارفع شيت التحويلات وشيت MAP LOC في نافذة مخصوصة وتظهر لك نتيجة جاهزة للمراجعة</p>
         <button class="upload-btn" id="openTransfersBtn">فتح نافذة التحويلات</button>
         <div class="upload-status" id="uploadStatusTransfersCard"></div>
       </div>
       <div class="upload-card" id="uploadCardLabel">
         <div class="step-tag">5 - استيكر / ليبل تسعير</div>
         <h3>استيكر / ليبل تسعير</h3>
-        <p>ارفع شيت الاستوك بتاع الفرع (هنا) واعمل ليبلات تسعير ورقية QR طبق الأصل</p>
         <button class="upload-btn" id="openLabelBtn">فتح ليبل التسعير</button>
         <div class="upload-status" id="uploadStatusLabelCard"></div>
       </div>
       <div class="upload-card" id="uploadCardLastPrice">
         <div class="step-tag">6 - last piece/price</div>
         <h3>Last Piece / Price</h3>
-        <p>ارفع شيت (الكود-المقاس، السعر، العدد) واعمل سيرش/سكان للكود ويظهرلك السعر وتوتال الكمية</p>
         <button class="upload-btn" id="openLastPriceBtn">فتح last piece/price</button>
         <div class="upload-status" id="uploadStatusLastPriceCard"></div>
       </div>
       <div class="upload-card" id="uploadCardMapCheck">
         <div class="step-tag">7 - Map Check</div>
         <h3>Map Check (فحص اللوكيشن)</h3>
-        <p>ارفع شيت MAP LOC (عمودين: الكود، اللوكيشن) واختار لوكيشن واكتب/سكان الأكواد وينزّل ريبورت Excel محترم</p>
         <button class="upload-btn" id="openMapCheckBtn">فتح Map Check</button>
         <div class="upload-status" id="uploadStatusMapCheckCard"></div>
       </div>
       <div class="upload-card" id="uploadCardMoneyMap">
         <div class="step-tag">8 - Money Map</div>
         <h3>Money Map</h3>
-        <p>اكتب لوكيشن فوق واكتب/سكان الأكواد تحت — كل سطر بيتسجل باللوكيشن الحالي مباشرةً من شيت المخزون (من غير رفع)</p>
         <button class="upload-btn" id="openMoneyMapBtn">فتح Money Map</button>
         <div class="upload-status" id="uploadStatusMoneyMapCard"></div>
       </div>
       <div class="upload-card" id="uploadCardCount">
         <div class="step-tag">9 - جرد / ترصيد</div>
         <h3>جرد / ترصيد</h3>
-        <p>ارفع شيت الاستوك واختار الدبارتمنت — اكتب floor و stock لكل مقاس والنظام يتطرح ويعرض النتيجة والترصيد/العجز/الزيادة</p>
         <button class="upload-btn" id="openCountBtn">فتح جرد / ترصيد</button>
         <div class="upload-status" id="uploadStatusCountCard"></div>
       </div>
       <div class="upload-card" id="uploadCardTurnover">
         <div class="step-tag">10 - Turnover rate</div>
         <h3>Turnover rate</h3>
-        <p>ارفع شيت New Volume (D) — ابحث بالكود، عدّل اللوكيشن أو اكتبه مرة واحدة فوق، واكتب stock وارجع النتيجة</p>
         <button class="upload-btn" id="openTurnoverBtn">فتح Turnover rate</button>
         <div class="upload-status" id="uploadStatusTurnoverCard"></div>
       </div>
       <div class="upload-card" id="uploadCardOrders" style="display:none;">
         <div class="step-tag">11 - ORDERS</div>
         <h3>ORDERS</h3>
-        <p>ارفع شيت الأوردرات — يربط رقم العميل بالأوردر والكود والسعر ويكشف المرتجع: مرتجع فقط / مباع ومرتجع / مرتجع وتم بيعه تاني برقم أوردر جديد</p>
         <button class="upload-btn" id="openOrdersBtn">فتح ORDERS</button>
         <div class="upload-status" id="uploadStatusOrdersCard"></div>
       </div>
       <div class="upload-card" id="uploadCardTarget">
         <div class="step-tag">12 - Target</div>
         <h3>Target</h3>
-        <p>ارفع شيت المبيعات (التاب الأول: المبيعات، التاني: أسماء السيلز) — النظام يوزّع تارجت الفرع على البائعين حسب أيام العمل ويحسب المحقق والنسب وUPT وATV، وداش بورد رسومات تحت</p>
         <button class="upload-btn" id="openTargetBtn">فتح Target</button>
         <div class="upload-status" id="uploadStatusTargetCard"></div>
       </div>
       <div class="upload-card" id="uploadCardBT" style="display:none;">
         <div class="step-tag">13 - BRANCHES TARGET</div>
         <h3>BRANCHES TARGET</h3>
-        <p>تارجت كل فروع الشركة في مكان واحد — ارفع شيت مبيعات كل الفروع (آخر عمود اسم الفرع) + تاب اختصارات الفروع والتارجت، وهتلاقي ترتيب الفروع، سرعة التحقيق، ATV وUPT، أعلى 10 بائعين، خريطة حرارية، مرتجعات وتحليل كامل لكل فرع</p>
         <button class="upload-btn" id="openBTBtn">فتح BRANCHES TARGET</button>
         <div class="upload-status" id="uploadStatusBTCard"></div>
       </div>
@@ -701,13 +683,11 @@ service cloud.firestore {
   </div>
   <div class="panel" style="padding:18px;margin-bottom:22px;">
     <div style="margin-bottom:12px;">
-      <p style="color:var(--muted);font-size:13px;margin:0;">ارفع الشيتات الثلاثة بالترتيب وبعد ما تقفل النتيجة تظهر في تقرير المبيعات تحت.</p>
     </div>
     <div class="upload-row" style="grid-template-columns:1fr 1fr 1fr;margin-bottom:0;">
       <div class="upload-card" id="uploadCardStock" style="margin:0;">
         <div class="step-tag">1 - شيت المخزون</div>
         <h3>شيت المخزون (السورس)</h3>
-        <p>4 أعمدة بالترتيب: الكود-المقاس، الكمية، الدبارتمنت، اللوكيشن</p>
         <label class="upload-btn" for="fileInputStock">اختيار ملف</label>
         <input type="file" id="fileInputStock" accept=".xlsx,.xls,.csv">
         <div class="upload-status" id="uploadStatusStock"></div>
@@ -715,7 +695,6 @@ service cloud.firestore {
       <div class="upload-card" id="uploadCardSales" style="margin:0;">
         <div class="step-tag">2 - شيت المبيعات</div>
         <h3>شيت المبيعات</h3>
-        <p>عمودين بالترتيب: الكود-المقاس، الكمية المباعة</p>
         <label class="upload-btn" for="fileInputSales">اختيار ملف</label>
         <input type="file" id="fileInputSales" accept=".xlsx,.xls,.csv">
         <div class="upload-status" id="uploadStatusSales"></div>
@@ -723,7 +702,6 @@ service cloud.firestore {
       <div class="upload-card" id="uploadCardLoc" style="margin:0;">
         <div class="step-tag">3 - شيت اللوكيشن</div>
         <h3>شيت اللوكيشن</h3>
-        <p>عمودين بالترتيب: الكود، اللوكيشن</p>
         <label class="upload-btn" for="fileInputLoc">اختيار ملف</label>
         <input type="file" id="fileInputLoc" accept=".xlsx,.xls,.csv">
         <div class="upload-status" id="uploadStatusLoc"></div>
@@ -740,17 +718,10 @@ service cloud.firestore {
       <button class="link-btn" id="labelBackBtn">رجوع للفرع</button>
     </div>
   </div>
-<p style="color:var(--muted);font-size:13.5px;line-height:1.8;margin:4px 0 18px;">
-    ارفع شيت الاستوك الخاص بالفرع ده (<b>أعمدة: الكود-المقاس، الكود، السعر قبل، السعر بعد، الكمية، الدبارتمنت</b>) — بيتبقى محفوظ للفرع ده لوحده.
-    اكتب الكود يتظهرلك الليبل طبق الأصل لورقة WHITE: <b>شريط أسود أعلى، الكود، ثم PRICE → SALE → member -10% → قسط 3 أشهر</b> + QR أسفل.
-    لو السعر قبل أعلى من السعر بعد، حد بيتمسح على سعر PRICE (شريط خفيف).
-    الطباعة بيفتح 4×8 بوصة بنفس تصميم الـ WHITE sheet.
-  </p>
 
   <div class="upload-row" style="grid-template-columns:1fr;">
     <div class="upload-card" id="dropLabelStock">
       <div class="step-tag">شيت الاستوك</div>
-      <p>اختر ملف شيت الاستوك (xlsx/xls/csv) بنفس ترتيب الأعمدة المذكور أعلاه.</p>
       <label class="upload-btn" for="fileInputLabelStock">اختيار ملف الاستوك</label>
       <input type="file" id="fileInputLabelStock" accept=".xlsx,.xls,.csv">
       <div class="upload-status" id="uploadStatusLabelStock"></div>
@@ -776,15 +747,10 @@ service cloud.firestore {
       <button class="link-btn" id="lastPriceBackBtn">رجوع للفرع</button>
     </div>
   </div>
-  <p style="color:var(--muted);font-size:13.5px;line-height:1.8;margin:4px 0 18px;">
-    ارفع شيت للفرع ده (<b>أعمدة بالترتيب: الكود-المقاس، السعر، العدد</b>) — بيتحفظ للفرع لوحده.
-    بعد كده اكتب أو اعمل سكان للكود في خانة السيرش ويظهرلك السعر وتوتال الكمية. أي كود بيبدأ بـ 0 بيتحوّل لـ O تلقائيًا.
-  </p>
 
   <div class="upload-row" style="grid-template-columns:1fr;">
     <div class="upload-card" id="dropLastPriceStock">
       <div class="step-tag">شيت السعر/العدد</div>
-      <p>اختر ملف شيت (xlsx/xls/csv) بأعمدة: الكود-المقاس، السعر، العدد بالترتيب.</p>
       <label class="upload-btn" for="fileInputLastPrice">اختيار ملف الشيت</label>
       <input type="file" id="fileInputLastPrice" accept=".xlsx,.xls,.csv">
       <div class="upload-status" id="uploadStatusLastPrice"></div>
@@ -903,16 +869,10 @@ service cloud.firestore {
       <button class="link-btn" id="mapCheckBackBtn">رجوع للفرع</button>
     </div>
   </div>
-  <p style="color:var(--muted);font-size:13.5px;line-height:1.8;margin:4px 0 18px;">
-    ارفع شيت الـ MAP LOC (<b>عمودين بالترتيب: الكود، اللوكيشن</b>) — بيتحفظ للفرع لوحده.
-    اختار اللوكيشن المطلوب فحصه من القائمة، واكتب أو اعمل سكان للأكواد تحت: أي كود موقعه مختلف عن اللوكيشن المختار بينوّر بالأحمر.
-    في الآخر اضغط <b>«تم الانتهاء»</b> وينزل ريبورت Excel محترم بالتقرير الكامل.
-  </p>
 
   <div class="upload-row" style="grid-template-columns:1fr;">
     <div class="upload-card" id="dropMapCheckLoc">
       <div class="step-tag">شيت MAP LOC</div>
-      <p>اختر ملف شيت (xlsx/xls/csv) بعمودين بالترتيب: <b>الكود، اللوكيشن</b>. أي كود بيُقرا بالبادئة (R أو O/0) أو من غيرها، ومع المقاس أو بدونه — كله نفس الكود الأساسي.</p>
       <label class="upload-btn" for="fileInputMapCheckLoc">اختيار ملف الشيت</label>
       <input type="file" id="fileInputMapCheckLoc" accept=".xlsx,.xls,.csv">
       <div class="upload-status" id="uploadStatusMapCheckLoc"></div>
@@ -982,11 +942,6 @@ service cloud.firestore {
       <button class="link-btn" id="moneyMapBackBtn">رجوع للفرع</button>
     </div>
   </div>
-  <p class="mm-hint">
-    <b>اكتب اللوكيشن فوق</b> (زي <b>L15</b>)، وبعدها اكتب أو اعمل سكان للأكواد تحت — كل سطر بيتسجل باللوكيشن الحالي.
-    الكود بيتحول لكود الشيت من المخزون (مثلاً <b>217166 → R217166</b>) ولو بدأ بـ <b>0</b> بيبقى <b>O</b>.
-    لو غيَّرت اللوكيشن فوق وابتديت تكتب/تسكان تاني، السطور الجديدة بتاخد اللوكيشن الجديد.
-  </p>
   <div class="upload-status" id="mmStockStatus"></div>
 
   <div class="panel" style="margin-top:16px;">
@@ -1022,11 +977,6 @@ service cloud.firestore {
 <div class="modal-overlay" id="transferModal">
   <div class="modal-card" style="max-width:540px;">
     <h3>تحضير التحويلات</h3>
-    <p style="color:var(--muted);font-size:13px;line-height:1.8;margin:0;">
-      ارفع الشيتين عشان تتجهّز نتيجة التحويلات:
-      <br><b>شيت التحويلات</b>: 3 أعمدة بالترتيب (الكود-المقاس، العدد، الفرع اللي رايحله).
-      <br><b>شيت MAP LOC</b>: عمودين بالترتيب (الكود، اللوكيشن).
-    </p>
     <div style="display:grid;gap:12px;margin-top:10px;">
       <div class="upload-card" id="dropTransfers">
         <div class="step-tag">شيت التحويلات</div>
@@ -1043,9 +993,6 @@ service cloud.firestore {
     </div>
     <div class="upload-card" id="photoLinkCard" style="margin-top:12px;border:1px dashed var(--line);border-radius:14px;">
       <div class="step-tag">صور اللوكيشنات</div>
-      <p style="color:var(--muted);font-size:12.5px;line-height:1.8;margin:0 0 9px;">
-        حط رابط فولدر <b>Google Drive عام (Public)</b> اللي فيه صور اللوكيشنات (<b>باسم اللوكيشن بالظبط</b> مثل A1.jpg، B2.jpg) — مرة واحدة بس، وهتظهر صورتها تلقائيًا على أي لوكيشن.
-      </p>
       <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
         <input class="search-input" id="transferDriveLink" placeholder="رابط الفولدر..." style="flex:1;min-width:200px;direction:ltr;text-align:left;">
         <button class="upload-btn" id="transferDriveConnect">ربط الصور</button>
@@ -1123,15 +1070,10 @@ service cloud.firestore {
       <button class="link-btn" id="cntBackBtn">رجوع</button>
     </div>
   </div>
-  <p style="color:var(--muted);font-size:13.5px;line-height:1.8;margin:4px 0 14px;">
-    ارفع شيت الاستوك أولاً (4 أعمدة: الكود-المقاس، العدد، الدبارتمنت، اللوكيشن). اختار دبارتمنت أو أكتر، اكتب الكود في خانة البحث،
-    وافتح floor و stock لكل مقاس — النتيجة = توتال - (floor + stock). صورة الكود تظهر تلقائيًا.
-  </p>
 
   <div class="upload-card" id="cntUploadCard" style="margin-bottom:16px;">
     <div class="step-tag">شيت الاستوك</div>
     <h3>اختيار ملف</h3>
-    <p>الكود-المقاس، العدد، الدبارتمنت، اللوكيشن</p>
     <label class="upload-btn" for="fileInputCount">اختيار ملف</label>
     <input type="file" id="fileInputCount" accept=".xlsx,.xls,.csv">
     <div class="upload-status" id="uploadStatusCount"></div>
@@ -1246,14 +1188,10 @@ service cloud.firestore {
       <button class="link-btn" id="turnoverBackBtn" type="button">رجوع</button>
     </div>
   </div>
-  <p style="color:var(--muted);font-size:12px;line-height:1.4;margin:2px 0 8px;">
-    ارفع شيت New Volume (D) بالأعمدة: الكود-المقاس، العدد، الدبارتمنت، اللوكيشن. اكتب اللوكيشن مرة واحدة في المستطيل العلوي، ثم اكتب الكود في البحث ليُسجل اللوكيشن مع كل مقاسات الكود، أو عدّل اللوكيشن داخل الجدول؛ الكود يتحول تلقائيًا للصيغة الموجودة في الشيت، والأكواد العادية تبقى كما هي. النتيجة = العدد في الشيت - stock. التنزيل بيشمل كل صفوف الشيت مع اللوكيشن والكود بعد تسجيله.
-  </p>
 
   <div class="upload-card" id="turnoverUploadCard" style="margin-bottom:8px;">
     <div class="step-tag">شيت New Volume (D)</div>
     <h3>اختيار ملف</h3>
-    <p>الكود-المقاس، العدد، الدبارتمنت، اللوكيشن</p>
     <label class="upload-btn" for="fileInputTurnover">اختيار ملف</label>
     <input type="file" id="fileInputTurnover" accept=".xlsx,.xls,.csv">
     <div class="upload-status" id="uploadStatusTurnover"></div>
@@ -1325,9 +1263,6 @@ service cloud.firestore {
       <button class="link-btn" id="ordersBackBtn" type="button">رجوع</button>
     </div>
   </div>
-  <p style="color:var(--muted);font-size:12px;line-height:1.5;margin:2px 0 8px;">
-    ارفع شيت الأوردرات (Phone, Order Ref, Barcode, Quantity, Subtotal, Date ...). النظام بيربط كل رقم تليفون بالأوردرات والأكواد والـ Subtotal ويقولك: مرتجع فقط، أو مباع ومرتجع ولم يُباع تاني، أو مرتجع وتم بيعه تاني برقم أوردر كذا (مع الأكواد المتغيرة). المرتجع = الكمية بالسالب.
-  </p>
   <div class="upload-card" id="ordersUploadCard" style="margin-bottom:8px;">
     <div class="step-tag">شيت الأوردرات</div>
     <h3>اختيار ملف</h3>
@@ -1352,7 +1287,6 @@ service cloud.firestore {
       <button class="link-btn" id="btBackBtn" type="button">رجوع</button>
     </div>
   </div>
-  <p class="tgt-note">ارفع ملف إكسيل: التاب الأول فيه مبيعات كل الفروع (نفس أعمدة شيت Target + آخر عمود اسم الفرع مثلًا BRANCHES - CITY STARS)، والتاب التاني أول عمود فيه اختصار الفرع (CST ، ALX2 ...) وجنبه التارجت. النظام بيربط الاختصار بالاسم تلقائي وتقدر تعدّل من تاب "ربط الفروع".</p>
   <div class="upload-card" style="margin-bottom:8px;">
     <div class="step-tag">ملف تارجت كل الفروع</div>
     <h3>اختيار ملف</h3>
@@ -1375,7 +1309,6 @@ service cloud.firestore {
     <button type="button" data-bt-tab="branch">🔎 تحليل فرع</button>
     <button type="button" data-bt-tab="sellers">🏆 أعلى 10 بائعين</button>
     <button type="button" data-bt-tab="heat">🔥 خريطة حرارية</button>
-    <button type="button" data-bt-tab="returns">↩️ المرتجعات</button>
     <button type="button" data-bt-tab="map">🔗 ربط الفروع</button>
   </div>
   <div id="btBody"></div>
@@ -1566,9 +1499,7 @@ service cloud.firestore {
     <button type="button" data-tgt-tab="week">🗓 التارجت الأسبوعي</button>
     <button type="button" data-tgt-tab="comm">🧮 احسب عمولتك</button>
   </div>
-  <p class="tgt-note">
-    ارفع شيت المبيعات: التاب الأول فيه (Total ، Order Lines/Quantity ، Receipt Number ، عمود اسم البائع، وعمود التاريخ لو موجود)، والتاب التاني فيه أسماء السيلز في الفرع. التارجت بيتوزع على البائعين المستمرين بنسبة أيام عمل كل واحد، ولما بائع يترك العمل بيتثبّت له اللي حققه لحد يوم خروجه ويتخصم من تارجت الفرع والباقي يتوزع على الباقيين.
-  </p>
+  
   <div class="upload-card" id="tgtUploadCard" style="margin-bottom:8px;">
     <div class="step-tag">شيت المبيعات + أسماء السيلز</div>
     <h3>اختيار ملف</h3>
@@ -1591,7 +1522,6 @@ service cloud.firestore {
       <label>أيام العمل <input id="tgtWorkDays" inputmode="numeric" autocomplete="off"></label>
       <label>أيام الإجازة المحسوبة <input id="tgtOffDays" inputmode="numeric" autocomplete="off"></label>
       <label>اليوم من الشهر <input id="tgtTodayDay" inputmode="numeric" autocomplete="off"></label>
-      <span style="opacity:.8;font-weight:600;">(اليوم بيتحسب تلقائي من تاريخ النهارده، اتركه فاضي للتلقائي)</span>
     </div>
   </div>
 
@@ -1605,7 +1535,7 @@ service cloud.firestore {
     <input id="tgtNewStart" placeholder="يبدأ من يوم (اختياري)" inputmode="numeric" autocomplete="off" style="width:150px;text-align:center;">
     <button class="btn-primary" id="tgtAddBtn" type="button">إضافة وإعادة التوزيع</button>
   </div>
-  <p class="tgt-note">المفروض لحد النهارده = التارجت اليومي × (اليوم من الشهر − أيام الإجازة العامة − أيام إجازة البائع نفسه)، بحد أقصى أيام عمل البائع. عمود "أيام الإجازة" (بعد "يبدأ من يوم") بتكتب فيه الإجازات اللي البائع أخدها فعلًا لحد النهارده، وبتتخصم من الأيام اللي عدّت عشان الأيام المتبقية في تقرير الشرائح تطلع صح. صف "الفرع" تحت بيحسب على إجمالي الشيت كله (مش مجموع السيلز): التارجت اليومي = تارجت الفرع ÷ أيام الشهر الفعلية (28/29/30/31)، والمفروض = اليومي × اليوم من الشهر. ولو البائع ليه "يبدأ من يوم" (معيّن جديد) فبيتحسب له التارجت اليومي × (اليوم من الشهر − يوم البداية)، يعني بدأ 13 والنهارده 16 = 3 أيام. النسبة الشهرية = المحقق ÷ التارجت الشهري، والنسبة اليومية = المحقق ÷ المفروض لحد النهارده. UPT = الكمية ÷ عدد الفواتير، ATV = إجمالي Total ÷ عدد الفواتير.</p>
+  
 
   <div class="tgt-dash-title">🎁 تقرير الأوفرات</div>
   <div id="tgtOffers"></div>
@@ -1633,13 +1563,12 @@ service cloud.firestore {
         <label>إلى يوم <input id="tgtWkTo" inputmode="numeric" autocomplete="off"></label>
         <label>أيام الإجازة المحسوبة <input id="tgtWkOff" inputmode="numeric" autocomplete="off"></label>
         <label>اليوم من الشهر <input id="tgtWkToday" inputmode="numeric" autocomplete="off"></label>
-        <span style="opacity:.8;font-weight:600;">(الأسبوع الافتراضي: من آخر سبت لحد الجمعة. غيّر "من يوم / إلى يوم" لأي فترة. بعد آخر يوم في الفترة الأرقام بتثبت على نهاية الفترة)</span>
       </div>
     </div>
     <div id="tgtWkWarn"></div>
     <div class="tgt-dash-title">👥 توزيع التارجت الأسبوعي على السيلز <small id="tgtWkPer1" style="font-size:13px;font-weight:800;color:#0369a1;"></small></div>
     <div class="tgt-wrap"><div id="tgtWkTable"></div></div>
-    <p class="tgt-note">كل الأرقام (المحقق، النسب، UPT، ATV، الفواتير، القطع، وتقرير الأوفرات) بتتحسب على الفترة اللي محددها فوق "من يوم / إلى يوم" بس، ومقارنتها بالتارجت الأسبوعي (مش الشهري). التارجت الأسبوعي بيتوزع على البائعين المستمرين بنسبة أيام عملهم في الفترة. "أيام العمل" فاضية = كل أيام الأسبوع بعد خصم الإجازات المحسوبة. "أيام الإجازة" = الإجازات اللي البائع أخدها فعلًا في الأسبوع لحد النهارده. المفروض لحد النهارده = التارجت اليومي × (الأيام اللي عدّت من الأسبوع − الإجازات المحسوبة − إجازة البائع)، بحد أقصى أيام عمله. البائع التارك بيتثبّت تارجته على اللي حققه لحد يوم خروجه (حالة البائع بتتغيّر من التاب الشهري).</p>
+    
     <div class="tgt-dash-title">🎁 تقرير الأوفرات <small id="tgtWkPer2" style="font-size:13px;font-weight:800;color:#0369a1;"></small></div>
     <div id="tgtWkOffers"></div>
 
@@ -7820,7 +7749,7 @@ function tgtRenderTiers(C, opt){
     h += '</tr>';
   });
   h += '</tbody></table></div>';
-  h += o.note ? ('<p class="tgt-note">' + o.note + '</p>') : '<p class="tgt-note">كل خانة: (1) المبيعات المطلوبة للوصول للنسبة = التارجت × النسبة، (2) المتبقي عن المحقق الحالي، (3) المطلوب يوميًا في الأيام المتبقية. الأيام المتبقية للبائع = أيام عمله − الأيام اللي عدّت (بعد خصم أيام إجازته)، وللفرع = أيام الشهر − اليوم الحالي. البائعين التاركين مش داخلين (تارجتهم مثبّت).</p>';
+  h += false ? ('<p class="tgt-note">' + o.note + '</p>') : '';
 
   if(!o.noGauge){
   const MAXP = 130;
@@ -7892,7 +7821,7 @@ function tgtRenderOffers(C, opt){
   });
   let gn = 0, ga = 0;
   h += '</tbody><tfoot><tr><td></td><td class="nm">الإجمالي</td>' + M.cols.map(c=>{ const t = M.colTot[c]; gn += t.n; ga += t.a; return tgtOfferCell(t.n, t.a, M.grandSales, ''); }).join('') + tgtOfferCell(gn, ga, M.grandSales, '') + '<td class="num"><b>' + tgtF(M.grandSales) + '</b></td></tr></tfoot></table></div>';
-  h += '<p class="tgt-note">في كل خانة: (1) عدد الفواتير اللي فيها الأوفر، (2) إجمالي Total للفواتير دي، (3) نسبتها % من إجمالي مبيعات البائع. الفاتورة كلها بتتحسب على الأوفر لو أي سطر فيها له اسم أوفر (حتى لو باقي السطور بلانك)، ولو مفيش اسم أوفر بتتحسب على نسبة الخصم (Discount %). الصفوف هي أسماء السيلز في التاب التاني من الشيت.' + tgtOfferFilterNote(tgt.meta) + '</p>';
+  h += '';
 
   el.innerHTML = h;
 }
@@ -8087,7 +8016,7 @@ function tgtRenderDash(C, opt){
     });
     const bubbles = bub.map(o=> o.c).join('') + bub.map(o=> o.t).join('');
     const missingNames = rows.filter(x=> !sc.includes(x)).map(x=> tgtShort(x.s.name));
-    out += '<div class="tgt-card wide"><h4>🫧 جودة البيع: UPT (أفقي) مقابل ATV (رأسي) — حجم الفقاعة = حجم المبيعات (الاسم الكامل عند الوقوف على الفقاعة)</h4><svg class="tgt-svg" style="max-width:760px;margin:0 auto;" viewBox="0 0 ' + W + ' ' + H + '">' + g + bubbles +
+    out += '<div class="tgt-card wide"><h4>🫧 جودة البيع: UPT مقابل ATV</h4><svg class="tgt-svg" style="max-width:760px;margin:0 auto;" viewBox="0 0 ' + W + ' ' + H + '">' + g + bubbles +
       '<text x="' + (W / 2) + '" y="' + (H - 4) + '" text-anchor="middle" font-size="11" font-weight="800" fill="#475569">UPT (قطع / فاتورة)</text>' +
       '<text x="12" y="' + (H / 2) + '" font-size="11" font-weight="800" fill="#475569" transform="rotate(-90 12 ' + (H / 2) + ')" text-anchor="middle">ATV (متوسط الفاتورة)</text></svg>' + (missingNames.length ? '<div class="tgt-note">مش ظاهرين في الرسم (مفيش مبيعات أو فواتير): ' + missingNames.map(escapeHtml).join(' ، ') + '</div>' : '') + '</div>';
   }
@@ -8792,7 +8721,7 @@ function btWeekdayBars(wd, wdN, color){
   [6, 0, 1, 2, 3, 4, 5].forEach(i=>{
     h += '<div class="bt-wdrow"><span class="nm">' + BT_DAYS_AR[i] + '</span><span class="trk"><i style="width:' + (avg[i] / mx * 100) + '%;background:' + (color || '#0f766e') + '"></i></span><span class="val">' + tgtF(avg[i]) + '</span></div>';
   });
-  return h + '</div><div class="tgt-note">متوسط مبيعات اليوم لكل يوم في الأسبوع (بعدد الأسابيع اللي فيها بيانات).</div>';
+  return h + '</div>';
 }
 
 /* ---------- العرض ---------- */
@@ -8815,7 +8744,6 @@ function btRenderOverview(C){
     btKpi('حالة الفروع', '✅' + C.nHit + ' 🟢' + (C.nG - C.nHit) + ' 🟡' + C.nY + ' 🔴' + C.nR, 'محقق / ماشي / قريب / متأخر') +
     '</div>';
   let warn = '';
-  if(C.onl) warn += '<div class="tgt-note">↩️ <b>المحقق شامل مرتجعات الأونلاين:</b> سطور Sales Employee اللي مفيهاش رقم في أولها (اسم فرع زي City Stars) بتتعتبر مرتجعات أونلاين. القيم السالبة (مرتجعات ' + tgtF(C.onNeg) + ') بتتحول موجبة، والقيم الموجبة (تبديل بفروق أسعار ' + tgtF(C.onPos) + ') بتتحسب معاها وبتتخصم منها، فالصافي المضاف لمحقق الفرع ' + tgtF(C.onl) + '. المحقق قبل الإضافة ' + tgtF(C.amt - C.onl) + '، وبعدها ' + tgtF(C.amt) + '. مش بتتحسب كبائع ولا بتأثر على الكاتيجري.</div>';
   if(C.unmatchedT.length) warn += '<div class="tgt-warn">اختصارات فيها تارجت ومالقيتش لها فرع في الشيت: <b>' + C.unmatchedT.map(t=> btE(t.abbr)).join('، ') + '</b> — اربطها من تاب "ربط الفروع".</div>';
   if(C.untracked.length) warn += '<div class="tgt-warn">فروع في الشيت من غير تارجت (مش داخلة في إجمالي الشركة): <b>' + C.untracked.map(r=> btE(r.name)).join('، ') + '</b>.</div>';
   h += warn;
@@ -8840,7 +8768,7 @@ function btRenderBranches(C){
     if(typeof a === 'string' || typeof b === 'string') return String(a).localeCompare(String(b)) * btSort.dir * -1;
     return ((a == null ? -Infinity : a) - (b == null ? -Infinity : b)) * btSort.dir;
   });
-  let h = '<div class="tgt-note">اضغط على عنوان أي عمود للترتيب، وعلى الفرع لفتح تحليله.</div><div class="tgt-wrap"><table class="tgt-table" style="min-width:1400px;"><thead><tr><th>#</th>';
+  let h = '<div class="tgt-wrap"><table class="tgt-table" style="min-width:1400px;"><thead><tr><th>#</th>';
   cols.forEach(c=> { h += '<th class="bt-sort" data-sort="' + c[0] + '">' + c[1] + (btSort.key === c[0] ? (btSort.dir < 0 ? ' ▼' : ' ▲') : '') + '</th>'; });
   h += '</tr></thead><tbody>';
   rows.forEach((r, i)=>{
@@ -8905,14 +8833,14 @@ function btRenderSellers(C){
     return h + '</tbody></table></div>';
   };
   let h = '<div class="bt-pick"><div class="tgt-seg"><button type="button" data-smode="pct" class="' + (key === 'pct' ? 'on' : '') + '">الترتيب بنسبة التحقيق من تارجته</button><button type="button" data-smode="amt" class="' + (key === 'amt' ? 'on' : '') + '">الترتيب بقيمة المبيعات</button></div></div>';
-  h += '<p class="tgt-note">تارجت البائع = تارجت فرعه ÷ عدد البائعين المحسوبين في الفرع (بالتساوي). البائع بيتحسب على الفرع اللي ليه فيه أكتر فواتير، وظهوره في فروع تانية بيتعامل كمرتجعات ومش بيدخل في ترتيبه. البائع اللي فواتيره أقل من ' + bt.minRc + ' أو مبيعاته سالبة بيتشال من التوزيع. إجمالي البائعين في الترتيب: ' + list.length + '.</p>';
+  h += '';
   h += tbl(top, 0, '🏆 أعلى 10 بائعين على مستوى الشركة');
   h += tbl(bottom, 1, '📉 أقل 10 بائعين على مستوى الشركة');
   return h;
 }
 function btRenderHeat(C){
   const rows = C.tracked.length ? C.tracked : C.rows;
-  let h = '<p class="tgt-note">كل خانة = مبيعات اليوم ÷ المتوسط اليومي للفرع نفسه. الأخضر الغامق = يوم أقوى من المعتاد، الأحمر = يوم ضعيف. الخانة الفاضية = مفيش مبيعات.</p><div class="tgt-wrap"><table class="tgt-table bt-heat" style="min-width:' + (140 + C.today * 36) + 'px;"><thead><tr><th>الفرع</th>';
+  let h = '<div class="tgt-wrap"><table class="tgt-table bt-heat" style="min-width:' + (140 + C.today * 36) + 'px;"><thead><tr><th>الفرع</th>';
   for(let d = 1; d <= C.today; d++) h += '<th>' + d + '</th>';
   h += '</tr></thead><tbody>';
   rows.slice().sort((p, q)=> String(p.label).localeCompare(String(q.label))).forEach(r=>{
@@ -8931,25 +8859,10 @@ function btRenderHeat(C){
   });
   return h + '</tbody></table></div>';
 }
-function btRenderReturns(C){
-  const rows = C.rows.slice().sort((p, q)=> p.ret - q.ret);
-  let h = '<div class="tgt-dash-title">↩️ المرتجعات على مستوى الفرع</div><div class="tgt-wrap"><table class="tgt-table" style="min-width:760px;"><thead><tr><th>الفرع</th><th>قيمة المرتجع</th><th>عدد سطور المرتجع</th><th>مبيعات قبل المرتجع</th><th>نسبة المرتجع %</th><th>صافي المبيعات (قبل الأونلاين)</th><th>مرتجعات أونلاين (بتتضاف للمحقق)</th><th>المحقق الفعلي</th></tr></thead><tbody>';
-  rows.forEach(r=>{
-    h += '<tr class="bt-row" data-bk="' + escapeAttr(r.bk) + '"><td class="nm"><b>' + btE(r.label) + '</b></td><td class="num">' + (r.ret < 0 ? tgtF(-r.ret) : '—') + '</td><td class="num">' + tgtF(r.retN) + '</td><td class="num">' + tgtF(r.gross) + '</td><td>' + (r.retRate == null ? '<span class="tgt-pill n">—</span>' : '<span class="tgt-pill ' + (r.retRate >= 10 ? 'r' : (r.retRate >= 5 ? 'y' : 'g')) + '">' + tgtF(r.retRate, 1) + '%</span>') + '</td><td class="num">' + tgtF(r.amtRaw) + '</td><td class="num">' + (r.onl ? '+' + tgtF(r.onl) : '—') + '</td><td class="num"><b>' + tgtF(r.amt) + '</b></td></tr>';
-  });
-  h += '</tbody></table></div>';
-  const cross = C.cross.slice().sort((p, q)=> Math.abs(q.amt) - Math.abs(p.amt)).slice(0, 80);
-  h += '<div class="tgt-dash-title">🔁 بائعين ظهروا في فرع غير فرعهم الأساسي (بيتحسبوا مرتجعات)</div>';
-  h += '<p class="tgt-note">الفرع الأساسي للبائع = الفرع اللي ليه فيه أكتر عدد فواتير. أي ظهور ليه في فرع تاني بيظهر هنا ومش بيتحسب في أداءه. المبالغ السالبة غالبًا مرتجعات.</p>';
-  h += '<div class="tgt-wrap"><table class="tgt-table" style="min-width:760px;"><thead><tr><th>البائع</th><th>فرعه الأساسي</th><th>ظهر في فرع</th><th>المبلغ</th><th>الفواتير</th></tr></thead><tbody>';
-  cross.forEach(c=>{ h += '<tr><td class="nm">' + btE(c.name) + '</td><td>' + btE(c.homeLabel || '') + '</td><td>' + btE((C.rows.find(x=> x.bk === c.bk) || {}).label || c.branchName) + '</td><td class="num">' + tgtF(c.amt) + '</td><td class="num">' + tgtF(c.rc) + '</td></tr>'; });
-  if(!cross.length) h += '<tr><td colspan="5" style="padding:16px;color:#6b7280;">مفيش حالات.</td></tr>';
-  return h + '</tbody></table></div>';
-}
 function btRenderMap(C){
   const bks = Object.keys(bt.branches).sort((a, b)=> String(bt.branches[a].name).localeCompare(String(bt.branches[b].name)));
   const usedB = {}; Object.keys(C.map).forEach(k=>{ if(C.map[k]) usedB[C.map[k]] = k; });
-  let h = '<p class="tgt-note">النظام بيقرا اسم الفرع من التاب الأول (مثلًا BRANCHES - Alexandria 2) ويربطه باختصاره من التاب التاني (ALX2) تلقائي. لو ربط غلط غيّره من القايمة وهيتحفظ. تقدر كمان تعدّل التارجت من هنا.</p>';
+  let h = '';
   h += '<div class="tgt-wrap"><table class="tgt-table" style="min-width:760px;"><thead><tr><th>#</th><th>الاختصار</th><th>التارجت</th><th>الفرع في الشيت</th></tr></thead><tbody>';
   bt.targets.forEach((t, i)=>{
     const k = btAKey(t.abbr), cur = C.map[k] || '';
@@ -9050,7 +8963,7 @@ function btRenderOffers(C){
   });
   let gn = 0, ga = 0;
   h += '</tbody><tfoot><tr><td></td><td class="nm">إجمالي الشركة</td>' + C.offCols.map(c=>{ const t = C.offTot[c]; gn += t.n; ga += t.a; return tgtOfferCell(t.n, t.a, C.offSales, ''); }).join('') + tgtOfferCell(gn, ga, C.offSales, '') + '<td class="num"><b>' + tgtF(C.offSales) + '</b></td></tr></tfoot></table></div>';
-  h += '<p class="tgt-note">في كل خانة: (1) عدد الفواتير اللي فيها الأوفر، (2) إجمالي Total للفواتير دي، (3) نسبتها % من إجمالي مبيعات الفرع (مش من مبيعات كل بائع). الفاتورة كلها بتتحسب على الأوفر لو أي سطر فيها له اسم أوفر، ولو مفيش اسم أوفر بتتحسب على نسبة الخصم. الأرقام لحد يوم ' + C.today + '، واضغط على أي فرع لتحليله.' + tgtOfferFilterNote(bt.meta) + '</p>';
+  h += '';
   return h;
 }
 
@@ -9067,7 +8980,7 @@ function btGenLine(g){
   return ['men', 'wom', 'oth'].map(k=> '<span style="color:' + BT_GEN[k].c + ';font-weight:900;">' + BT_GEN[k].n + '</span> ' + tgtF(g[k][0]) + ' (' + (tot > 0 ? tgtF(g[k][0] / tot * 100, 1) : '0') + '%) • ' + tgtF(g[k][1]) + ' قطعة').join(' &nbsp;|&nbsp; ');
 }
 function btGenSettings(){
-  if(bt.meta && bt.meta.hasGen) return '<p class="tgt-note" style="margin:4px 0 10px;">نوع كل كاتيجري (MEN / WOM / أخرى) متاخد من عمود <b>Order Lines/Product/Gender</b> في الشيت.</p>';
+  if(bt.meta && bt.meta.hasGen) return '';
   return '<div class="bt-pick" style="font-size:13px;">تصنيف الكاتيجري: <label>MEN بتبدأ بـ <input id="btMenPfx" class="tgt-in wide" style="width:90px;" value="' + btE(bt.menPfx) + '"></label><label>WOM بتبدأ بـ <input id="btWomPfx" class="tgt-in wide" style="width:90px;" value="' + btE(bt.womPfx) + '"></label><span style="color:#6b7280;font-weight:600;">(الشيت مفيهوش عمود Order Lines/Product/Gender فبيتصنف من أول حرف في كود الكاتيجري — افصل بفاصلة — الباقي "أخرى")</span></div>';
 }
 function btCatBasis(){
@@ -9132,7 +9045,7 @@ function btRenderCatCompany(C){
   });
   h += '</tbody><tfoot><tr><td></td><td class="nm">الإجمالي</td><td></td><td class="num"><b>' + tgtF(C.catTotal) + '</b></td><td class="num">' + tgtF(L.reduce((t, c)=> t + c.q, 0)) + '</td><td class="num">100%</td><td></td><td></td><td></td></tr></tfoot></table></div>';
   if(C.uncTot) h += '<p class="tgt-note">' + btCatBasis() + ' مبيعات بدون كاتيجري (اسم المنتج من غير كود بين قوسين): ' + tgtF(C.uncTot) + ' — مش داخلة في النسب. الكاتيجري = أول 3 حروف من الكود اللي بين () في Order Lines/Product/Name (مثلًا MSWB و MSWG بيتجمعوا في MSW).</p>';
-  else h += '<p class="tgt-note">' + btCatBasis() + ' الكاتيجري = أول 3 حروف من الكود اللي بين () في Order Lines/Product/Name (مثلًا MSWB و MSWG بيتجمعوا في MSW). الأرقام لحد يوم ' + C.today + '.</p>';
+  else h += '';
   return h;
 }
 
@@ -9155,7 +9068,7 @@ function btRenderOffersBranch(r, C){
     h += '<tr><td>' + (i + 1) + '</td><td class="nm"><b>' + btE(x.l) + '</b></td><td class="num">' + tgtF(x.n) + '</td><td class="num"><b>' + tgtF(x.a) + '</b></td><td class="num">' + tgtF(x.sh, 1) + '%</td><td class="num">' + tgtF(x.cSh, 1) + '%</td><td><span class="tgt-pill ' + (d >= 0.5 ? 'g' : (d <= -0.5 ? 'y' : 'n')) + '">' + (d >= 0 ? '▲ ' : '▼ ') + tgtF(Math.abs(d), 1) + '</span></td></tr>';
   });
   h += '</tbody><tfoot><tr><td></td><td class="nm">الإجمالي</td><td class="num">' + tgtF(r.offN) + '</td><td class="num"><b>' + tgtF(r.offA) + '</b></td><td class="num">' + (r.offPct == null ? '—' : tgtF(r.offPct, 1) + '%') + '</td><td></td><td></td></tr></tfoot></table></div>';
-  h += '<p class="tgt-note">الفاتورة كلها بتتحسب على الأوفر لو أي سطر فيها له اسم أوفر، ولو مفيش اسم أوفر بتتحسب على نسبة الخصم. النسب من مبيعات الفرع (شاملة مرتجعات الأونلاين). الأرقام لحد يوم ' + C.today + '.' + tgtOfferFilterNote(bt.meta) + '</p>';
+  h += '';
   return h;
 }
 function btRenderCatBranch(r, C){
@@ -9183,7 +9096,7 @@ function btRenderCatBranch(r, C){
     const d = c.share - c.cShare, rk = C.catRank[c.code], pos = rk && rk.pos[r.bk];
     h += '<tr><td>' + (i + 1) + '</td><td class="nm"><b>' + btE(c.code) + '</b></td><td><span style="color:' + BT_GEN[c.gender].c + ';font-weight:900;">' + BT_GEN[c.gender].n + '</span></td><td class="num"><b>' + tgtF(c.a) + '</b></td><td class="num">' + tgtF(c.q) + '</td><td class="num">' + tgtF(c.share, 1) + '%</td><td class="num">' + tgtF(c.cShare, 1) + '%</td><td><span class="tgt-pill ' + (d >= 1 ? 'g' : (d <= -1 ? 'r' : 'y')) + '">' + (d >= 0 ? '▲ ' : '▼ ') + tgtF(Math.abs(d), 1) + '</span></td><td class="num">' + (pos ? pos + ' من ' + rk.n : '—') + '</td></tr>';
   });
-  h += '</tbody><tfoot><tr><td></td><td class="nm">الإجمالي</td><td></td><td class="num"><b>' + tgtF(r.catA) + '</b></td><td class="num">' + tgtF(r.catQ) + '</td><td class="num">100%</td><td class="num">100%</td><td></td><td></td></tr></tfoot></table></div><p class="tgt-note">' + btCatBasis() + ' الفرق = نسبة الكاتيجري في الفرع − نسبتها على مستوى الشركة (بالنقط): ▲ يعني الفرع بيبيع منها أكتر من متوسط الشركة، ▼ أقل. الأرقام لحد يوم ' + C.today + '.</p>';
+  h += '</tbody><tfoot><tr><td></td><td class="nm">الإجمالي</td><td></td><td class="num"><b>' + tgtF(r.catA) + '</b></td><td class="num">' + tgtF(r.catQ) + '</td><td class="num">100%</td><td class="num">100%</td><td></td><td></td></tr></tfoot></table></div>';
   return h;
 }
 function btRender(){
@@ -9210,7 +9123,6 @@ function btRender(){
   else if(btTab === 'branch') h = btRenderBranch(C);
   else if(btTab === 'sellers') h = btRenderSellers(C);
   else if(btTab === 'heat') h = btRenderHeat(C);
-  else if(btTab === 'returns') h = btRenderReturns(C);
   else if(btTab === 'map') h = btRenderMap(C);
   body.innerHTML = h;
   if(btTab === 'tiers') btAfterTiers(C);
@@ -9772,7 +9684,7 @@ function tgtRenderComm(){
   $('tgtCmWarn').innerHTML = warn + info;
   $('tgtCmKpis').innerHTML = kp;
   $('tgtCmTable').innerHTML = tb;
-  $('tgtCmNote').textContent = note;
+  $('tgtCmNote').textContent = '';
   tgtRenderSim();
 }
 var tgtSim = { role:'COO', t:0, p:0 };
@@ -9805,7 +9717,7 @@ function tgtRenderSim(){
   }
   $('tgtSimKpis').innerHTML = kp;
   $('tgtSimTable').innerHTML = tb;
-  $('tgtSimNote').textContent = note;
+  $('tgtSimNote').textContent = '';
 }
 (function(){
   const pane = $('tgtPaneComm'); if(!pane) return;
