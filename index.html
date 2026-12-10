@@ -444,6 +444,76 @@ html body .bt-kpi.ring.ux-r:not(.ux-in) .bt-ring{ --pp:0; }
 .ux-pdf .tgt-fill::after, .ux-pdf .tgt-kpi::after, .ux-pdf .upload-btn::after{ display:none !important; }
 .ux-pdf .ux-r, .ux-pdf .ux-w, .ux-pdf .ux-rect{ opacity:1 !important; transform:none !important; }
 
+
+/* ===== HOME TILES v3 — DARK NEON ===== */
+@keyframes uxBob{ 0%,100%{ transform:translateY(0) rotate(-3deg); } 50%{ transform:translateY(-5px) rotate(3deg); } }
+@keyframes uxBreath{ 0%,100%{ box-shadow:0 0 0 1px color-mix(in srgb,var(--c) 38%, transparent), 0 0 24px -8px color-mix(in srgb,var(--c) 55%, transparent), inset 0 1px 0 rgba(255,255,255,.10); } 50%{ box-shadow:0 0 0 1px color-mix(in srgb,var(--c) 60%, transparent), 0 0 38px -6px color-mix(in srgb,var(--c) 70%, transparent), inset 0 1px 0 rgba(255,255,255,.16); } }
+html body .upload-row:has(#uploadCardReports){ position:relative; padding:22px; border-radius:34px; overflow:hidden; isolation:isolate;
+  background:radial-gradient(700px 360px at 8% -6%, rgba(56,189,248,.20), transparent 62%), radial-gradient(640px 380px at 100% 105%, rgba(167,139,250,.22), transparent 62%), linear-gradient(180deg,#070B1A,#0B1230);
+  box-shadow:0 30px 70px -30px rgba(7,11,26,.85), inset 0 0 0 1px rgba(255,255,255,.06); }
+html body .upload-row:has(#uploadCardReports)::before{ content:""; position:absolute; inset:0; z-index:-1; pointer-events:none; opacity:.55;
+  background-image:linear-gradient(rgba(255,255,255,.045) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.045) 1px, transparent 1px); background-size:38px 38px;
+  -webkit-mask-image:radial-gradient(ellipse at 50% 40%, #000 30%, transparent 78%); mask-image:radial-gradient(ellipse at 50% 40%, #000 30%, transparent 78%); }
+html body :is(#uploadCardReports,#uploadCardTransfers,#uploadCardLabel,#uploadCardLastPrice,#uploadCardMapCheck,#uploadCardMoneyMap,#uploadCardCount,#uploadCardTurnover,#uploadCardOrders,#uploadCardTarget,#uploadCardBT){ position:relative; overflow:hidden; display:flex; flex-direction:column; align-items:flex-start; gap:6px; min-height:200px; padding:22px 22px 20px; border-radius:24px; text-align:start;
+  background:radial-gradient(260px 200px at 100% 0%, color-mix(in srgb,var(--c) 22%, transparent), transparent 70%), linear-gradient(160deg, rgba(255,255,255,.075), rgba(255,255,255,.02));
+  border:1px solid color-mix(in srgb,var(--c) 42%, transparent); backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px);
+  box-shadow:0 0 0 1px color-mix(in srgb,var(--c) 38%, transparent), 0 0 24px -8px color-mix(in srgb,var(--c) 55%, transparent), inset 0 1px 0 rgba(255,255,255,.10);
+  animation:uxUp .6s cubic-bezier(.2,.8,.2,1) both, uxBreath 4.6s ease-in-out 1s infinite; }
+html body :is(#uploadCardReports,#uploadCardTransfers,#uploadCardLabel,#uploadCardLastPrice,#uploadCardMapCheck,#uploadCardMoneyMap,#uploadCardCount,#uploadCardTurnover,#uploadCardOrders,#uploadCardTarget,#uploadCardBT)::before{ content:var(--emoji); position:static; inset:auto; flex:none; width:62px; height:62px; margin-bottom:10px; border-radius:20px; display:grid; place-items:center; font-size:30px; line-height:1; opacity:1; height:62px;
+  background:radial-gradient(circle at 30% 25%, color-mix(in srgb,var(--c) 38%, #0B1230), color-mix(in srgb,var(--c) 10%, #070B1A));
+  border:1px solid color-mix(in srgb,var(--c) 75%, transparent);
+  box-shadow:0 0 26px -2px color-mix(in srgb,var(--c) 70%, transparent), inset 0 0 14px color-mix(in srgb,var(--c) 35%, transparent);
+  filter:drop-shadow(0 0 8px color-mix(in srgb,var(--c) 70%, transparent)); animation:uxBob 4.5s ease-in-out infinite; }
+html body :is(#uploadCardReports,#uploadCardTransfers,#uploadCardLabel,#uploadCardLastPrice,#uploadCardMapCheck,#uploadCardMoneyMap,#uploadCardCount,#uploadCardTurnover,#uploadCardOrders,#uploadCardTarget,#uploadCardBT)::after{ content:var(--emoji); position:absolute; inset:auto; inset-inline-end:-16px; bottom:-36px; width:auto; height:auto; font-size:150px; line-height:1; opacity:.06; transform:rotate(-14deg); pointer-events:none; filter:grayscale(1) brightness(2); transition:transform .5s cubic-bezier(.2,.8,.2,1), opacity .4s; background:none; }
+html body :is(#uploadCardReports,#uploadCardTransfers,#uploadCardLabel,#uploadCardLastPrice,#uploadCardMapCheck,#uploadCardMoneyMap,#uploadCardCount,#uploadCardTurnover,#uploadCardOrders,#uploadCardTarget,#uploadCardBT):hover::after{ transform:rotate(-4deg) scale(1.12); opacity:.11; }
+html body :is(#uploadCardReports,#uploadCardTransfers,#uploadCardLabel,#uploadCardLastPrice,#uploadCardMapCheck,#uploadCardMoneyMap,#uploadCardCount,#uploadCardTurnover,#uploadCardOrders,#uploadCardTarget,#uploadCardBT):hover{ border-color:var(--c); box-shadow:0 0 0 1px var(--c), 0 0 52px -4px color-mix(in srgb,var(--c) 75%, transparent), 0 30px 50px -22px rgba(0,0,0,.8), inset 0 1px 0 rgba(255,255,255,.2); animation:uxUp .6s both; }
+html body :is(#uploadCardReports,#uploadCardTransfers,#uploadCardLabel,#uploadCardLastPrice,#uploadCardMapCheck,#uploadCardMoneyMap,#uploadCardCount,#uploadCardTurnover,#uploadCardOrders,#uploadCardTarget,#uploadCardBT) .step-tag{ position:absolute; top:18px; inset-inline-end:18px; margin:0; font-size:11px; padding:4px 11px; background:transparent; color:var(--c2); border:1px solid color-mix(in srgb,var(--c) 55%, transparent); box-shadow:0 0 14px -4px var(--c); letter-spacing:.3px; }
+html body :is(#uploadCardReports,#uploadCardTransfers,#uploadCardLabel,#uploadCardLastPrice,#uploadCardMapCheck,#uploadCardMoneyMap,#uploadCardCount,#uploadCardTurnover,#uploadCardOrders,#uploadCardTarget,#uploadCardBT) h3{ font-size:21px; line-height:1.25; margin:0 0 2px; color:#F8FAFF; letter-spacing:0; text-shadow:0 0 18px color-mix(in srgb,var(--c) 45%, transparent); }
+html body :is(#uploadCardReports,#uploadCardTransfers,#uploadCardLabel,#uploadCardLastPrice,#uploadCardMapCheck,#uploadCardMoneyMap,#uploadCardCount,#uploadCardTurnover,#uploadCardOrders,#uploadCardTarget,#uploadCardBT) .upload-btn{ margin-top:auto; align-self:stretch; display:flex; align-items:center; justify-content:space-between; gap:10px; width:100%; box-sizing:border-box; padding:13px 18px; border-radius:15px; font-size:14px; font-weight:800; color:#fff !important;
+  background:color-mix(in srgb,var(--c) 16%, #0B1230); border:1px solid var(--c); box-shadow:0 0 22px -6px var(--c), inset 0 0 14px color-mix(in srgb,var(--c) 18%, transparent); transition:background .25s, color .25s, box-shadow .25s, transform .18s; }
+html body :is(#uploadCardReports,#uploadCardTransfers,#uploadCardLabel,#uploadCardLastPrice,#uploadCardMapCheck,#uploadCardMoneyMap,#uploadCardCount,#uploadCardTurnover,#uploadCardOrders,#uploadCardTarget,#uploadCardBT) .upload-btn::before{ content:'←'; order:2; display:grid; place-items:center; width:28px; height:28px; border-radius:50%; background:color-mix(in srgb,var(--c) 30%, transparent); color:#fff; font-size:15px; transition:transform .25s cubic-bezier(.2,.8,.2,1), background .25s; }
+html body :is(#uploadCardReports,#uploadCardTransfers,#uploadCardLabel,#uploadCardLastPrice,#uploadCardMapCheck,#uploadCardMoneyMap,#uploadCardCount,#uploadCardTurnover,#uploadCardOrders,#uploadCardTarget,#uploadCardBT) .upload-btn:hover{ background:var(--c); color:#06101f !important; box-shadow:0 0 34px -2px var(--c), inset 0 0 0 transparent; }
+html body :is(#uploadCardReports,#uploadCardTransfers,#uploadCardLabel,#uploadCardLastPrice,#uploadCardMapCheck,#uploadCardMoneyMap,#uploadCardCount,#uploadCardTurnover,#uploadCardOrders,#uploadCardTarget,#uploadCardBT) .upload-btn:hover::before{ transform:translateX(-5px); background:rgba(6,16,31,.18); color:#06101f; }
+html body :is(#uploadCardReports,#uploadCardTransfers,#uploadCardLabel,#uploadCardLastPrice,#uploadCardMapCheck,#uploadCardMoneyMap,#uploadCardCount,#uploadCardTurnover,#uploadCardOrders,#uploadCardTarget,#uploadCardBT) .upload-status{ align-self:stretch; margin-top:4px; color:rgba(226,232,255,.72); }
+html body #uploadCardReports{ --c:#22d3ee; --c2:#a5f3fc; --emoji:'📊'; }
+html body #uploadCardTransfers{ --c:#2dd4bf; --c2:#99f6e4; --emoji:'🔁'; }
+html body #uploadCardLabel{ --c:#a78bfa; --c2:#ddd6fe; --emoji:'🏷️'; }
+html body #uploadCardLastPrice{ --c:#fb7185; --c2:#fecdd3; --emoji:'💎'; }
+html body #uploadCardMapCheck{ --c:#fbbf24; --c2:#fde68a; --emoji:'🗺️'; }
+html body #uploadCardMoneyMap{ --c:#34d399; --c2:#a7f3d0; --emoji:'💰'; }
+html body #uploadCardCount{ --c:#f472b6; --c2:#fbcfe8; --emoji:'📦'; }
+html body #uploadCardTurnover{ --c:#818cf8; --c2:#c7d2fe; --emoji:'🔄'; }
+html body #uploadCardOrders{ --c:#fb923c; --c2:#fed7aa; --emoji:'🧾'; }
+html body #uploadCardTarget{ --c:#fbbf24; --c2:#fef3c7; --emoji:'🎯'; }
+html body #uploadCardBT{ --c:#38bdf8; --c2:#bae6fd; --emoji:'🏢'; }
+
+/* featured: Target / BRANCHES TARGET */
+html body :is(#uploadCardTarget,#uploadCardBT){ grid-column:1 / -1; min-height:178px; padding:26px 28px 22px;
+  background:radial-gradient(520px 260px at 0% 0%, color-mix(in srgb,var(--c) 30%, transparent), transparent 70%), radial-gradient(420px 240px at 100% 100%, rgba(129,140,248,.28), transparent 70%), linear-gradient(120deg, rgba(255,255,255,.09), rgba(255,255,255,.02)); }
+html body :is(#uploadCardTarget,#uploadCardBT) h3{ font-size:28px; }
+html body :is(#uploadCardTarget,#uploadCardBT) .upload-btn{ align-self:flex-start; width:auto; min-width:270px; }
+html body :is(#uploadCardTarget,#uploadCardBT)::after{ font-size:190px; opacity:.07; }
+html body :is(#uploadCardTarget,#uploadCardBT):hover{ transform:translateY(-6px) scale(1.012); }
+
+
+/* ===== MOBILE (home tiles) ===== */
+@media (max-width:640px){
+  html body .upload-row:has(#uploadCardReports){ padding:10px; gap:12px; border-radius:26px; }
+  html body :is(#uploadCardReports,#uploadCardTransfers,#uploadCardLabel,#uploadCardLastPrice,#uploadCardMapCheck,#uploadCardMoneyMap,#uploadCardCount,#uploadCardTurnover,#uploadCardOrders,#uploadCardTarget,#uploadCardBT){ min-height:0; padding:16px 16px 14px; border-radius:20px; gap:4px; backdrop-filter:none; -webkit-backdrop-filter:none; animation:uxUp .5s both; }
+  html body :is(#uploadCardReports,#uploadCardTransfers,#uploadCardLabel,#uploadCardLastPrice,#uploadCardMapCheck,#uploadCardMoneyMap,#uploadCardCount,#uploadCardTurnover,#uploadCardOrders,#uploadCardTarget,#uploadCardBT)::before{ width:48px; height:48px; border-radius:16px; font-size:24px; margin-bottom:6px; }
+  html body :is(#uploadCardReports,#uploadCardTransfers,#uploadCardLabel,#uploadCardLastPrice,#uploadCardMapCheck,#uploadCardMoneyMap,#uploadCardCount,#uploadCardTurnover,#uploadCardOrders,#uploadCardTarget,#uploadCardBT)::after{ font-size:110px; bottom:-26px; }
+  html body :is(#uploadCardReports,#uploadCardTransfers,#uploadCardLabel,#uploadCardLastPrice,#uploadCardMapCheck,#uploadCardMoneyMap,#uploadCardCount,#uploadCardTurnover,#uploadCardOrders,#uploadCardTarget,#uploadCardBT) .step-tag{ top:14px; inset-inline-end:14px; font-size:10px; padding:3px 9px; max-width:58%; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  html body :is(#uploadCardReports,#uploadCardTransfers,#uploadCardLabel,#uploadCardLastPrice,#uploadCardMapCheck,#uploadCardMoneyMap,#uploadCardCount,#uploadCardTurnover,#uploadCardOrders,#uploadCardTarget,#uploadCardBT) h3{ font-size:18px; }
+  html body :is(#uploadCardReports,#uploadCardTransfers,#uploadCardLabel,#uploadCardLastPrice,#uploadCardMapCheck,#uploadCardMoneyMap,#uploadCardCount,#uploadCardTurnover,#uploadCardOrders,#uploadCardTarget,#uploadCardBT) .upload-btn{ padding:11px 14px; font-size:13px; border-radius:13px; }
+  html body :is(#uploadCardReports,#uploadCardTransfers,#uploadCardLabel,#uploadCardLastPrice,#uploadCardMapCheck,#uploadCardMoneyMap,#uploadCardCount,#uploadCardTurnover,#uploadCardOrders,#uploadCardTarget,#uploadCardBT) .upload-btn::before{ width:24px; height:24px; font-size:13px; }
+  html body :is(#uploadCardTarget,#uploadCardBT){ padding:18px 16px 14px; }
+  html body :is(#uploadCardTarget,#uploadCardBT) h3{ font-size:22px; }
+  html body :is(#uploadCardTarget,#uploadCardBT) .upload-btn{ align-self:stretch; width:100%; min-width:0; }
+}
+
+/* back buttons */
+html body button[id$="BackBtn"]{ color:#000 !important; font-weight:800; }
+
 @media (prefers-reduced-motion:reduce){ *, *::before, *::after{ animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important; scroll-behavior:auto !important; } }
 </style>
 </head>
@@ -10161,7 +10231,8 @@ try{ localStorage.removeItem(mapCheckDBKey()); }catch(e){}
       if(!t) return;
       var r = t.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
       var rx = ((y / r.height) - .5) * -7, ry = ((x / r.width) - .5) * 7;
-      t.style.transform = 'perspective(900px) rotateX(' + rx.toFixed(2) + 'deg) rotateY(' + ry.toFixed(2) + 'deg) translateY(-8px) scale(1.035)';
+      var sc = (t.id === 'uploadCardTarget' || t.id === 'uploadCardBT') ? 1.012 : 1.035;
+      t.style.transform = 'perspective(900px) rotateX(' + rx.toFixed(2) + 'deg) rotateY(' + ry.toFixed(2) + 'deg) translateY(-8px) scale(' + sc + ')';
     }, {passive:true});
     document.addEventListener('pointerout', function(e){
       var t = e.target && e.target.closest ? e.target.closest('.upload-card') : null;
