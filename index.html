@@ -1986,6 +1986,8 @@ service cloud.firestore {
   </div>
   <div id="btTabs" style="display:none;">
     <button type="button" class="on" data-bt-tab="overview">📊 نظرة عامة</button>
+    <button type="button" data-bt-tab="areas">👔 Area Managers</button>
+    <button type="button" data-bt-tab="weekly">📆 Weekly</button>
     <button type="button" data-bt-tab="branches">🏢 الفروع</button>
     <button type="button" data-bt-tab="tiers">🎯 شرائح التحقيق</button>
     <button type="button" data-bt-tab="offers">🎁 تحليل الأوفرات</button>
@@ -8758,9 +8760,10 @@ function tgtRenderDash(C, opt){
 /* ================= BRANCHES TARGET (تارجت كل الفروع) ================= */
 const BT_LS = 'branchesTarget_v1';
 const BT_COMPANY_ID = '__company__';
-const BT_ALIAS = { cst:'city stars', alx2:'alexandria 2' };
+const BT_ALIAS = { cst:'city stars', alx2:'alexandria 2', alx3:'alex3', oct:'october outlet 2', mns2:'mansoura' };
 const BT_DAYS_AR = ['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
-function btNew(){ return { branches:{}, targets:[], override:{}, today:0, minRc:3, colIdx:-1, menPfx:'M', womPfx:'W', catGender:{}, meta:null, updatedAt:'' }; }
+function btNew(){ return { areas:[], weekly:{ mode:'day', pct:{} }, branches:{}, targets:[], override:{}, today:0, minRc:3, colIdx:-1, menPfx:'M', womPfx:'W', catGender:{}, meta:null, updatedAt:'' }; }
+let btMgr = '', btMgrSub = 'overview';
 let bt = btNew(), btRaw = null, btTab = 'overview', btSel = '', btSort = { key:'pct', dir:-1 }, btSaveTimer = null, btC = null, btSellerMode = 'pct';
 const btE = (s)=> escapeHtml(s == null ? '' : String(s));
 function btAKey(a){ return String(a == null ? '' : a).toLowerCase().replace(/[^a-z0-9\u0600-\u06FF]/g, ''); }
@@ -8773,6 +8776,8 @@ function btNormalize(p){
   const o = btNew();
   if(!p || typeof p !== 'object') return o;
   o.branches = (p.branches && typeof p.branches === 'object') ? p.branches : {};
+  o.areas = Array.isArray(p.areas) ? p.areas.filter(a=> a && a.mgr && a.abbr).map(a=>({ mgr:String(a.mgr), store:String(a.store || ''), target:Number(a.target) || 0, abbr:String(a.abbr) })) : [];
+  o.weekly = (p.weekly && typeof p.weekly === 'object' && p.weekly.pct && typeof p.weekly.pct === 'object') ? { mode: p.weekly.mode === 'wd' ? 'wd' : 'day', pct: p.weekly.pct } : { mode:'day', pct:{} };
   o.targets = Array.isArray(p.targets) ? p.targets.filter(t=> t && t.abbr && t.target > 0).map(t=>({ abbr:String(t.abbr), target:Number(t.target) })) : [];
   o.override = (p.override && typeof p.override === 'object') ? p.override : {};
   if(p.today > 0) o.today = Math.min(31, Math.round(p.today));
@@ -8822,7 +8827,7 @@ function btScore(abbr, name){
   if(!toks.length) return NEG;
   let bonus = 0;
   const al = BT_ALIAS[a];
-  if(al && toks.join(' ') === al) bonus = 500;
+  if(al && toks.join(' ') === al) return 1500;
   let aDig = (a.match(/\d+$/) || [''])[0];
   const aLet = a.replace(/\d+$/, '');
   const ltoks = toks.slice();
@@ -9125,7 +9130,9 @@ async function btHandleFile(file){
       const names = wb.SheetNames;
       const offersIdx = tgtFindOffersSheet(names);
       const sheets = names.map(n=> ({ n, rows: XLSX.utils.sheet_to_json(wb.Sheets[n], { header:1, defval:'', raw:true }) }));
-      const dataSheets = sheets.filter((s, i)=> i !== offersIdx);
+      const areaIdx = names.findIndex(n=> /area/i.test(String(n)) && !/offer/i.test(String(n)));
+      const weekIdx = names.findIndex(n=> /week/i.test(String(n)));
+      const dataSheets = sheets.filter((s, i)=> i !== offersIdx && i !== areaIdx && i !== weekIdx);
       let sales = dataSheets[0], targ = dataSheets[1] || null;
       if(targ && targ.rows.length > sales.rows.length){ const t = sales; sales = targ; targ = t; }
       const det0 = tgtDetect(sales.rows), skipMap = {};
@@ -9138,6 +9145,17 @@ async function btHandleFile(file){
       if(out.err){ setStatus(st, out.err + ' لازم آخر عمود في التاب الأول يكون اسم الفرع.', 'err'); return; }
       const newT = targ ? btReadTargets(targ.rows) : [];
       if(newT.length) bt.targets = newT;
+      let extraMsg = '';
+      if(areaIdx >= 0){
+        const ar = btReadAreas(sheets[areaIdx].rows);
+        if(ar.length){ bt.areas = ar; extraMsg += ' — ' + new Set(ar.map(a=> a.mgr)).size + ' مدير منطقة'; }
+        else extraMsg += ' — تاب AREA M فاضي';
+      }
+      if(weekIdx >= 0){
+        const wk = btReadWeekly(sheets[weekIdx].rows);
+        if(wk){ bt.weekly = wk; extraMsg += ' — weekly: ' + Object.keys(wk.pct).length + ' يوم'; }
+        else extraMsg += ' — تاب weekly فاضي (محتفظ بالنسب المحفوظة أو اكتبها من تاب Weekly)';
+      }
       btPersist();
       btRender();
       const nb = Object.keys(bt.branches).length;
@@ -9146,6 +9164,7 @@ async function btHandleFile(file){
       let msg = 'تم ✓ (' + nb + ' فرع في الشيت، ' + bt.targets.length + ' تارجت، اتربط ' + matched + ')';
       if(!out.res.hasDates) msg += ' — مفيش عمود تاريخ';
       if(!newT.length) msg += ' — مفيش تارجت في التاب التاني';
+      msg += extraMsg;
       if(filledBlanks) msg += ' — تم ملء ' + filledBlanks + ' خانة فاضية';
       setStatus(st, msg, matched === bt.targets.length && newT.length ? 'ok' : '');
     }catch(error){
@@ -9184,6 +9203,7 @@ function btCompute(){
   const home = {};
   Object.keys(sb).forEach(sk=>{ home[sk] = sb[sk].slice().sort((p, q)=> (q.rc - p.rc) || (q.amt - p.amt))[0].bk; });
   const rows = [], sellersAll = [], cross = [];
+  const WK = btWeekShares(y, m, dim);
   bks.forEach(bk=>{
     const b = bt.branches[bk], tg = tByB[bk];
     let amt = 0, qty = 0, rc = 0, ret = 0, retN = 0, onl = 0, onN = 0, onNeg = 0, onPos = 0;
@@ -9274,6 +9294,7 @@ function btCompute(){
       atv: rc > 0 ? amt / rc : null, upt: rc > 0 ? qty / rc : null, status, sellers, active, sellerTarget:sT, cat, catA, catQ, uncA, gen, off, offN, offA, offPct: amt > 0 ? offA / amt * 100 : null,
       wd, wdN, bestDay, worstDay, weak, topShare: actAmt > 0 ? topS / actAmt * 100 : null,
       perSeller: active.length ? actAmt / active.length : null, retRate: (amtRaw - ret) > 0 ? -ret / (amtRaw - ret) * 100 : null };
+    r.wk = btWkRow(r, WK, today, dim);
     rows.push(r);
     active.forEach(s=>{ if(s.target > 0) sellersAll.push(s); });
   });
@@ -9316,6 +9337,7 @@ function btCompute(){
     nG: tracked.filter(r=> r.status === 'g').length, nY: tracked.filter(r=> r.status === 'y').length, nR: tracked.filter(r=> r.status === 'r').length,
     nHit: tracked.filter(r=> r.pct >= 100).length,
     unmatchedT: bt.targets.filter(t=> !map[btAKey(t.abbr)]) };
+  C.wkShares = WK; C.wk = btWkTotals(C, tracked);
   C.onl = sum(tracked, r=> r.onl); C.onN = sum(tracked, r=> r.onN); C.onNeg = sum(tracked, r=> r.onNeg); C.onPos = sum(tracked, r=> r.onPos);
   C.perSeller = C.sellersAll.length ? sum(C.sellersAll, s=> s.amt) / C.sellersAll.length : null;
   tracked.slice().sort((p, q)=> (q.pct || 0) - (p.pct || 0)).forEach((r, i)=>{ r.rank = i + 1; });
@@ -9459,6 +9481,278 @@ function btWeekdayBars(wd, wdN, color){
 }
 
 /* ---------- العرض ---------- */
+
+/* ================= Area Managers + Weekly ================= */
+function btAbbrKey(a){ return btAKey(a).replace(/1$/, ''); }
+function btReadAreas(rows){
+  const out = []; let cur = '';
+  (rows || []).forEach(r=>{
+    r = r || [];
+    const m = String(r[0] == null ? '' : r[0]).trim();
+    const store = String(r[1] == null ? '' : r[1]).trim();
+    const abbr = String(r[3] == null ? '' : r[3]).trim();
+    if(/^store$/i.test(store) || /^(area|manager)/i.test(m)) return;
+    if(m && !/^[\d.,\s-]+$/.test(m)) cur = m;
+    if(!cur || !abbr) return;
+    out.push({ mgr:cur, store:store, target:tgtNum(r[2]) || 0, abbr:abbr });
+  });
+  return out;
+}
+function btWdIndex(v){
+  const t = String(v == null ? '' : v).trim().toLowerCase();
+  const en = ['sun','mon','tue','wed','thu','fri','sat'];
+  for(let i = 0; i < 7; i++) if(t.indexOf(en[i]) === 0) return i;
+  if(/^(ال)?أحد|^(ال)?احد/.test(t)) return 0;
+  if(/^(ال)?اثنين|^(ال)?إثنين|^(ال)?اتنين/.test(t)) return 1;
+  if(/^(ال)?ثلاثاء|^(ال)?تلات/.test(t)) return 2;
+  if(/^(ال)?أربعاء|^(ال)?اربعاء|^(ال)?اربع/.test(t)) return 3;
+  if(/^(ال)?خميس/.test(t)) return 4;
+  if(/^(ال)?جمعة|^(ال)?جمعه/.test(t)) return 5;
+  if(/^(ال)?سبت/.test(t)) return 6;
+  return -1;
+}
+function btReadWeekly(rows){
+  const day = {}, wd = {}; let nDay = 0, nWd = 0, mx = 0;
+  (rows || []).forEach(r=>{
+    r = r || [];
+    if(r.length < 2) return;
+    let raw = r[0], pv = NaN;
+    for(let c = r.length - 1; c >= 1; c--){
+      const cell = r[c];
+      if(cell === '' || cell == null) continue;
+      const n = (typeof cell === 'number') ? cell : (/^[\s\d.,%-]+$/.test(String(cell)) ? tgtNum(String(cell).replace('%', '')) : NaN);
+      if(isFinite(n)){ pv = n; break; }
+    }
+    if(!isFinite(pv) || pv < 0) return;
+    let w = (tgtParseDate(raw) || typeof raw === 'number') ? -1 : btWdIndex(raw);
+    if(w < 0 && !tgtParseDate(raw) && typeof raw !== 'number' && !/\\d/.test(String(raw))) w = btWdIndex(r[1]);
+    if(w >= 0){ wd[w] = pv; nWd++; mx = Math.max(mx, pv); return; }
+    let d = 0;
+    const dt = tgtParseDate(raw);
+    if(dt) d = dt.d;
+    else if(typeof raw === 'number' && raw >= 1 && raw <= 31) d = Math.round(raw);
+    else { const m = String(raw == null ? '' : raw).match(/\d{1,2}/); if(m) d = +m[0]; }
+    if(d >= 1 && d <= 31){ day[d] = pv; nDay++; mx = Math.max(mx, pv); }
+  });
+  if(!nDay && !nWd) return null;
+  const useWd = nWd > nDay;
+  const src = useWd ? wd : day;
+  const asFraction = mx <= 1.0000001;
+  const pct = {};
+  Object.keys(src).forEach(k=>{ pct[k] = Math.round((asFraction ? src[k] * 100 : src[k]) * 1000) / 1000; });
+  return { mode: useWd ? 'wd' : 'day', pct };
+}
+function btWeekShares(y, m, dim){
+  const w = bt.weekly;
+  if(!w || !w.pct) return null;
+  const has = Object.keys(w.pct).some(k=> +w.pct[k] > 0);
+  if(!has) return null;
+  const sh = new Array(dim + 1).fill(0);
+  if(w.mode === 'wd'){
+    let tot = 0;
+    for(let d = 1; d <= dim; d++){ const v = +w.pct[new Date(y, m - 1, d).getDay()] || 0; sh[d] = v; tot += v; }
+    if(tot <= 0) return null;
+    for(let d = 1; d <= dim; d++) sh[d] = sh[d] / tot * 100;
+  } else {
+    for(let d = 1; d <= dim; d++) sh[d] = +w.pct[d] || 0;
+  }
+  return sh;
+}
+function btWkRow(r, sh, today, dim){
+  if(!sh || !(r.target > 0)) return null;
+  const d = new Array(dim + 1).fill(0), cum = new Array(dim + 1).fill(0), acum = new Array(dim + 1).fill(0);
+  let e = 0, a = 0, fullShare = 0;
+  for(let i = 1; i <= dim; i++){
+    d[i] = r.target * sh[i] / 100; fullShare += sh[i];
+    if(i <= today){ e += d[i]; a += (r.daily[i] || 0); }
+    cum[i] = e; acum[i] = a;
+  }
+  const todayShare = sh.slice(1, today + 1).reduce((t, x)=> t + x, 0);
+  const pct = e > 0 ? r.amt / e * 100 : null;
+  return { d, cum, acum, exp:e, todayShare, fullShare, diff: r.amt - e, pct, status: pct == null ? 'n' : (pct >= 100 ? 'g' : (pct >= 90 ? 'y' : 'r')),
+    remExp: Math.max(0, r.target * fullShare / 100 - e) };
+}
+function btWkTotals(C, rows){
+  const tr = rows.filter(r=> r.wk);
+  const exp = tr.reduce((t, r)=> t + r.wk.exp, 0), amt = tr.reduce((t, r)=> t + r.amt, 0), tg = tr.reduce((t, r)=> t + r.target, 0);
+  const dExp = new Array(C.dim + 1).fill(0), dAct = new Array(C.dim + 1).fill(0);
+  tr.forEach(r=>{ for(let i = 1; i <= C.dim; i++){ dExp[i] += r.wk.d[i]; dAct[i] += (r.daily[i] || 0); } });
+  return { n:tr.length, exp, amt, target:tg, diff: amt - exp, pct: exp > 0 ? amt / exp * 100 : null, dExp, dAct, rows:tr };
+}
+function btMgrGroups(C){
+  const idx = {};
+  C.rows.forEach(r=>{ if(r.tracked && r.abbr) idx[btAbbrKey(r.abbr)] = r; });
+  const g = {};
+  (bt.areas || []).forEach(a=>{
+    const e = g[a.mgr] || (g[a.mgr] = { name:a.mgr, rows:[], missing:[], seen:{} });
+    const r = idx[btAbbrKey(a.abbr)];
+    if(r){ if(!e.seen[r.bk]){ e.seen[r.bk] = 1; e.rows.push(r); } }
+    else e.missing.push(a.store || a.abbr);
+  });
+  return Object.keys(g).map(k=> g[k]);
+}
+function btSubC(C, rowsIn){
+  const rows = rowsIn.slice(), tracked = rows.filter(r=> r.tracked), keys = new Set(rows.map(r=> r.bk));
+  const sum = (arr, f)=> arr.reduce((t, x)=> t + f(x), 0);
+  const { today, dim, expPct, y, m } = C;
+  const offTot = {}; let offSales = 0;
+  rows.forEach(r=>{ offSales += r.amt; Object.keys(r.off).forEach(l=>{ const t = offTot[l] || (offTot[l] = { n:0, a:0 }); t.n += r.off[l][0]; t.a += r.off[l][1]; }); });
+  const offCols = Object.keys(offTot).sort((a, b)=> offTot[b].n - offTot[a].n || a.localeCompare(b));
+  const catTot = {}; let catTotal = 0, uncTot = 0;
+  const genTot = { men:[0, 0], wom:[0, 0], oth:[0, 0] };
+  rows.forEach(r=>{
+    uncTot += r.uncA;
+    Object.keys(r.cat).forEach(code=>{
+      const t = catTot[code] || (catTot[code] = { a:0, q:0, nb:0, bestBk:'', bestA:-Infinity });
+      t.a += r.cat[code][0]; t.q += r.cat[code][1]; catTotal += r.cat[code][0];
+      if(r.cat[code][0] > 0) t.nb += 1;
+      if(r.cat[code][0] > t.bestA){ t.bestA = r.cat[code][0]; t.bestBk = r.bk; }
+    });
+    ['men', 'wom', 'oth'].forEach(g=>{ genTot[g][0] += r.gen[g][0]; genTot[g][1] += r.gen[g][1]; });
+  });
+  const catList = Object.keys(catTot).map(code=> ({ code, a:catTot[code].a, q:catTot[code].q, nb:catTot[code].nb, bestBk:catTot[code].bestBk, bestA:catTot[code].bestA, gender:btGender(code), share: catTotal > 0 ? catTot[code].a / catTotal * 100 : 0 })).sort((p, q)=> q.a - p.a);
+  const catRank = {};
+  catList.forEach(c=>{
+    const arr = rows.filter(r=> r.cat[c.code] && r.cat[c.code][0] > 0).sort((p, q)=> q.cat[c.code][0] - p.cat[c.code][0]);
+    catRank[c.code] = { n:arr.length, pos:{} };
+    arr.forEach((r, i)=>{ catRank[c.code].pos[r.bk] = i + 1; });
+  });
+  const tTot = sum(tracked, r=> r.target), aTot = sum(tracked, r=> r.amt), qTot = sum(tracked, r=> r.qty), rcTot = sum(tracked, r=> r.rc);
+  const cumDaily = new Array(dim + 1).fill(0);
+  tracked.forEach(r=>{ for(let d = 1; d <= dim; d++) cumDaily[d] += r.daily[d]; });
+  const wdC = new Array(7).fill(0), wdCn = new Array(7).fill(0);
+  for(let d = 1; d <= today; d++){ const w = new Date(y, m - 1, d).getDay(); wdC[w] += cumDaily[d]; wdCn[w] += 1; }
+  const expT = tTot * expPct, remT = Math.max(0, tTot - aTot);
+  const sellersAll = []; tracked.forEach(r=> r.active.forEach(s=>{ if(s.target > 0) sellersAll.push(s); }));
+  const D = Object.assign({}, C, { catTot, catList, catTotal, catRank, genTot, uncTot, offTot, offCols, offSales, rows, tracked, untracked: rows.filter(r=> !r.tracked), sellersAll,
+    cross: C.cross.filter(c=> keys.has(c.bk)), cumDaily, wdC, wdCn, unmatchedT: [],
+    target:tTot, amt:aTot, qty:qTot, rc:rcTot, exp:expT, pct: tTot > 0 ? aTot / tTot * 100 : null, pace: expT > 0 ? aTot / expT * 100 : null,
+    proj: aTot / today * dim, projPct: tTot > 0 ? (aTot / today * dim) / tTot * 100 : null, remaining: remT, reqDaily: dim - today > 0 ? remT / (dim - today) : remT,
+    atv: rcTot > 0 ? aTot / rcTot : null, upt: rcTot > 0 ? qTot / rcTot : null,
+    nG: tracked.filter(r=> r.status === 'g').length, nY: tracked.filter(r=> r.status === 'y').length, nR: tracked.filter(r=> r.status === 'r').length, nHit: tracked.filter(r=> r.pct >= 100).length });
+  D.onl = sum(tracked, r=> r.onl); D.onN = sum(tracked, r=> r.onN); D.onNeg = sum(tracked, r=> r.onNeg); D.onPos = sum(tracked, r=> r.onPos);
+  D.perSeller = sellersAll.length ? sum(sellersAll, s=> s.amt) / sellersAll.length : null;
+  D.wk = btWkTotals(D, tracked);
+  return D;
+}
+function btScope(h, from, to){ return String(h).split(from).join(to); }
+
+/* ---------- Weekly عرض ---------- */
+function btWkChart(act, exp, C){
+  const W = 640, H = 240, pl = 50, pr = 10, pt = 14, pb = 26, dim = C.dim;
+  const maxY = Math.max(Math.max.apply(null, exp.slice(1)), Math.max.apply(null, act.slice(1, C.today + 1)), 1) * 1.12;
+  const bw = (W - pl - pr) / dim, Y = (v)=> H - pb - v / maxY * (H - pt - pb);
+  let s = '<svg viewBox="0 0 ' + W + ' ' + H + '" style="width:100%;height:auto;direction:ltr;font-family:inherit;">';
+  for(let i = 0; i <= 3; i++){ const v = maxY * i / 3; s += '<line x1="' + pl + '" x2="' + (W - pr) + '" y1="' + Y(v) + '" y2="' + Y(v) + '" stroke="#eef0f3"/><text x="' + (pl - 5) + '" y="' + (Y(v) + 4) + '" font-size="10" text-anchor="end" fill="#64748b">' + (v >= 1e6 ? tgtF(v / 1e6, 1) + 'M' : tgtF(v / 1e3, 0) + 'k') + '</text>'; }
+  let pts = [];
+  for(let d = 1; d <= dim; d++){
+    const x = pl + (d - 1) * bw, e = exp[d];
+    if(d <= C.today){
+      const v = Math.max(0, act[d]);
+      const col = e > 0 ? (v >= e ? '#16a34a' : (v >= e * 0.6 ? '#f59e0b' : '#ef4444')) : '#059669';
+      s += '<rect x="' + (x + 1.5) + '" y="' + Y(v) + '" width="' + Math.max(2, bw - 3) + '" height="' + Math.max(0, (H - pb) - Y(v)) + '" rx="2" fill="' + col + '"><title>يوم ' + d + ' — فعلي: ' + tgtF(v) + ' / weekly: ' + tgtF(e) + '</title></rect>';
+    }
+    pts.push((x + bw / 2) + ',' + Y(e));
+    if(dim <= 31 && (d % 2 === 1 || dim <= 16)) s += '<text x="' + (x + bw / 2) + '" y="' + (H - 9) + '" font-size="9.5" text-anchor="middle" fill="#64748b">' + d + '</text>';
+  }
+  s += '<polyline points="' + pts.join(' ') + '" fill="none" stroke="#4f46e5" stroke-width="2.2" stroke-dasharray="5 3"/></svg>';
+  return s + '<div class="tgt-legend"><span><i style="background:#16a34a"></i>فعلي ≥ المفروض (weekly)</span><span><i style="background:#f59e0b"></i>60%+</span><span><i style="background:#ef4444"></i>أقل</span><span><i style="background:#4f46e5"></i>خط المفروض حسب weekly</span></div>';
+}
+function btWkEmpty(){
+  return '<div class="tgt-warn">مفيش نسب weekly لسه. ارفع الشيت وفيه تاب <b>weekly</b> (اليوم + نسبة التحقيق من إجمالي التارجت)، أو اكتب النسب بإيدك من تاب <b>📆 Weekly</b>.</div>';
+}
+function btWkBlock(C, rows, lbl){
+  const T = btWkTotals(C, rows.filter(r=> r.tracked));
+  if(!C.wkShares || !T.n) return btWkEmpty();
+  let h = '<div class="bt-kpis">' +
+    btKpi('المفروض حسب weekly', tgtF(T.exp), 'لحد يوم ' + C.today + ' (تارجت × نسبة كل يوم)') +
+    btKpi('المحقق الفعلي', tgtF(T.amt), 'من تارجت ' + tgtF(T.target)) +
+    btKpi('الفرق عن الـ weekly', (T.diff >= 0 ? '+' : '') + tgtF(T.diff), T.diff >= 0 ? 'فوق الخطة' : 'تحت الخطة') +
+    btKpi('نسبة التحقيق من الـ weekly', T.pct == null ? '—' : tgtF(T.pct, 1) + '%', 'المحقق ÷ المفروض') + '</div>';
+  h += '<div class="tgt-grid"><div class="tgt-card wide"><h4>📆 يوم بيوم: الفعلي مقابل المفروض حسب weekly (' + btE(lbl) + ')</h4>' + btWkChart(T.dAct, T.dExp, C) + '</div></div>';
+  h += '<div class="tgt-wrap" style="margin-top:12px;"><table class="tgt-table" style="min-width:900px;"><thead><tr><th>#</th><th>الفرع</th><th>التارجت</th><th>نسبة weekly لحد اليوم</th><th>المفروض (تارجت × النسبة)</th><th>المحقق</th><th>الفرق</th><th>التحقيق من الـ weekly</th><th>الحالة</th></tr></thead><tbody>';
+  T.rows.slice().sort((p, q)=> (q.wk.pct || 0) - (p.wk.pct || 0)).forEach((r, i)=>{
+    const st = r.wk.status;
+    h += '<tr class="bt-row" data-bk="' + escapeAttr(r.bk) + '"><td>' + (i + 1) + '</td><td class="nm"><b>' + btE(r.label) + '</b><div style="font-size:11px;color:#6b7280;font-weight:600;">' + btE(r.name) + '</div></td><td class="num">' + tgtF(r.target) + '</td><td class="num">' + tgtF(r.wk.todayShare, 1) + '%</td><td class="num">' + tgtF(r.wk.exp) + '</td><td class="num"><b>' + tgtF(r.amt) + '</b></td><td class="num" style="color:' + (r.wk.diff >= 0 ? '#15803d' : '#b91c1c') + ';">' + (r.wk.diff >= 0 ? '+' : '') + tgtF(r.wk.diff) + '</td><td>' + tgtPill(r.wk.pct, 'd') + '</td><td>' + (st === 'g' ? '✅ فوق الخطة' : (st === 'y' ? '🟡 قريب' : '🔴 تحت الخطة')) + '</td></tr>';
+  });
+  h += '</tbody><tfoot><tr><td></td><td class="nm">الإجمالي</td><td class="num">' + tgtF(T.target) + '</td><td class="num">' + (T.target > 0 ? tgtF(T.exp / T.target * 100, 1) + '%' : '—') + '</td><td class="num">' + tgtF(T.exp) + '</td><td class="num">' + tgtF(T.amt) + '</td><td class="num">' + (T.diff >= 0 ? '+' : '') + tgtF(T.diff) + '</td><td>' + tgtPill(T.pct, 'd') + '</td><td></td></tr></tfoot></table></div>';
+  return h;
+}
+function btWkBranch(r, C){
+  if(!C.wkShares) return btWkEmpty();
+  if(!r.wk) return '<div class="tgt-note">الفرع ده من غير تارجت فمفيش weekly له.</div>';
+  const w = r.wk;
+  let h = '<div class="bt-kpis">' +
+    btKpi('المفروض حسب weekly', tgtF(w.exp), 'لحد يوم ' + C.today + ' (' + tgtF(w.todayShare, 1) + '% من التارجت)') +
+    btKpi('المحقق', tgtF(r.amt), 'التارجت ' + tgtF(r.target)) +
+    btKpi('الفرق', (w.diff >= 0 ? '+' : '') + tgtF(w.diff), w.diff >= 0 ? 'فوق الخطة' : 'تحت الخطة') +
+    btKpi('التحقيق من الـ weekly', w.pct == null ? '—' : tgtF(w.pct, 1) + '%', '') +
+    btKpi('المتبقي من خطة weekly', tgtF(w.remExp), 'الأيام الجاية') + '</div>';
+  h += '<div class="tgt-card wide">' + btWkChart(r.daily, w.d, C) + '</div>';
+  h += '<div class="tgt-wrap" style="margin-top:12px;"><table class="tgt-table" style="min-width:760px;"><thead><tr><th>اليوم</th><th>نسبة اليوم %</th><th>المفروض (تارجت × النسبة)</th><th>الفعلي</th><th>الفرق</th><th>المفروض تراكمي</th><th>الفعلي تراكمي</th><th>التراكمي %</th></tr></thead><tbody>';
+  for(let d = 1; d <= C.dim; d++){
+    const past = d <= C.today, a = r.daily[d] || 0, diff = a - w.d[d];
+    h += '<tr' + (past ? '' : ' style="opacity:.55"') + '><td>' + d + '</td><td class="num">' + tgtF(C.wkShares[d], 2) + '%</td><td class="num">' + tgtF(w.d[d]) + '</td><td class="num">' + (past ? '<b>' + tgtF(a) + '</b>' : '—') + '</td><td class="num" style="color:' + (diff >= 0 ? '#15803d' : '#b91c1c') + ';">' + (past ? (diff >= 0 ? '+' : '') + tgtF(diff) : '—') + '</td><td class="num">' + tgtF(w.cum[d]) + '</td><td class="num">' + (past ? tgtF(w.acum[d]) : '—') + '</td><td>' + (past ? tgtPill(w.cum[d] > 0 ? w.acum[d] / w.cum[d] * 100 : null, 'd') : '—') + '</td></tr>';
+  }
+  return h + '</tbody></table></div>';
+}
+function btRenderWeekly(C){
+  const w = bt.weekly || { mode:'day', pct:{} };
+  let h = '<div class="tgt-dash-title">⚙️ نسب الـ weekly (نسبة تحقيق كل يوم من إجمالي التارجت)</div><div class="tgt-card wide">';
+  h += '<div class="bt-pick" style="margin-top:0;"><label>نوع النسب: <select id="btWkMode"><option value="day"' + (w.mode === 'day' ? ' selected' : '') + '>بأيام الشهر (1، 2، 3 ...)</option><option value="wd"' + (w.mode === 'wd' ? ' selected' : '') + '>بأيام الأسبوع (سبت، أحد ...)</option></select></label></div>';
+  h += '<div style="display:flex;flex-wrap:wrap;gap:8px;">';
+  let tot = 0;
+  if(w.mode === 'wd'){
+    [6, 0, 1, 2, 3, 4, 5].forEach(i=>{ const v = +w.pct[i] || 0; tot += v; h += '<label style="display:flex;flex-direction:column;align-items:center;font-size:12px;font-weight:800;gap:3px;">' + BT_DAYS_AR[i] + '<input class="tgt-in" data-wk="' + i + '" inputmode="decimal" value="' + (v || '') + '" style="width:72px;"></label>'; });
+  } else {
+    for(let d = 1; d <= C.dim; d++){ const v = +w.pct[d] || 0; tot += v; h += '<label style="display:flex;flex-direction:column;align-items:center;font-size:12px;font-weight:800;gap:3px;">' + d + '<input class="tgt-in" data-wk="' + d + '" inputmode="decimal" value="' + (v || '') + '" style="width:64px;"></label>'; }
+  }
+  h += '</div><div class="tgt-note">مجموع النسب: <b>' + tgtF(tot, 2) + '%</b>' + (w.mode === 'day' && Math.abs(tot - 100) > 0.5 && tot > 0 ? ' — (المفروض يكون حوالي 100%)' : '') + ' • بتتقرا أوتوماتيك من تاب <b>weekly</b> في الشيت لما ترفعه، وتقدر تعدلها هنا. النسب هنا هي نسبة التحقيق اليومية بالمئة (مثلًا 3.5 = 3.5%).</div>';
+  h += '<div style="margin-top:8px;"><button type="button" class="export-btn" id="btWkClear">مسح نسب weekly</button></div></div>';
+  h += '<div class="tgt-dash-title">📆 نتيجة الـ weekly لكل الفروع <small style="font-size:12px;color:#6b7280;">(المفروض = تارجت الفرع × نسبة كل يوم، والتراكمي لحد يوم ' + C.today + ')</small></div>';
+  h += btWkBlock(C, C.tracked, 'كل الفروع');
+  return h;
+}
+
+/* ---------- Area Managers ---------- */
+function btRenderAreas(C){
+  const groups = btMgrGroups(C);
+  if(!groups.length) return '<div class="tgt-warn">مفيش داتا لمديري المناطق. ارفع الشيت وفيه تاب <b>AREA M</b> (العمود الأول اسم المدير، وبعده اسم الفرع والتارجت والاختصار).</div>';
+  if(btMgr && !groups.find(g=> g.name === btMgr)) btMgr = '';
+  const SUBS = [['overview', '📊 نظرة عامة'], ['branches', '🏢 الفروع'], ['weekly', '📆 Weekly'], ['tiers', '🎯 شرائح التحقيق'], ['offers', '🎁 تحليل الأوفرات'], ['sellers', '🏆 البائعين'], ['heat', '🔥 خريطة حرارية']];
+  let h = '<div class="bt-pick"><label>اختار مدير المنطقة: <select id="btMgrSel"><option value="">— مقارنة كل المديرين —</option>' +
+    groups.map(g=> '<option value="' + escapeAttr(g.name) + '"' + (g.name === btMgr ? ' selected' : '') + '>' + btE(g.name) + ' (' + g.rows.length + ' فرع)</option>').join('') + '</select></label></div>';
+  if(!btMgr){
+    const list = groups.map(g=>{ const D = btSubC(C, g.rows); return { g, D }; });
+    h += '<div class="tgt-dash-title">👔 مقارنة مديري المناطق (اضغط على مدير لفتح كل تقاريره)</div><div class="tgt-wrap"><table class="tgt-table" style="min-width:1000px;"><thead><tr><th>#</th><th>مدير المنطقة</th><th>الفروع</th><th>التارجت</th><th>المحقق</th><th>النسبة %</th><th>المفروض لحد اليوم</th><th>السرعة %</th><th>التوقع آخر الشهر %</th><th>المتبقي</th><th>مطلوب يوميًا</th><th>' + (C.wkShares ? 'التحقيق من weekly' : 'weekly') + '</th><th>محقق/ماشي/متأخر</th></tr></thead><tbody>';
+    list.sort((a, b)=> (b.D.pct || 0) - (a.D.pct || 0)).forEach((x, i)=>{
+      const D = x.D;
+      h += '<tr class="bt-row" data-mgr="' + escapeAttr(x.g.name) + '"><td>' + (i + 1) + '</td><td class="nm"><b>' + btE(x.g.name) + '</b>' + (x.g.missing.length ? '<div style="font-size:11px;color:#b45309;">غير مربوط: ' + btE(x.g.missing.join('، ')) + '</div>' : '') + '</td><td class="num">' + D.tracked.length + '</td><td class="num">' + tgtF(D.target) + '</td><td class="num"><b>' + tgtF(D.amt) + '</b></td><td>' + tgtPill(D.pct, 'm') + '</td><td class="num">' + tgtF(D.exp) + '</td><td>' + tgtPill(D.pace, 'd') + '</td><td>' + tgtPill(D.projPct, 'm') + '</td><td class="num">' + tgtF(D.remaining) + '</td><td class="num">' + tgtF(D.reqDaily) + '</td><td>' + (D.wk && D.wk.n ? tgtPill(D.wk.pct, 'd') : '—') + '</td><td>' + D.nHit + ' / ' + (D.nG - D.nHit) + ' / ' + D.nR + '</td></tr>';
+    });
+    h += '</tbody></table></div><div class="tgt-note">المدير ممكن يتكرر فرعه عند أكتر من مدير (زي ما هو في الشيت)، فمفيش إجمالي مجمّع بين المديرين.</div>';
+    return h;
+  }
+  const g = groups.find(x=> x.name === btMgr);
+  if(!g.rows.length) return h + '<div class="tgt-warn">مفيش فروع مربوطة بالمدير ده في الداتا.</div>';
+  const D = btSubC(C, g.rows);
+  h += '<div class="bt-subtabs" style="display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 12px;">' + SUBS.map(x=> '<button type="button" data-msub="' + x[0] + '" style="border:1px solid ' + (btMgrSub === x[0] ? '#312e81' : '#cdd3db') + ';background:' + (btMgrSub === x[0] ? 'linear-gradient(135deg,#312e81,#4f46e5)' : '#fff') + ';color:' + (btMgrSub === x[0] ? '#fff' : '#475569') + ';border-radius:10px;padding:7px 12px;font-family:inherit;font-size:13px;font-weight:900;cursor:pointer;">' + x[1] + '</button>').join('') + '</div>';
+  h += '<div class="tgt-note" style="font-weight:800;color:#312e81;">👔 ' + btE(g.name) + ' — ' + g.rows.map(r=> btE(r.label)).join(' • ') + '</div>';
+  if(g.missing.length) h += '<div class="tgt-warn">فروع للمدير ده مش لاقيها في الشيت/التارجت: <b>' + btE(g.missing.join('، ')) + '</b></div>';
+  let body = '';
+  const sub = btMgrSub;
+  if(sub === 'overview'){ body = btRenderOverview(D) + '<div class="tgt-dash-title">📆 نتيجة الـ weekly لفروع ' + btE(g.name) + '</div>' + btWkBlock(D, D.tracked, g.name); }
+  else if(sub === 'branches') body = btRenderBranches(D);
+  else if(sub === 'weekly') body = '<div class="tgt-dash-title">📆 نتيجة الـ weekly لفروع ' + btE(g.name) + '</div>' + btWkBlock(D, D.tracked, g.name);
+  else if(sub === 'tiers') body = btRenderTiers(D);
+  else if(sub === 'offers') body = btRenderOffers(D);
+  else if(sub === 'sellers') body = btRenderSellers(D);
+  else if(sub === 'heat') body = btRenderHeat(D);
+  h += btScope(body, 'الشركة', 'المنطقة');
+  btMgrC = D;
+  return h;
+}
+let btMgrC = null;
+
 function btKpi(l, v, sub){ return '<div class="bt-kpi"><span>' + l + '</span><b>' + v + '</b>' + (sub ? '<em>' + sub + '</em>' : '') + '</div>'; }
 function btStatusTxt(r){ return r.status === 'g' ? (r.pct >= 100 ? '✅ محقق' : '🟢 ماشي كويس') : (r.status === 'y' ? '🟡 قريب' : (r.status === 'r' ? '🔴 متأخر' : '—')); }
 function btRenderOverview(C){
@@ -9550,6 +9844,7 @@ function btRenderBranch(C){
   });
   if(!mine.length) h += '<tr><td colspan="10" style="padding:16px;color:#6b7280;">مفيش بائعين.</td></tr>';
   h += '</tbody></table></div>';
+  h += '<div class="tgt-dash-title">📆 نتيجة الـ weekly للفرع (تارجت الفرع × النسبة اليومية)</div>' + btWkBranch(r, C);
   if(out.length){
     h += '<div class="tgt-dash-title" style="font-size:15px;">↩️ أسماء بائعين من فروع تانية ظهرت هنا (مرتجعات)</div><div class="tgt-wrap"><table class="tgt-table" style="min-width:700px;"><thead><tr><th>البائع</th><th>فرعه الأساسي</th><th>المبلغ في الفرع ده</th><th>الفواتير</th></tr></thead><tbody>';
     out.forEach(s=>{ const hb = C.home[s.sk]; const hr = C.rows.find(x=> x.bk === hb); h += '<tr><td class="nm">' + btE(s.name) + '</td><td>' + btE(hr ? hr.label : '') + '</td><td class="num">' + tgtF(s.amt) + '</td><td class="num">' + tgtF(s.rc) + '</td></tr>'; });
@@ -9844,7 +10139,7 @@ function btRender(){
   if(tabs) tabs.style.display = has ? '' : 'none';
   const bar = $('btSettings'); if(bar) bar.style.display = has ? '' : 'none';
   if(!has){
-    body.innerHTML = '<div class="tgt-warn">ارفع ملف الإكسيل: التاب الأول مبيعات كل الفروع (وآخر عمود فيه اسم الفرع)، والتاني اختصارات الفروع وجنبها التارجت.</div>';
+    body.innerHTML = '<div class="tgt-warn">ارفع ملف الإكسيل: التاب الأول مبيعات كل الفروع (وآخر عمود فيه اسم الفرع)، والتاني اختصارات الفروع وجنبها التارجت، وتاب AREA M (مدير المنطقة / الفرع / التارجت / الاختصار)، وتاب weekly (اليوم + نسبة التحقيق).</div>';
     return;
   }
   const C = btC = btCompute();
@@ -9855,7 +10150,9 @@ function btRender(){
   if(info) info.textContent = (bt.meta.fileName || '') + ' — ' + Object.keys(bt.branches).length + ' فرع، شهر ' + C.m + '/' + C.y + '، لحد يوم ' + C.today + ' من ' + C.dim;
   document.querySelectorAll('#btTabs button[data-bt-tab]').forEach(b=> b.classList.toggle('on', b.getAttribute('data-bt-tab') === btTab));
   let h = '';
-  if(btTab === 'overview') h = btRenderOverview(C);
+  if(btTab === 'overview') h = btRenderOverview(C) + '<div class="tgt-dash-title">📆 نتيجة الـ weekly (تارجت × النسبة اليومية لكل فرع)</div>' + btWkBlock(C, C.tracked, 'الشركة');
+  else if(btTab === 'areas') h = btRenderAreas(C);
+  else if(btTab === 'weekly') h = btRenderWeekly(C);
   else if(btTab === 'branches') h = btRenderBranches(C);
   else if(btTab === 'tiers') h = btRenderTiers(C);
   else if(btTab === 'offers') h = btRenderOffers(C);
@@ -9865,6 +10162,7 @@ function btRender(){
   else if(btTab === 'map') h = btRenderMap(C);
   body.innerHTML = h;
   if(btTab === 'tiers') btAfterTiers(C);
+  if(btTab === 'areas' && btMgr && btMgrSub === 'tiers' && btMgrC) btAfterTiers(btMgrC);
 }
 function btSetTab(t, bk){
   btTab = t; if(bk) btSel = bk;
@@ -9926,16 +10224,29 @@ function btExport(){
   const r4 = [['البائع','فرعه الأساسي','ظهر في فرع','المبلغ','الفواتير']];
   C.cross.forEach(c=> r4.push([c.name, c.homeLabel || '', (C.rows.find(x=> x.bk === c.bk) || {}).label || c.branchName, Math.round(c.amt), c.rc]));
   XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(r4), 'Returns');
+  try{
+    const ra = [['مدير المنطقة','الفرع','الاختصار','التارجت','المحقق','النسبة %','المفروض لحد اليوم','السرعة %','المفروض حسب weekly','التحقيق من weekly %']];
+    btMgrGroups(C).forEach(g=>{ g.rows.forEach(r=> ra.push([g.name, r.name, r.label, Math.round(r.target), Math.round(r.amt), r.pct == null ? '' : Math.round(r.pct * 10) / 10, Math.round(r.exp), r.pace == null ? '' : Math.round(r.pace * 10) / 10, r.wk ? Math.round(r.wk.exp) : '', r.wk && r.wk.pct != null ? Math.round(r.wk.pct * 10) / 10 : ''])); });
+    if(ra.length > 1) XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(ra), 'Area Managers');
+    if(C.wkShares){
+      const rw = [['الفرع','الاسم','التارجت','نسبة weekly لحد اليوم %','المفروض (weekly)','المحقق','الفرق','التحقيق من weekly %']];
+      C.tracked.forEach(r=>{ if(r.wk) rw.push([r.label, r.name, Math.round(r.target), Math.round(r.wk.todayShare * 100) / 100, Math.round(r.wk.exp), Math.round(r.amt), Math.round(r.wk.diff), r.wk.pct == null ? '' : Math.round(r.wk.pct * 10) / 10]); });
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rw), 'Weekly');
+      const rd = [['الفرع'].concat(Array.from({ length: C.dim }, (_, i)=> 'يوم ' + (i + 1)))];
+      C.tracked.forEach(r=>{ if(r.wk) rd.push([r.label].concat(Array.from({ length: C.dim }, (_, i)=> Math.round(r.wk.d[i + 1])))); });
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rd), 'Weekly Daily');
+    }
+  }catch(e){ console.error('bt extra sheets', e); }
   XLSX.writeFile(wb, 'BRANCHES_TARGET_' + C.y + '-' + String(C.m).padStart(2, '0') + '_day' + C.today + '.xlsx');
 }
 async function btExportPdf(){
   if(!bt.meta || !Object.keys(bt.branches).length){ showToast('مفيش بيانات تتحول PDF.'); return; }
   // بينزّل الصفحة (التاب) اللي واقف عليها بس
-  const TAB_NAMES = { overview:'نظرة عامة', branches:'الفروع', tiers:'شرائح التحقيق', offers:'تحليل الأوفرات', branch:'تحليل فرع', sellers:'أعلى 10 بائعين', heat:'خريطة حرارية', returns:'المرتجعات', map:'ربط الفروع' };
+  const TAB_NAMES = { overview:'نظرة عامة', branches:'الفروع', tiers:'شرائح التحقيق', offers:'تحليل الأوفرات', branch:'تحليل فرع', sellers:'أعلى 10 بائعين', heat:'خريطة حرارية', returns:'المرتجعات', map:'ربط الفروع', areas:'Area Managers', weekly:'Weekly' };
   const tab = btTab;
   const C0 = btC || btCompute();
   const br = tab === 'branch' ? C0.rows.find(x=> x.bk === btSel) : null;
-  const title = (TAB_NAMES[tab] || tab) + (br ? ' — ' + br.label + ' (' + br.name + ')' : '');
+  const title = (TAB_NAMES[tab] || tab) + (br ? ' — ' + br.label + ' (' + br.name + ')' : '') + ((tab === 'areas' && btMgr) ? ' — ' + btMgr + ' / ' + (({ overview:'نظرة عامة', branches:'الفروع', weekly:'Weekly', tiers:'شرائح التحقيق', offers:'الأوفرات', sellers:'البائعين', heat:'خريطة حرارية' })[btMgrSub] || btMgrSub) : '');
   const suffix = tab + (br ? '_' + String(br.label).replace(/[^A-Za-z0-9\u0600-\u06FF]+/g, '_') : '');
   const fname = 'BRANCHES_TARGET_' + suffix + '_' + C0.y + '-' + String(C0.m).padStart(2, '0') + '_day' + C0.today + '.pdf';
   await tgtPdfRun(async ()=>{
@@ -9945,7 +10256,7 @@ async function btExportPdf(){
       ['#btTabs', '#btSettings', '.upload-card'].forEach(sel=> clone.querySelectorAll(sel).forEach(el=> el.remove()));
       const ph = clone.querySelector('.panel-head > div'); if(ph) ph.remove();
       const intro = clone.querySelector('.panel-head + .tgt-note'); if(intro) intro.remove();
-      clone.querySelectorAll('[data-smode]').forEach(el=> el.remove());
+      clone.querySelectorAll('[data-smode], .bt-subtabs').forEach(el=> el.remove());
       clone.querySelectorAll('.bt-pick').forEach(el=>{ if(el.querySelector('select')) el.remove(); });
       const head = clone.querySelector('.panel-head');
       if(head){
@@ -9988,12 +10299,24 @@ function btWire(){
       if(sm){ btSellerMode = sm.getAttribute('data-smode'); btRender(); return; }
       const th = e.target.closest('th[data-sort]');
       if(th){ const k = th.getAttribute('data-sort'); if(btSort.key === k) btSort.dir *= -1; else { btSort.key = k; btSort.dir = (k === 'label') ? 1 : -1; } btRender(); return; }
+      const ms = e.target.closest('button[data-msub]');
+      if(ms){ btMgrSub = ms.getAttribute('data-msub'); btRender(); return; }
+      if(e.target.id === 'btWkClear'){ if(confirm('تمسح نسب weekly؟')){ bt.weekly = { mode: bt.weekly.mode, pct:{} }; btPersist(); btRender(); } return; }
+      const mg = e.target.closest('[data-mgr]');
+      if(mg && !e.target.closest('select')){ btMgr = mg.getAttribute('data-mgr'); btRender(); return; }
       const el = e.target.closest('[data-bk]');
       if(el && !e.target.closest('select') && !e.target.closest('input')) btSetTab('branch', el.getAttribute('data-bk'));
     });
     body.addEventListener('change', (e)=>{
       const t = e.target;
       if(t.id === 'btBranchSel'){ btSel = t.value; btRender(); return; }
+      if(t.id === 'btMgrSel'){ btMgr = t.value; btRender(); return; }
+      if(t.id === 'btWkMode'){ bt.weekly = { mode: t.value === 'wd' ? 'wd' : 'day', pct:{} }; btPersist(); btRender(); return; }
+      if(t.hasAttribute && t.hasAttribute('data-wk')){
+        const k = t.getAttribute('data-wk'), v = tgtNum(String(t.value).replace('%', ''));
+        if(v > 0) bt.weekly.pct[k] = v; else delete bt.weekly.pct[k];
+        btPersist(); btRender(); return;
+      }
       if(t.id === 'btMenPfx'){ bt.menPfx = String(t.value || '').trim().toUpperCase(); btPersist(); btRender(); return; }
       if(t.id === 'btWomPfx'){ bt.womPfx = String(t.value || '').trim().toUpperCase(); btPersist(); btRender(); return; }
       if(t.hasAttribute && t.hasAttribute('data-map')){ bt.override[t.getAttribute('data-map')] = t.value; btPersist(); btRender(); return; }
