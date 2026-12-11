@@ -987,6 +987,25 @@ html body #screen-orders .ord-table td.ord-codes{ font-size:11.5px; line-height:
   #screen-orders #ordersSearchInput{ max-width:none; width:100%; }
 }
 </style>
+
+<style id="uxToolsCss">
+.ux-tools{display:inline-flex;gap:4px;align-items:center;position:absolute;inset-inline-end:2px;top:50%;transform:translateY(-50%);z-index:6;font-weight:400;}
+h4 > .ux-tools{position:static;transform:none;margin-inline-start:auto;}
+.ux-tools button{border:1px solid #cdd3db;background:#fff;border-radius:8px;padding:3px 7px;font-size:14px;cursor:pointer;line-height:1.2;font-family:inherit;}
+.ux-tools button:hover{background:#eef2ff;border-color:#818cf8;}
+.ux-tools button.on{background:#4f46e5;border-color:#4f46e5;}
+.tgt-dash-title.ux-has{padding-inline-end:128px !important;min-height:30px;}
+.ux-hid{display:none !important;}
+.ux-fbtn{border:0;background:rgba(79,70,229,.12);color:#4338ca;border-radius:5px;font-size:11px;padding:1px 5px;margin-inline-start:5px;cursor:pointer;font-family:inherit;line-height:1.3;}
+.ux-fbtn.act{background:#4f46e5;color:#fff;}
+.ux-fpop{position:fixed;z-index:99999;width:256px;background:#fff;border:1px solid #cdd3db;border-radius:12px;box-shadow:0 18px 40px rgba(15,23,42,.28);padding:10px;direction:rtl;font-family:inherit;font-size:13px;color:#1b2231;}
+.ux-fpop input[type=text]{width:100%;box-sizing:border-box;padding:6px 8px;border:1px solid #cdd3db;border-radius:8px;font-family:inherit;font-size:13px;margin-bottom:6px;}
+.ux-fpop .ux-fl{max-height:210px;overflow:auto;border:1px solid #e5e7eb;border-radius:8px;padding:4px 6px;margin-bottom:8px;}
+.ux-fpop label{display:flex;align-items:center;gap:6px;padding:3px 0;font-weight:700;cursor:pointer;word-break:break-word;}
+.ux-fpop .ux-fb{display:flex;gap:6px;flex-wrap:wrap;}
+.ux-fpop .ux-fb button{flex:1 1 auto;border:1px solid #cdd3db;background:#fff;border-radius:8px;padding:6px 8px;font-family:inherit;font-size:12.5px;font-weight:800;cursor:pointer;}
+.ux-fpop .ux-fb button.p{background:#4f46e5;border-color:#4f46e5;color:#fff;}
+</style>
 </head>
 <body>
 
@@ -2253,6 +2272,9 @@ service cloud.firestore {
     <div id="tgtWkWarn"></div>
     <div class="tgt-dash-title">👥 توزيع التارجت الأسبوعي على السيلز <small id="tgtWkPer1" style="font-size:13px;font-weight:800;color:#0369a1;"></small></div>
     <div class="tgt-wrap"><div id="tgtWkTable"></div></div>
+
+    <div class="tgt-dash-title">📆 نتيجة الـ WEEKLY يوم بيوم (تارجت × نسبة كل يوم) <small id="tgtWkPer5" style="font-size:13px;font-weight:800;color:#0369a1;"></small></div>
+    <div id="tgtWkDays"></div>
     
     <div class="tgt-dash-title">🎁 تقرير الأوفرات <small id="tgtWkPer2" style="font-size:13px;font-weight:800;color:#0369a1;"></small></div>
     <div id="tgtWkOffers"></div>
@@ -2262,6 +2284,8 @@ service cloud.firestore {
 
     <div class="tgt-dash-title">📊 داش بورد الفرع <small id="tgtWkPer4" style="font-size:13px;font-weight:800;color:#0369a1;"></small></div>
     <div id="tgtWkDash"></div>
+
+    <div id="tgtWkOffersDashBox"></div>
   </div>
 
   <div id="tgtPaneComm" style="display:none;">
@@ -7729,7 +7753,7 @@ let tgtSaveTimer = null;
 const TGT_COLORS = ['#10b981','#0ea5e9','#8b5cf6','#f59e0b','#ef4444','#14b8a6','#ec4899','#6366f1','#84cc16','#f97316','#06b6d4','#a855f7'];
 const TGT_HDR_RE = /^(sales\s*(person|persons|man|men|rep|reps|employee|employees|name|names)?|employees?|employee\s*name|sellers?|seller\s*name|names?|staff|cashiers?|اسم|الاسم|اسم البائع|اسم الموظف|الأسماء|الاسماء|اسماء|أسماء|البائع|البائعين|السيلز|سيلز|الموظف|الموظفين|مبيعات|المبيعات)$/i;
 function tgtIsHeaderName(n){ return TGT_HDR_RE.test(String(n == null ? '' : n).trim()); }
-function tgtNew(){ return { branchTarget:1000000, workDays:26, offDays:2, todayDay:0, weekTarget:250000, weekFrom:0, weekTo:0, weekOff:1, sellers:[], agg:{}, offers:null, offersD:null, meta:null, updatedAt:'' }; }
+function tgtNew(){ return { weekly:{ mode:'day', pct:{} }, branchTarget:1000000, workDays:26, offDays:2, todayDay:0, weekTarget:250000, weekFrom:0, weekTo:0, weekOff:1, sellers:[], agg:{}, offers:null, offersD:null, meta:null, updatedAt:'' }; }
 function tgtKey(){ return 'target_v1_' + (currentBranch ? currentBranch.id : 'anon'); }
 function tgtNorm(s){
   return String(s == null ? '' : s).toLowerCase().replace(/[\u064B-\u065F\u0670\u0640]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/\s+/g,' ').trim();
@@ -7765,6 +7789,7 @@ function tgtNormalizeState(p){
     wDays: s.wDays > 0 ? Math.min(31, Math.round(s.wDays)) : null,
     wLeave: s.wLeave > 0 ? Math.min(31, Math.round(s.wLeave)) : 0
   }));
+  o.weekly = (p.weekly && typeof p.weekly === 'object' && p.weekly.pct && typeof p.weekly.pct === 'object') ? { mode: p.weekly.mode === 'wd' ? 'wd' : 'day', pct: p.weekly.pct } : { mode:'day', pct:{} };
   o.agg = (p.agg && typeof p.agg === 'object') ? p.agg : {};
   o.offers = (p.offers && typeof p.offers === 'object') ? p.offers : null;
   o.offersD = (p.offersD && typeof p.offersD === 'object') ? p.offersD : null;
@@ -8095,7 +8120,8 @@ async function tgtHandleFile(file){
       const wb = parseSheetData(bytes, file.name);
       const names = wb.SheetNames;
       const offersIdx = tgtFindOffersSheet(names);
-      const sellersIdx = names.findIndex((n, i)=> i !== 0 && i !== offersIdx);
+      const weekIdx = names.findIndex((n, i)=> i !== 0 && i !== offersIdx && /week/i.test(String(n)));
+      const sellersIdx = names.findIndex((n, i)=> i !== 0 && i !== offersIdx && i !== weekIdx);
       const rows1 = XLSX.utils.sheet_to_json(wb.Sheets[names[0]], { header:1, defval:'', raw:true });
       const rows2 = sellersIdx >= 0 ? XLSX.utils.sheet_to_json(wb.Sheets[names[sellersIdx]], { header:1, defval:'', raw:true }) : [];
       const rows3 = offersIdx >= 0 ? XLSX.utils.sheet_to_json(wb.Sheets[names[offersIdx]], { header:1, defval:'', raw:true }) : [];
@@ -8105,6 +8131,13 @@ async function tgtHandleFile(file){
       const filledBlanks = fillSheetBlanksDown(rows1, det0.hi, skipMap);
       tgtRaw = { rows1, rows2, rows3, fileName: file.name, filledBlanks, offersSheet: offersIdx >= 0 ? names[offersIdx] : '' };
       const info = tgtBuildFromRaw(null);
+      let wkMsg = '';
+      if(weekIdx >= 0){
+        const wkRows = XLSX.utils.sheet_to_json(wb.Sheets[names[weekIdx]], { header:1, defval:'', raw:true });
+        const wk = btReadWeekly(wkRows);
+        if(wk){ tgt.weekly = wk; wkMsg = ' — WEEKLY: ' + Object.keys(wk.pct).length + ' يوم'; }
+        else wkMsg = ' — تاب WEEKLY فاضي';
+      }
       tgtPersist();
       tgtRender();
       const miss = [];
@@ -8113,7 +8146,7 @@ async function tgtHandleFile(file){
       if(info.map.rc < 0) miss.push('Receipt Number');
       if(info.map.qty < 0) miss.push('Order Lines/Quantity');
       if(miss.length) setStatus(st, 'اتقرا الملف لكن مش لاقي عمود: ' + miss.join(' ، ') + ' — اختاره من "ربط الأعمدة" تحت.', 'err');
-      else setStatus(st, 'تم ✓ (' + Object.keys(tgt.agg).length + ' بائع في الشيت' + (info.res.hasDates ? '' : ' — مفيش عمود تاريخ') + (filledBlanks ? ' — تم ملء ' + filledBlanks + ' خانة فاضية' : '') + ')', 'ok');
+      else setStatus(st, 'تم ✓ (' + Object.keys(tgt.agg).length + ' بائع في الشيت' + (info.res.hasDates ? '' : ' — مفيش عمود تاريخ') + (filledBlanks ? ' — تم ملء ' + filledBlanks + ' خانة فاضية' : '') + ')' + wkMsg, 'ok');
     }catch(error){
       console.error(error);
       setStatus(st, 'تعذر قراءة الملف (' + ((error && error.message) || '').slice(0, 90) + '). تأكد إنه xlsx/xls/csv وغير محمي بكلمة مرور.', 'err');
@@ -8273,6 +8306,7 @@ function tgtRender(){
   tgtRenderOffersDash(C);
   tgtRenderWeek();
   try{ tgtRenderComm(); }catch(e){ console.warn('commission tab', e); }
+  uxEnhance($('tgtPaneMonth'), 'tm', '👥 جدول التارجت الشهري للسيلز');
 }
 
 
@@ -8297,6 +8331,7 @@ function tgtWeekRange(){
   return { ws, we, len: we - ws + 1, dim: mi.dim };
 }
 function tgtComputeWeek(){
+  { const SH0 = tgtWeekShares(); if(SH0) return tgtComputeWeekPct(SH0); }
   const R = tgtWeekRange();
   const today = tgtToday();
   const wOff = Math.max(0, Math.min(R.len - 1, tgt.weekOff || 0));
@@ -8361,11 +8396,119 @@ function tgtWeekOffersSrc(R){
   });
   return out;
 }
+
+/* ---------- التارجت الأسبوعي بنسب WEEKLY ---------- */
+function tgtWeekShares(){
+  const w = tgt.weekly;
+  if(!w || !w.pct) return null;
+  if(!Object.keys(w.pct).some(k=> +w.pct[k] > 0)) return null;
+  const mi = tgtMonthInfo(), sh = new Array(mi.dim + 1).fill(0);
+  if(w.mode === 'wd'){
+    let tot = 0;
+    for(let d = 1; d <= mi.dim; d++){ const v = +w.pct[new Date(mi.y, mi.m - 1, d).getDay()] || 0; sh[d] = v; tot += v; }
+    if(tot <= 0) return null;
+    for(let d = 1; d <= mi.dim; d++) sh[d] = sh[d] / tot * 100;
+  } else {
+    for(let d = 1; d <= mi.dim; d++) sh[d] = +w.pct[d] || 0;
+  }
+  return sh;
+}
+function tgtComputeWeekPct(SH){
+  const R = tgtWeekRange(), today = tgtToday(), cur = Math.min(today, R.we);
+  const mc = tgtCompute(), mById = {};
+  mc.rows.forEach(r=>{ mById[r.s.id] = r; });
+  let sumRange = 0, sumToday = 0;
+  for(let d = R.ws; d <= R.we; d++){ sumRange += SH[d] || 0; if(d <= cur) sumToday += SH[d] || 0; }
+  const noDates = !!(tgt.meta && !tgt.meta.hasDates);
+  const inRange = (d, maxDay)=> d >= R.ws && d <= Math.min(R.we, maxDay);
+  const remDays = Math.max(0, R.we - cur);
+  const rows = tgt.sellers.map(s=>{
+    const m = mById[s.id], a = tgt.agg[tgtNorm(s.name)];
+    const left = s.status === 'left', maxDay = left ? (s.leftDay || today) : 99;
+    let amt = 0, qty = 0, rc = 0; const dayAmt = {};
+    if(a) Object.keys(a.d).forEach(k=>{ const d = +k; if(d > 0 && inRange(d, maxDay)){ const v = a.d[k]; amt += v[0]; qty += v[1]; rc += v[2]; dayAmt[d] = (dayAmt[d] || 0) + v[0]; } });
+    const mT = m ? m.target : 0;
+    const r = { s, left, mTarget: mT, amt, qty, rc, dayAmt, dayExp:{}, days: R.len, leave: 0 };
+    if(left){ r.target = amt; r.exp = amt; r.daily = 0; r.el = 0; }
+    else {
+      r.target = mT * sumRange / 100; r.exp = mT * sumToday / 100;
+      for(let d = R.ws; d <= R.we; d++) r.dayExp[d] = mT * (SH[d] || 0) / 100;
+      r.daily = R.len > 0 ? r.target / R.len : 0; r.el = Math.max(0, cur - R.ws + 1); r.rem = remDays;
+    }
+    r.mp = (!r.left && r.target > 0) ? r.amt / r.target * 100 : null;
+    r.dp = (!r.left && r.exp > 0) ? r.amt / r.exp * 100 : null;
+    r.upt = r.rc > 0 ? r.qty / r.rc : null;
+    r.atv = r.rc > 0 ? r.amt / r.rc : null;
+    return r;
+  });
+  const leavers = rows.filter(r=> r.left), active = rows.filter(r=> !r.left);
+  let totAmt = 0, totQty = 0, totRc = 0; const dayAct = {};
+  Object.keys(tgt.agg).forEach(k=> Object.keys(tgt.agg[k].d).forEach(d=>{ if(+d > 0 && inRange(+d, 99)){ const v = tgt.agg[k].d[d]; totAmt += v[0]; totQty += v[1]; totRc += v[2]; dayAct[d] = (dayAct[d] || 0) + v[0]; } }));
+  const MB = tgt.branchTarget || 0, B = MB * sumRange / 100, bExp = MB * sumToday / 100;
+  const br = { target: B, monthTarget: MB, daily: R.len > 0 ? B / R.len : 0, exp: bExp, amt: totAmt, qty: totQty, rc: totRc, remDays,
+    mp: B > 0 ? totAmt / B * 100 : null, dp: bExp > 0 ? totAmt / bExp * 100 : null, upt: totRc > 0 ? totQty / totRc : null, atv: totRc > 0 ? totAmt / totRc : null };
+  return { R, rows, active, leavers, locked: mc.locked, pool: mc.pool, daily: br.daily, wWork: R.len, wOff: 0, elapsedW: Math.max(0, cur - R.ws + 1), cur, noDates, totAmt, totQty, totRc, totExp: bExp, br,
+    wk: { SH, sumRange, sumToday, dayAct } };
+}
+function tgtWkModeUi(on){
+  const inp = $('tgtWkTarget'); if(!inp) return;
+  inp.readOnly = !!on; inp.style.opacity = on ? '.85' : '';
+  const lb = document.querySelector('label[for="tgtWkTarget"]');
+  if(lb) lb.textContent = on ? '🎯 تارجت الفرع الأسبوعي (تارجت الشهر × نسب WEEKLY)' : '🎯 تارجت الفرع الأسبوعي';
+  const off = $('tgtWkOff'); if(off && off.parentElement) off.parentElement.style.display = on ? 'none' : '';
+}
+function tgtWkTableHtml(C){
+  const R = C.R, W = C.wk;
+  let h = '<table class="tgt-table" style="min-width:1100px;"><thead><tr><th>#</th><th>اسم البائع</th><th>الحالة</th><th>تارجت الشهر</th><th>نسبة الفترة من الشهر %</th><th>التارجت الأسبوعي</th><th>المفروض لحد ' + C.cur + '</th><th>المحقق</th><th>النسبة الأسبوعية %</th><th>النسبة اليومية %</th><th>UPT</th><th>ATV</th><th>الفواتير</th><th>القطع</th></tr></thead><tbody>';
+  C.rows.forEach((r, i)=>{
+    h += '<tr class="' + (r.left ? 'left' : '') + '" data-id="' + r.s.id + '"><td>' + (i + 1) + '</td><td class="nm">' + escapeHtml(r.s.name) + '</td>' +
+      '<td>' + (r.left ? '🚪 ترك العمل (حتى يوم ' + (r.s.leftDay || C.cur) + ')' : 'مستمر') + '</td>' +
+      '<td class="num">' + (r.left ? '—' : tgtF(r.mTarget)) + '</td><td class="num">' + (r.left ? '—' : tgtF(W.sumRange, 2) + '%') + '</td>' +
+      '<td class="num"><b>' + tgtF(r.target) + '</b>' + (r.left ? '<div style="font-size:10.5px;">(مثبّت)</div>' : '') + '</td>' +
+      '<td class="num">' + (r.left ? '—' : tgtF(r.exp)) + '</td><td class="num"><b>' + tgtF(r.amt) + '</b></td>' +
+      '<td>' + tgtPill(r.mp, 'm') + '</td><td>' + tgtPill(r.dp, 'd') + '</td>' +
+      '<td class="num">' + tgtF(r.upt, 2) + '</td><td class="num">' + tgtF(r.atv, 0) + '</td><td class="num">' + tgtF(r.rc) + '</td><td class="num">' + tgtF(r.qty) + '</td></tr>';
+  });
+  if(!C.rows.length) h += '<tr><td colspan="14" style="padding:22px;color:#6C7480;">مفيش بيانات لسه.</td></tr>';
+  const BR = C.br;
+  if(C.rows.length || C.totAmt){
+    h += '</tbody><tfoot><tr><td></td><td class="nm">🏢 الفرع (إجمالي الأسبوع)</td><td></td><td class="num">' + tgtF(BR.monthTarget) + '</td><td class="num">' + tgtF(W.sumRange, 2) + '%</td><td class="num">' + tgtF(BR.target) + '</td><td class="num">' + tgtF(BR.exp) + '</td><td class="num">' + tgtF(BR.amt) + '</td><td>' + tgtPill(BR.mp, 'm') + '</td><td>' + tgtPill(BR.dp, 'd') + '</td><td class="num">' + tgtF(BR.upt, 2) + '</td><td class="num">' + tgtF(BR.atv, 0) + '</td><td class="num">' + tgtF(BR.rc) + '</td><td class="num">' + tgtF(BR.qty) + '</td></tr></tfoot></table>';
+  } else h += '</tbody></table>';
+  return h;
+}
+function tgtWkDaysHtml(C){
+  if(!C.wk) return '<div class="tgt-note">مفيش نسب WEEKLY لسه — ارفع الشيت وفيه تاب WEEKLY (DATE / DAY / DAILY PRC) وهتتحسب الأهداف الأسبوعية بنسبها.</div>';
+  const R = C.R, SH = C.wk.SH, mi = tgtMonthInfo();
+  const days = []; for(let d = R.ws; d <= R.we; d++) days.push(d);
+  const cell = (e, a, d)=>{
+    const past = d <= C.cur;
+    const col = !past ? '#64748b' : (a >= e ? '#15803d' : (a >= e * 0.8 ? '#b45309' : '#b91c1c'));
+    return '<td class="c"><div class="oc-n">' + tgtF(e) + '</div><div class="oc-a" style="color:' + col + ';font-weight:800;">' + (past ? tgtF(a) : '—') + '</div></td>';
+  };
+  let h = '<div class="tgt-wrap"><table class="tgt-table tgt-off" style="min-width:' + (360 + days.length * 92) + 'px;"><thead><tr><th>#</th><th>اسم البائع</th><th>تارجت الشهر</th>' +
+    days.map(d=> '<th>' + d + '<div class="oc-a">' + BT_DAYS_AR[new Date(mi.y, mi.m - 1, d).getDay()] + ' • ' + tgtF(SH[d], 2) + '%</div></th>').join('') + '<th>إجمالي الفترة</th></tr></thead><tbody>';
+  const MB = tgt.branchTarget || 0;
+  h += '<tr class="brrow"><td>🏢</td><td class="nm">الفرع</td><td class="num">' + tgtF(MB) + '</td>' + days.map(d=> cell(MB * (SH[d] || 0) / 100, C.wk.dayAct[d] || 0, d)).join('') +
+    '<td class="c"><div class="oc-n">' + tgtF(C.br.target) + '</div><div class="oc-a">' + tgtF(C.br.amt) + '</div></td></tr>';
+  C.rows.filter(r=> !r.left).forEach((r, i)=>{
+    h += '<tr><td>' + (i + 1) + '</td><td class="nm">' + escapeHtml(r.s.name) + '</td><td class="num">' + tgtF(r.mTarget) + '</td>' + days.map(d=> cell(r.dayExp[d] || 0, r.dayAmt[d] || 0, d)).join('') +
+      '<td class="c"><div class="oc-n">' + tgtF(r.target) + '</div><div class="oc-a">' + tgtF(r.amt) + '</div></td></tr>';
+  });
+  h += '</tbody></table></div><div class="tgt-note">كل خانة: الرقم الأعلى = المفروض (تارجت الشهر × نسبة اليوم من WEEKLY)، والأسفل = المحقق فعليًا في اليوم.</div>';
+  const act = new Array(mi.dim + 1).fill(0), exp = new Array(mi.dim + 1).fill(0);
+  Object.keys(tgt.agg).forEach(k=> Object.keys(tgt.agg[k].d).forEach(d=>{ if(+d > 0) act[+d] += tgt.agg[k].d[d][0]; }));
+  for(let d = 1; d <= mi.dim; d++) exp[d] = MB * (SH[d] || 0) / 100;
+  h += '<div class="tgt-card wide" style="margin-top:12px;"><h4>📈 الفرع: المحقق يوميًا مقابل المفروض حسب WEEKLY (الشهر كله)</h4>' + btWkChart(act, exp, { dim: mi.dim, today: Math.min(tgtToday(), mi.dim) }) + '</div>';
+  return h;
+}
+
 function tgtRenderWeek(){
   if(!$('tgtWkTable')) return;
   const C = tgtComputeWeek(), R = C.R;
+  const WKM = !!C.wk, WT = WKM ? C.br.target : (tgt.weekTarget || 0);
   const today0 = tgtToday();
-  tgtSetInput('tgtWkTarget', tgtF(tgt.weekTarget, 0));
+  tgtWkModeUi(WKM);
+  tgtSetInput('tgtWkTarget', tgtF(WT, 0));
   tgtSetInput('tgtWkFrom', String(R.ws));
   tgtSetInput('tgtWkTo', String(R.we));
   tgtSetInput('tgtWkOff', String(C.wOff));
@@ -8377,11 +8520,13 @@ function tgtRenderWeek(){
   if($('tgtWkPer2')) $('tgtWkPer2').textContent = perTxt;
   if($('tgtWkPer3')) $('tgtWkPer3').textContent = perTxt;
   if($('tgtWkPer4')) $('tgtWkPer4').textContent = perTxt;
-  const remaining = (tgt.weekTarget || 0) - C.totAmt;
-  const pct = tgt.weekTarget > 0 ? C.totAmt / tgt.weekTarget * 100 : null;
+  if($('tgtWkPer5')) $('tgtWkPer5').textContent = perTxt;
+  const remaining = WT - C.totAmt;
+  const pct = WT > 0 ? C.totAmt / WT * 100 : null;
   const diff = C.totAmt - C.totExp;
   $('tgtWkKpis').innerHTML =
     '<div class="tgt-kpi"><span>الأسبوع</span><b>' + R.ws + ' → ' + R.we + '</b></div>' +
+    (WKM ? '<div class="tgt-kpi"><span>نسبة الفترة من الشهر (WEEKLY)</span><b>' + tgtF(C.wk.sumRange, 2) + '%</b></div>' : '') +
     '<div class="tgt-kpi"><span>المحقق</span><b>' + tgtF(C.totAmt) + '</b></div>' +
     '<div class="tgt-kpi"><span>المتبقي</span><b>' + tgtF(Math.max(0, remaining)) + '</b></div>' +
     '<div class="tgt-kpi"><span>نسبة التحقيق الأسبوعية</span><b>' + (pct == null ? '—' : tgtF(pct, 1) + '%') + '</b></div>' +
@@ -8391,6 +8536,7 @@ function tgtRenderWeek(){
 
   let warn = '';
   if(!tgt.sellers.length) warn += '<div class="tgt-warn">لسه مفيش بائعين — ارفع الشيت من فوق (نفس الشيت بتاع الشهري).</div>';
+  if(!WKM) warn += '<div class="tgt-warn">مفيش نسب WEEKLY محفوظة — التارجت الأسبوعي شغال بالتوزيع اليدوي القديم. ارفع الشيت وفيه تاب WEEKLY عشان يتحسب بنسب كل يوم.</div>';
   if(C.noDates) warn += '<div class="tgt-warn">الشيت مفيهوش عمود تاريخ — التقرير الأسبوعي محتاج عمود التاريخ عشان يفصل مبيعات الأسبوع.</div>';
   if(C.active.length === 0 && tgt.sellers.length) warn += '<div class="tgt-warn">كل البائعين تاركين العمل — مفيش حد يتوزع عليه الباقي.</div>';
   $('tgtWkWarn').innerHTML = warn;
@@ -8418,13 +8564,16 @@ function tgtRenderWeek(){
       '<td>' + tgtPill(BR.mp, 'm') + '</td><td>' + tgtPill(BR.dp, 'd') + '</td>' +
       '<td class="num">' + tgtF(BR.upt, 2) + '</td><td class="num">' + tgtF(BR.atv, 0) + '</td><td class="num">' + tgtF(BR.rc) + '</td><td class="num">' + tgtF(BR.qty) + '</td></tr></tfoot></table>';
   } else html += '</tbody></table>';
-  $('tgtWkTable').innerHTML = html;
+  $('tgtWkTable').innerHTML = WKM ? tgtWkTableHtml(C) : html;
+  if($('tgtWkDays')) $('tgtWkDays').innerHTML = tgtWkDaysHtml(C);
 
   tgtRenderOffers(null, { elId:'tgtWkOffers', src: tgtWeekOffersSrc(R), salesFn: tgtWeekSales(R),
     missMsg: tgt.meta ? 'تقرير الأوفرات الأسبوعي محتاج الشيت يكون فيه عمود Offer Name أو Discount (%) وعمود التاريخ — ولو الشيت اترفع قبل إضافة التارجت الأسبوعي ارفعه تاني.' : 'ارفع الشيت عشان يظهر تقرير الأوفرات.' });
   tgtRenderTiers(C, { elId:'tgtWkTiers', noGauge:true, tLabel:'التارجت الأسبوعي', brName:'الفرع (إجمالي الأسبوع)',
     note:'كل خانة: (1) المبيعات المطلوبة للوصول للنسبة = التارجت الأسبوعي × النسبة، (2) المتبقي عن المحقق في الفترة، (3) المطلوب يوميًا في الأيام المتبقية. الأيام المتبقية للبائع = أيام عمله في الفترة − الأيام اللي عدّت (بعد خصم إجازته)، وللفرع = أيام الفترة المحسوبة − الأيام اللي عدّت. لو الفترة خلصت بيظهر "انتهت الأيام". البائعين التاركين مش داخلين (تارجتهم مثبّت).' });
-  tgtRenderDash(C, { elId:'tgtWkDash', B: tgt.weekTarget || 0, todayLbl: C.cur, tLabel:'التارجت الأسبوعي', weekly:true });
+  tgtRenderDash(C, { elId:'tgtWkDash', B: WT, todayLbl: C.cur, tLabel:'التارجت الأسبوعي', weekly:true });
+  tgtRenderOffersDash(C, { elId:'tgtWkOffersDashBox', src: tgtWeekOffersSrc(R), salesFn: tgtWeekSales(R) });
+  uxEnhance($('tgtPaneWeek'), 'tw', '');
 }
 
 /* ---------- تقرير شرائح التحقيق ---------- */
@@ -8558,13 +8707,13 @@ function tgtRenderOffers(C, opt){
 
 /* ---------- داش بورد الأوفرات (احترافي) ---------- */
 const OFF_COLORS = ['#4f46e5','#0ea5e9','#0d9488','#6366f1','#f59e0b','#ec4899','#8b5cf6','#0891b2','#64748b','#7c3aed','#14b8a6','#f97316'];
-function tgtOffersDash(M, C){
+function tgtOffersDash(M, C, SRC){
   let offVal = 0, offInv = 0;
   M.cols.forEach(c=>{ offVal += M.colTot[c].a; offInv += M.colTot[c].n; });
   const offPct = M.grandSales > 0 ? offVal / M.grandSales * 100 : null;
   const topOffer = M.cols.slice().sort((a,b)=> M.colTot[b].a - M.colTot[a].a)[0];
   const sAgg = M.rowsDef.map(r=>{
-    const m = tgt.offers[r.k] || {}; let ta = 0, tn = 0;
+    const m = (SRC || tgt.offers)[r.k] || {}; let ta = 0, tn = 0;
     M.cols.forEach(c=>{ const g = tgtOfferGet(m, c); ta += g.a; tn += g.n; });
     return { name: r.name, left: r.left, ta, tn, sales: r.sales };
   });
@@ -8607,11 +8756,13 @@ function tgtOffersDash(M, C){
   return d;
 }
 /* داش بورد الأوفرات في آخر الصفحة */
-function tgtRenderOffersDash(C){
-  const el = $('tgtOffersDashBox'); if(!el) return;
-  const M = tgtOfferMatrix();
+function tgtRenderOffersDash(C, opt){
+  const o = opt || {};
+  const el = $(o.elId || 'tgtOffersDashBox'); if(!el) return;
+  const SRC = o.src !== undefined ? o.src : tgt.offers;
+  const M = SRC ? tgtOfferMatrix(SRC, o.salesFn) : null;
   let out = '';
-  if(tgt.offers && M && M.rowsDef.length && M.cols.length) out += tgtOffersDash(M, C);
+  if(SRC && M && M.rowsDef.length && M.cols.length) out += tgtOffersDash(M, C, SRC);
   el.innerHTML = out;
 }
 
@@ -9482,6 +9633,281 @@ function btWeekdayBars(wd, wdN, color){
 
 /* ---------- العرض ---------- */
 
+
+/* ================= أدوات الهيدر: صورة / Excel / فلتر ================= */
+const uxFilt = {}, uxOff = {};
+function uxFilterable(t){
+  const hr = t.tHead && t.tHead.rows[0]; if(!hr) return false;
+  const n = hr.cells.length; if(n < 2) return false;
+  if(Array.from(hr.cells).some(c=> c.colSpan > 1)) return false;
+  return Array.from(t.tBodies).some(b=> Array.from(b.rows).some(r=> r.cells.length === n));
+}
+const UX_LTR_CSS = '.tgt-table td.nm{text-align:left !important;} .tgt-table th,.tgt-kpi span{unicode-bidi:plaintext;} .tgt-note,.tgt-warn{text-align:left;unicode-bidi:plaintext;} .tgt-bar-row .val{text-align:right;} .tgt-bar-row .nm,.tgt-dn-leg span{text-align:left;} .tgt-card h4,.tgt-dash-title{text-align:left;} .bt-brow .val,.bt-hb .val,.bt-wdrow .val{text-align:right;} .bt-hb .nm,.bt-brow .nm,.bt-mini span{text-align:left;unicode-bidi:plaintext;} .bt-ins li,.bt-kpi span,.bt-kpi em{unicode-bidi:plaintext;} .bt-ins li{text-align:left;}';
+function uxCellText(c){
+  if(!c) return '';
+  const k = c.cloneNode(true);
+  k.querySelectorAll('.ux-fbtn').forEach(x=> x.remove());
+  k.querySelectorAll('input').forEach(i=> i.replaceWith(document.createTextNode(i.value)));
+  k.querySelectorAll('select').forEach(se=>{ const o = se.options[se.selectedIndex]; se.replaceWith(document.createTextNode(o ? o.text : '')); });
+  k.querySelectorAll('div,p,li,br').forEach(x=> x.insertAdjacentText('afterend', ' '));
+  return k.textContent.replace(/[▲▼▾]/g, '').replace(/\s+/g, ' ').trim();
+}
+function uxHeadText(h){
+  const own = Array.from(h.childNodes).filter(n=> n.nodeType === 3).map(n=> n.textContent).join('').trim();
+  return (own || h.textContent.replace(/[📷📊🔽]/g, '')).replace(/\s+/g, ' ').trim();
+}
+function uxTitleEl(wg){
+  if(wg.classList.contains('ux-wg')) return Array.from(wg.children).find(x=> x.classList.contains('tgt-dash-title')) || null;
+  return wg.querySelector('h4');
+}
+function uxOwnMode(wg){ return wg.classList.contains('ux-wg') && Array.from(wg.querySelectorAll('table')).some(t=> !t.closest('.tgt-card')); }
+function uxTables(wg){
+  const all = Array.from(wg.querySelectorAll('table'));
+  return uxOwnMode(wg) ? all.filter(t=> !t.closest('.tgt-card')) : all;
+}
+function uxWidgetTitle(wg){ const t = uxTitleEl(wg); return t ? uxHeadText(t) : 'report'; }
+function uxWrap(root, leadTitle){
+  const isTitle = e=> e.classList && e.classList.contains('tgt-dash-title');
+  const isLead = e=> e.matches && (e.matches('.tgt-wrap,.tgt-grid,.tgt-card,.bt-kpis') || /Table$/.test(e.id || ''));
+  let cur = null;
+  Array.from(root.children).forEach(e=>{
+    if(e.classList.contains('ux-wg')){ cur = e; return; }
+    if(isTitle(e)){ cur = document.createElement('div'); cur.className = 'ux-wg'; root.insertBefore(cur, e); cur.appendChild(e); return; }
+    if(!cur){
+      if(isLead(e) && leadTitle){
+        cur = document.createElement('div'); cur.className = 'ux-wg'; root.insertBefore(cur, e);
+        const h = document.createElement('div'); h.className = 'tgt-dash-title'; h.textContent = leadTitle;
+        cur.appendChild(h); cur.appendChild(e);
+      }
+      return;
+    }
+    cur.appendChild(e);
+  });
+}
+function uxMkTools(host, widget){
+  const w = document.createElement('span'); w.className = 'ux-tools';
+  w.innerHTML = '<button type="button" data-ux="photo" title="حفظ كصورة">📷</button><button type="button" data-ux="xls" title="تصدير Excel للويدجت ده">📊</button><button type="button" data-ux="flt" title="فلتر (اختيار / إخفاء)">🔽</button>';
+  w._wg = widget; host.classList.add('ux-has'); host.appendChild(w);
+}
+function uxRefreshWg(wg){
+  const prefix = wg.dataset.uxp || '', tk = uxWidgetTitle(wg);
+  wg.querySelectorAll('table').forEach((t, ti)=>{
+    const key = prefix + '|' + tk + '|' + ti; t.dataset.uxkey = key;
+    t.querySelectorAll('.ux-fbtn').forEach(x=> x.remove());
+    t.querySelectorAll('.ux-hid').forEach(x=> x.classList.remove('ux-hid'));
+    if(!uxFilterable(t)) return;
+    let st = uxFilt[key];
+    if(!st){ if(uxOff[key]) return; st = uxFilt[key] = { on:true, f:{}, h:[] }; }
+    if(!st.on) return;
+    const hr = t.tHead && t.tHead.rows[0]; if(!hr) return;
+    Array.from(hr.cells).forEach((th, ci)=>{
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'ux-fbtn' + ((st.f[ci] || st.h.indexOf(ci) >= 0) ? ' act' : ''); b.setAttribute('data-ci', ci); b.textContent = '▾'; th.appendChild(b);
+    });
+    uxApply(t, st);
+  });
+  wg.querySelectorAll('.ux-tools').forEach(tl=>{
+    const w2 = tl._wg, fb = tl.querySelector('[data-ux="flt"]'); if(!fb || !w2) return;
+    const tabs = uxTables(w2);
+    fb.style.display = tabs.length ? '' : 'none';
+    const on = Array.from(tabs).some(t=> uxFilt[t.dataset.uxkey] && uxFilt[t.dataset.uxkey].on);
+    fb.classList.toggle('on', on);
+    fb.title = on ? 'إخفاء أسهم الفلتر وإلغاء الفلاتر' : 'إظهار أسهم الفلتر';
+  });
+}
+function uxApply(t, st){
+  const ncols = t.tHead && t.tHead.rows[0] ? t.tHead.rows[0].cells.length : 0;
+  const hs = st.h || [];
+  Array.from(t.tBodies).forEach(b=> Array.from(b.rows).forEach(r=>{
+    if(r.cells.length !== ncols) return;
+    let hide = false;
+    Object.keys(st.f).forEach(ci=>{ if(st.f[ci].indexOf(uxCellText(r.cells[ci])) < 0) hide = true; });
+    if(hide) r.classList.add('ux-hid');
+  }));
+  Array.from(t.rows).forEach(r=>{ if(r.cells.length === ncols) hs.forEach(ci=>{ if(r.cells[ci]) r.cells[ci].classList.add('ux-hid'); }); });
+}
+function uxToggleFilter(widget){
+  const tabs = uxTables(widget).filter(t=> t.dataset.uxkey);
+  if(!tabs.length){ showToast('مفيش جدول قابل للفلتر في الويدجت ده.'); return; }
+  const first = uxFilt[tabs[0].dataset.uxkey], on = !(first && first.on);
+  tabs.forEach(t=>{ const k = t.dataset.uxkey; if(on){ delete uxOff[k]; uxFilt[k] = { on:true, f:{}, h:[] }; } else { delete uxFilt[k]; uxOff[k] = 1; } });
+  const wg = widget.closest('.ux-wg') || widget; uxRefreshWg(wg);
+}
+function uxClosePop(){ const p = document.querySelector('.ux-fpop'); if(p) p.remove(); }
+function uxOpenPop(btn){
+  uxClosePop();
+  const t = btn.closest('table'), ci = +btn.getAttribute('data-ci'), key = t.dataset.uxkey, st = uxFilt[key]; if(!st) return;
+  const ncols = t.tHead.rows[0].cells.length, cnt = {};
+  Array.from(t.tBodies).forEach(b=> Array.from(b.rows).forEach(r=>{ if(r.cells.length !== ncols) return; const v = uxCellText(r.cells[ci]); cnt[v] = (cnt[v] || 0) + 1; }));
+  const vals = Object.keys(cnt).sort((a, b)=> a.localeCompare(b, 'en', { numeric:true }));
+  const cur = st.f[ci] ? new Set(st.f[ci]) : null;
+  const pop = document.createElement('div'); pop.className = 'ux-fpop';
+  pop.innerHTML = '<input type="text" placeholder="🔍 بحث..." class="ux-fs"><label><input type="checkbox" class="ux-fall"> (تحديد الكل)</label><div class="ux-fl"></div>' +
+    '<div class="ux-fb"><button type="button" class="p" data-a="ok">تطبيق</button><button type="button" data-a="clr">مسح الفلتر</button><button type="button" data-a="hide">إخفاء العمود</button>' + (st.h.length ? '<button type="button" data-a="show">إظهار الأعمدة</button>' : '') + '<button type="button" data-a="x">إغلاق</button></div>';
+  const list = pop.querySelector('.ux-fl');
+  vals.forEach(v=>{
+    const lb = document.createElement('label'); const cb = document.createElement('input'); cb.type = 'checkbox'; cb.value = v; cb.checked = cur ? cur.has(v) : true;
+    lb.appendChild(cb); lb.appendChild(document.createTextNode(' ' + (v === '' ? '(فاضي)' : v) + ' (' + cnt[v] + ')')); lb.setAttribute('data-v', v); list.appendChild(lb);
+  });
+  const all = pop.querySelector('.ux-fall');
+  const syncAll = ()=>{ const cbs = Array.from(list.querySelectorAll('input')).filter(x=> x.parentElement.style.display !== 'none'); all.checked = cbs.length > 0 && cbs.every(x=> x.checked); };
+  syncAll();
+  all.addEventListener('change', ()=>{ Array.from(list.querySelectorAll('input')).forEach(x=>{ if(x.parentElement.style.display !== 'none') x.checked = all.checked; }); });
+  list.addEventListener('change', syncAll);
+  pop.querySelector('.ux-fs').addEventListener('input', (e)=>{ const q = e.target.value.trim().toLowerCase(); Array.from(list.children).forEach(l=>{ l.style.display = (!q || (l.getAttribute('data-v') || '(فاضي)').toLowerCase().indexOf(q) >= 0) ? '' : 'none'; }); syncAll(); });
+  pop.addEventListener('click', (e)=>{
+    const a = e.target.getAttribute && e.target.getAttribute('data-a'); if(!a) return;
+    const wg = t.closest('.ux-wg');
+    if(a === 'ok'){
+      const sel = Array.from(list.querySelectorAll('input')).filter(x=> x.checked).map(x=> x.value);
+      if(sel.length === vals.length) delete st.f[ci]; else st.f[ci] = sel;
+    } else if(a === 'clr'){ delete st.f[ci]; }
+    else if(a === 'hide'){ if(st.h.indexOf(ci) < 0) st.h.push(ci); }
+    else if(a === 'show'){ st.h = []; }
+    uxClosePop();
+    if(a !== 'x' && wg) uxRefreshWg(wg);
+  });
+  document.body.appendChild(pop);
+  const r = btn.getBoundingClientRect();
+  const left = Math.max(8, Math.min(window.innerWidth - 266, r.left)); const top = Math.min(window.innerHeight - pop.offsetHeight - 8, r.bottom + 4);
+  pop.style.left = left + 'px'; pop.style.top = Math.max(8, top) + 'px';
+}
+function uxDownload(blob, name){
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+}
+function uxFname(title){
+  const d = new Date(), p = n=> String(n).padStart(2, '0');
+  return String(title || 'report').replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, '_').replace(/^_+|_+$/g, '').slice(0, 50) + '_' + d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate());
+}
+async function uxPhoto(wg, title){
+  showLoading('جاري تجهيز الصورة...');
+  let holder = null;
+  try{
+    const tw = Array.from(wg.querySelectorAll('.tgt-table')).map(t=> t.scrollWidth);
+    const W = Math.max(760, Math.ceil(Math.max(0, ...tw) + 50), wg.clientWidth);
+    const clone = wg.cloneNode(true);
+    clone.querySelectorAll('.ux-tools,.ux-fbtn,.ux-fpop').forEach(el=> el.remove());
+    clone.classList.remove('ux-has'); clone.querySelectorAll('.ux-has').forEach(el=> el.classList.remove('ux-has'));
+    clone.querySelectorAll('.ux-r, .ux-w, .ux-wipe, .ux-seg, .ux-ln, .ux-fade, .ux-rect, .bt-kpi.ring').forEach(el=> el.classList.add('ux-in'));
+    clone.style.cssText += ';display:block;max-width:none;width:100%;margin:0;box-sizing:border-box;';
+    const ltr = document.createElement('style'); ltr.textContent = UX_LTR_CSS;
+    const a = wg.querySelectorAll('input,select,textarea'), b2 = clone.querySelectorAll('input,select,textarea');
+    a.forEach((el, i)=>{ const d = b2[i]; if(!d || el.type === 'file') return; if(el.tagName === 'SELECT'){ Array.from(d.options).forEach((o, k)=>{ if(k === el.selectedIndex) o.setAttribute('selected', ''); else o.removeAttribute('selected'); }); } else if(el.tagName === 'TEXTAREA'){ d.textContent = el.value; } else { d.value = el.value; d.setAttribute('value', el.value); } });
+    if(uxOwnMode(wg)){
+      clone.querySelectorAll('.tgt-card').forEach(c=>{ if(Array.from(c.children).some(x=> x.tagName === 'H4')) c.remove(); });
+      clone.querySelectorAll('.tgt-grid').forEach(g=>{ if(!g.children.length) g.remove(); });
+    }
+    clone.querySelectorAll('.tgt-wrap').forEach(w=>{ w.style.overflow = 'visible'; });
+    clone.querySelectorAll('.tgt-table').forEach(t=>{ t.style.minWidth = '0'; t.style.width = '100%'; });
+    clone.querySelectorAll('.tgt-table thead th').forEach(th=>{ th.style.position = 'static'; });
+    clone.querySelectorAll('.tgt-card').forEach(c=>{ c.style.overflow = 'visible'; });
+    const box = document.createElement('div');
+    box.className = 'ux-pdf active'; box.setAttribute('dir', 'ltr');
+    box.style.cssText = 'display:block;width:' + W + 'px;box-sizing:border-box;direction:ltr;text-align:left;padding:10px 12px;';
+    box.appendChild(clone); box.appendChild(ltr);
+    let bg = getComputedStyle(document.body).backgroundColor;
+    if(!bg || bg === 'rgba(0, 0, 0, 0)' || bg === 'transparent') bg = '#F4F7FF';
+    holder = document.createElement('div');
+    holder.style.cssText = 'position:absolute;left:-30000px;top:0;direction:ltr;box-sizing:border-box;width:' + W + 'px;background:' + bg + ';';
+    holder.appendChild(box); document.body.appendChild(holder);
+    await waitForImages(holder);
+    const H = holder.offsetHeight, scale = Math.max(1, Math.min(2, 14000 / Math.max(W, H)));
+    let canvas = null;
+    try{ canvas = await tgtNativeCanvas(holder, W, H, bg, scale); }
+    catch(e){
+      console.warn('native capture failed, fallback to html2canvas:', e);
+      if(typeof html2canvas === 'undefined') throw e;
+      canvas = await html2canvas(holder, { scale, useCORS:true, allowTaint:false, backgroundColor:bg, windowWidth: W, windowHeight: H, logging:false });
+    }
+    await new Promise((res, rej)=> canvas.toBlob(bl=>{ if(!bl){ rej(new Error('blob')); return; } uxDownload(bl, uxFname(title) + '.png'); res(); }, 'image/png'));
+  }catch(err){
+    console.error('ux photo:', err); alert('تعذر حفظ الصورة: ' + ((err && err.message) || ''));
+  }finally{
+    if(holder && document.body.contains(holder)) document.body.removeChild(holder);
+    hideLoading();
+  }
+}
+function uxCellVal(txt){
+  const t = String(txt).replace(/−/g, '-').trim();
+  if(t === '' || t === '—') return '';
+  if(/^[+-]?\d{1,3}(,\d{3})+(\.\d+)?$/.test(t) || /^[+-]?\d+(\.\d+)?$/.test(t)) return Number(t.replace(/,/g, ''));
+  if(/^[+-]?[\d,]+(\.\d+)?%$/.test(t)){ const n = Number(t.replace(/[,%]/g, '')); if(isFinite(n)) return { t:'n', v:n / 100, z:'0.0%' }; }
+  return String(txt);
+}
+function uxTableAoa(t){
+  const aoa = [];
+  Array.from(t.rows).forEach(r=>{
+    if(r.classList.contains('ux-hid')) return;
+    const line = [];
+    Array.from(r.cells).forEach(c=>{
+      if(c.classList.contains('ux-hid')) return;
+      const isHead = c.tagName === 'TH';
+      line.push(isHead ? uxCellText(c) : uxCellVal(uxCellText(c)));
+      for(let i = 1; i < (c.colSpan || 1); i++) line.push('');
+    });
+    if(line.some(x=> x !== '')) aoa.push(line);
+  });
+  return aoa;
+}
+function uxKeyVals(wg, own){
+  const out = [], inT = el=> !!el.closest('table') || (own && !!el.closest('.tgt-card'));
+  const kp = [];
+  wg.querySelectorAll('.tgt-kpi,.bt-kpi,.tgt-offkpi').forEach(k=>{ if(inT(k)) return; const sp = k.querySelector('span'), b = k.querySelector('b'), em = k.querySelector('em'); kp.push([sp ? sp.textContent.trim() : '', b ? uxCellVal(b.textContent) : '', em ? em.textContent.trim() : '']); });
+  if(kp.length){ out.push(['المؤشر', 'القيمة', 'ملاحظة']); kp.forEach(x=> out.push(x)); out.push([]); }
+  const bars = [];
+  wg.querySelectorAll('.tgt-bar-row,.bt-brow,.bt-hb .r,.bt-wdrow').forEach(r=>{ if(inT(r)) return; const nm = r.querySelector('.nm'), v = r.querySelector('.val'); bars.push([nm ? nm.textContent.replace(/\s+/g, ' ').trim() : r.firstElementChild ? r.firstElementChild.textContent.trim() : '', v ? v.textContent.replace(/\s+/g, ' ').trim() : '']); });
+  if(bars.length){ out.push(['الاسم', 'القيمة']); bars.forEach(x=> out.push(x)); out.push([]); }
+  const other = [];
+  wg.querySelectorAll('.bt-mini,.bt-ins li,.tgt-dn-leg span,.tgt-pod').forEach(x=>{ if(!inT(x)) other.push([x.textContent.replace(/\s+/g, ' ').trim()]); });
+  if(other.length){ out.push(['تفاصيل']); other.forEach(x=> out.push(x)); }
+  return out;
+}
+function uxExcel(wg, title){
+  if(typeof XLSX === 'undefined'){ showToast('مكتبة Excel مش متاحة.'); return; }
+  const wb = XLSX.utils.book_new(), used = {};
+  const nm = (base)=>{ let n = String(base || 'Sheet').replace(/[\\\/\?\*\[\]:]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 28) || 'Sheet', x = n, i = 2; while(used[x]){ x = n.slice(0, 25) + ' ' + i; i++; } used[x] = 1; return x; };
+  const tabs = uxTables(wg);
+  tabs.forEach((t, i)=>{
+    const aoa = uxTableAoa(t); if(!aoa.length) return;
+    const card = t.closest('.tgt-card'), h = card && card.querySelector('h4');
+    const ws = XLSX.utils.aoa_to_sheet(aoa);
+    ws['!cols'] = aoa[0].map((_, ci)=> ({ wch: Math.min(40, Math.max(10, ...aoa.map(r=> String(r[ci] && r[ci].v !== undefined ? r[ci].v : (r[ci] == null ? '' : r[ci])).length))) }));
+    XLSX.utils.book_append_sheet(wb, ws, nm(h ? uxHeadText(h) : (title + (tabs.length > 1 ? ' ' + (i + 1) : ''))));
+  });
+  const kv = uxKeyVals(wg, uxOwnMode(wg));
+  if(kv.length) XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(kv), nm('Data'));
+  if(!wb.SheetNames.length){ showToast('مفيش بيانات جدولية في الويدجت ده.'); return; }
+  XLSX.writeFile(wb, uxFname(title) + '.xlsx');
+}
+function uxEnhance(root, prefix, leadTitle){
+  if(!root) return;
+  try{
+    uxWrap(root, leadTitle);
+    root.querySelectorAll('.ux-wg').forEach(wg=>{
+      wg.dataset.uxp = prefix;
+      const t = uxTitleEl(wg);
+      if(t && !Array.from(t.children).some(x=> x.classList.contains('ux-tools'))) uxMkTools(t, wg);
+    });
+    root.querySelectorAll('.tgt-card > h4').forEach(h=>{ if(!Array.from(h.children).some(x=> x.classList.contains('ux-tools'))) uxMkTools(h, h.parentElement); });
+    root.querySelectorAll('.ux-wg').forEach(wg=> uxRefreshWg(wg));
+  }catch(e){ console.warn('ux enhance', e); }
+}
+document.addEventListener('click', (e)=>{
+  const tb = e.target.closest && e.target.closest('.ux-tools button');
+  if(tb){
+    e.stopPropagation(); e.preventDefault();
+    const wg = tb.parentElement._wg, a = tb.getAttribute('data-ux'); if(!wg) return;
+    const title = uxWidgetTitle(wg);
+    if(a === 'photo') uxPhoto(wg, title);
+    else if(a === 'xls') uxExcel(wg, title);
+    else if(a === 'flt') uxToggleFilter(wg);
+    return;
+  }
+  const fb = e.target.closest && e.target.closest('.ux-fbtn');
+  if(fb){ e.stopPropagation(); e.preventDefault(); uxOpenPop(fb); return; }
+}, true);
+document.addEventListener('click', (e)=>{ if(!(e.target.closest && e.target.closest('.ux-fpop'))) uxClosePop(); });
+
 /* ================= Area Managers + Weekly ================= */
 function btAbbrKey(a){ return btAKey(a).replace(/1$/, ''); }
 function btReadAreas(rows){
@@ -10163,6 +10589,7 @@ function btRender(){
   body.innerHTML = h;
   if(btTab === 'tiers') btAfterTiers(C);
   if(btTab === 'areas' && btMgr && btMgrSub === 'tiers' && btMgrC) btAfterTiers(btMgrC);
+  { const tb = document.querySelector('#btTabs button.on'); uxEnhance(body, 'bt|' + [btTab, btMgr, btMgrSub, btSel].join('|'), tb ? tb.textContent.trim() : 'التقرير'); }
 }
 function btSetTab(t, bk){
   btTab = t; if(bk) btSel = bk;
@@ -10373,6 +10800,14 @@ function tgtExportWeek(){
     });
     XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(od), 'Weekly Offers');
   }
+  if(C.wk){
+    const days = []; for(let d = R.ws; d <= R.we; d++) days.push(d);
+    const dd = [['اسم البائع', 'تارجت الشهر'].concat(days.map(d=> 'يوم ' + d + ' (المفروض)'), days.map(d=> 'يوم ' + d + ' (المحقق)'))];
+    const MB = tgt.branchTarget || 0;
+    dd.push(['الفرع', Math.round(MB)].concat(days.map(d=> Math.round(MB * (C.wk.SH[d] || 0) / 100)), days.map(d=> Math.round(C.wk.dayAct[d] || 0))));
+    C.rows.filter(r=> !r.left).forEach(r=> dd.push([r.s.name, Math.round(r.mTarget)].concat(days.map(d=> Math.round(r.dayExp[d] || 0)), days.map(d=> Math.round(r.dayAmt[d] || 0)))));
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(dd), 'Weekly Days');
+  }
   XLSX.writeFile(wb, branchFname('Target_Weekly') + '.xlsx');
 }
 function tgtExport(){
@@ -10477,6 +10912,7 @@ async function tgtBuildHolder(srcId, mutate){
   const W = Math.max(1200, Math.ceil(Math.max(0, ...tw) + 60), src.clientWidth);
   const clone = src.cloneNode(true);
   clone.removeAttribute('id');
+  clone.querySelectorAll('.ux-tools,.ux-fbtn,.ux-fpop').forEach(el=> el.remove());
   clone.classList.add('active', 'ux-pdf');
   clone.querySelectorAll('.ux-r, .ux-w, .ux-wipe, .ux-seg, .ux-ln, .ux-fade, .ux-rect, .bt-kpi.ring').forEach(el=> el.classList.add('ux-in'));
   clone.style.cssText += ';display:block;max-width:none;width:' + W + 'px;margin:0;box-sizing:border-box;direction:ltr;text-align:left;';
