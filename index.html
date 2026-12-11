@@ -2034,6 +2034,9 @@ service cloud.firestore {
     .oc-n{font-weight:900;font-size:15px;color:#312e81;}
     .oc-a{font-size:11px;font-weight:700;color:#334155;direction:ltr;}
     .oc-p{font-size:11px;font-weight:900;color:#4338ca;direction:ltr;}
+    #tgtOffers .tgt-off td.c .oc-n,#tgtWkOffers .tgt-off td.c .oc-n{font-size:17px;}
+    #tgtOffers .tgt-off td.c .oc-a,#tgtWkOffers .tgt-off td.c .oc-a{font-size:13px;}
+    #tgtOffers .tgt-off td.c .oc-p,#tgtWkOffers .tgt-off td.c .oc-p{font-size:13px;}
     .tgt-off td.z{color:#b6bcc6;font-weight:600;}
     .tgt-off tfoot td{background:#eef2ff;font-weight:900;border-top:2px solid #c7d2fe;}
     .tgt-off tfoot td.tt{background:#e0e7ff;}
@@ -8077,6 +8080,7 @@ function tgtCompute(){
     r.upt = r.rc > 0 ? r.qty / r.rc : null;
     r.atv = r.rc > 0 ? r.amt / r.rc : null;
   });
+  rows.sort((a, b)=> b.amt - a.amt);   // ترتيب البائعين من الأعلى للأقل
   const known = new Set(tgt.sellers.map(s=> tgtNorm(s.name)));
   const unmatched = Object.keys(tgt.agg).filter(k=> !known.has(k)).map(k=>{
     const a = tgt.agg[k]; let amt = 0; Object.keys(a.d).forEach(d=> amt += a.d[d][0]); return { name:a.name, amt };
@@ -8259,6 +8263,7 @@ function tgtComputeWeek(){
     r.upt = r.rc > 0 ? r.qty / r.rc : null;
     r.atv = r.rc > 0 ? r.amt / r.rc : null;
   });
+  rows.sort((a, b)=> b.amt - a.amt);   // ترتيب البائعين من الأعلى للأقل
   let totAmt = 0, totQty = 0, totRc = 0;
   Object.keys(tgt.agg).forEach(k=> Object.keys(tgt.agg[k].d).forEach(d=>{ if(+d > 0 && inRange(+d, 99)){ const v = tgt.agg[k].d[d]; totAmt += v[0]; totQty += v[1]; totRc += v[2]; } }));
   const B = tgt.weekTarget || 0;
@@ -8335,6 +8340,7 @@ function tgtComputeWeekPct(SH){
     r.atv = r.rc > 0 ? r.amt / r.rc : null;
     return r;
   });
+  rows.sort((a, b)=> b.amt - a.amt);   // ترتيب البائعين من الأعلى للأقل
   const leavers = rows.filter(r=> r.left), active = rows.filter(r=> !r.left);
   let totAmt = 0, totQty = 0, totRc = 0; const dayAct = {};
   Object.keys(tgt.agg).forEach(k=> Object.keys(tgt.agg[k].d).forEach(d=>{ if(+d > 0 && inRange(+d, 99)){ const v = tgt.agg[k].d[d]; totAmt += v[0]; totQty += v[1]; totRc += v[2]; dayAct[d] = (dayAct[d] || 0) + v[0]; } }));
@@ -8516,7 +8522,7 @@ function tgtRenderTiers(C, opt){
     x.cells.forEach(c=>{
       const isNear = x.near === c.t;
       const cls = (c.ok ? 'ok' : '') + (isNear ? ' near' : '');
-      h += '<td class="c ' + cls + '"><div class="oc-n">' + tgtF(c.need) + '</div>' +
+      h += '<td class="c ' + cls + '">' +
         (c.ok ? '<div class="oc-a">✓ تحقق</div>' : '<div class="oc-a">متبقي <b>' + tgtF(c.rem) + '</b></div><div class="oc-p">' + (c.daily == null ? 'انتهت الأيام' : 'يوميًا <b>' + tgtF(c.daily) + '</b>') + '</div>') + '</td>';
     });
     h += '</tr>';
@@ -8555,7 +8561,8 @@ function tgtOfferMatrix(src, salesFn){
   const offerFilter = tgtFilterFromMeta(tgt.meta);
   if(offerFilter) src = tgtFilterOfferSrc(src, offerFilter);
   // الصفوف = أسماء البائعين من التاب التاني (قائمة السيلز) بس
-  const rowsDef = tgt.sellers.map(s=>{ const k = tgtNorm(s.name); return { name:s.name, k, left:s.status === 'left', sales: salesFn(k) }; });
+  const rowsDef = tgt.sellers.map(s=>{ const k = tgtNorm(s.name); return { name:s.name, k, left:s.status === 'left', sales: salesFn(k) }; })
+    .sort((a, b)=> b.sales - a.sales);   // ترتيب البائعين من الأعلى للأقل
   const colTot = {};
   rowsDef.forEach(r=>{
     const m = src[r.k] || {};
