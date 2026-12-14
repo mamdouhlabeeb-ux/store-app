@@ -450,27 +450,27 @@ html body .upload-row:has(#uploadCardReports){ position:relative; padding:22px; 
 html body .upload-row:has(#uploadCardReports)::before{ content:""; position:absolute; inset:0; z-index:-1; pointer-events:none; opacity:.55;
   background-image:linear-gradient(rgba(255,255,255,.045) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.045) 1px, transparent 1px); background-size:38px 38px;
   -webkit-mask-image:radial-gradient(ellipse at 50% 40%, #000 30%, transparent 78%); mask-image:radial-gradient(ellipse at 50% 40%, #000 30%, transparent 78%); }
-html body :is(#uploadCardReports,#uploadCardTransfers,#uploadCardLabel,#uploadCardLastPrice,#uploadCardMapCheck,#uploadCardMoneyMap,#uploadCardCount,#uploadCardTurnover,#uploadCardOrders,#uploadCardTarget){ position:relative; overflow:hidden; display:flex; flex-direction:column; align-items:flex-start; gap:6px; min-height:200px; padding:22px 22px 20px; border-radius:24px; text-align:start;
+html body :is(#uploadCardReports,#uploadCardTransfers,#uploadCardLabel,#uploadCardLastPrice,#uploadCardMapCheck,#uploadCardMoneyMap,#uploadCardCount,#uploadCardTurnover,#uploadCardOrders,#uploadCardTarget,#uploadCardRecv){ position:relative; overflow:hidden; display:flex; flex-direction:column; align-items:flex-start; gap:6px; min-height:200px; padding:22px 22px 20px; border-radius:24px; text-align:start;
   background:radial-gradient(260px 200px at 100% 0%, color-mix(in srgb,var(--c) 22%, transparent), transparent 70%), linear-gradient(160deg, rgba(255,255,255,.075), rgba(255,255,255,.02));
   border:1px solid color-mix(in srgb,var(--c) 42%, transparent); backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px);
   box-shadow:0 0 0 1px color-mix(in srgb,var(--c) 38%, transparent), 0 0 24px -8px color-mix(in srgb,var(--c) 55%, transparent), inset 0 1px 0 rgba(255,255,255,.10);
   animation:uxUp .6s cubic-bezier(.2,.8,.2,1) both, uxBreath 4.6s ease-in-out 1s infinite; }
-html body :is(#uploadCardReports,#uploadCardTransfers,#uploadCardLabel,#uploadCardLastPrice,#uploadCardMapCheck,#uploadCardMoneyMap,#uploadCardCount,#uploadCardTurnover,#uploadCardOrders,#uploadCardTarget)::before{ content:var(--emoji); position:static; inset:auto; flex:none; width:62px; height:62px; margin-bottom:10px; border-radius:20px; display:grid; place-items:center; font-size:30px; line-height:1; opacity:1; height:62px;
+html body :is(#uploadCardReports,#uploadCardTransfers,#uploadCardLabel,#uploadCardLastPrice,#uploadCardMapCheck,#uploadCardMoneyMap,#uploadCardCount,#uploadCardTurnover,#uploadCardOrders,#uploadCardTarget,#uploadCardRecv)::before{ content:var(--emoji); position:static; inset:auto; flex:none; width:62px; height:62px; margin-bottom:10px; border-radius:20px; display:grid; place-items:center; font-size:30px; line-height:1; opacity:1; height:62px;
   background:radial-gradient(circle at 30% 25%, color-mix(in srgb,var(--c) 38%, #0B1230), color-mix(in srgb,var(--c) 10%, #070B1A));
   border:1px solid color-mix(in srgb,var(--c) 75%, transparent);
   box-shadow:0 0 26px -2px color-mix(in srgb,var(--c) 70%, transparent), inset 0 0 14px color-mix(in srgb,var(--c) 35%, transparent);
   filter:drop-shadow(0 0 8px color-mix(in srgb,var(--c) 70%, transparent)); animation:uxBob 4.5s ease-in-out infinite; }
-html body :is(#uploadCardReports,#uploadCardTransfers,#uploadCardLabel,#uploadCardLastPrice,#uploadCardMapCheck,#uploadCardMoneyMap,#uploadCardCount,#uploadCardTurnover,#uploadCardOrders,#uploadCardTarget)::after{ content:var(--emoji); position:absolute; inset:auto; inset-inline-end:-16px; bottom:-36px; width:auto; height:auto; font-size:150px; line-height:1; opacity:.06; transform:rotate(-14deg); pointer-events:none; filter:grayscale(1) brightness(2); transition:transform .5s cubic-bezier(.2,.8,.2,1), opacity .4s; background:none; }
-html body :is(#uploadCardReports,#uploadCardTransfers,#uploadCardLabel,#uploadCardLastPrice,#uploadCardMapCheck,#uploadCardMoneyMap,#uploadCardCount,#uploadCardTurnover,#uploadCardOrders,#uploadCardTarget):hover::after{ transform:rotate(-4deg) scale(1.12); opacity:.11; }
-html body :is(#uploadCardReports,#uploadCardTransfers,#uploadCardLabel,#uploadCardLastPrice,#uploadCardMapCheck,#uploadCardMoneyMap,#uploadCardCount,#uploadCardTurnover,#uploadCardOrders,#uploadCardTarget):hover{ border-color:var(--c); box-shadow:0 0 0 1px var(--c), 0 0 52px -4px color-mix(in srgb,var(--c) 75%, transparent), 0 30px 50px -22px rgba(0,0,0,.8), inset 0 1px 0 rgba(255,255,255,.2); animation:uxUp .6s both; }
-html body :is(#uploadCardReports,#uploadCardTransfers,#uploadCardLabel,#uploadCardLastPrice,#uploadCardMapCheck,#uploadCardMoneyMap,#uploadCardCount,#uploadCardTurnover,#uploadCardOrders,#uploadCardTarget) .step-tag{ position:absolute; top:18px; inset-inline-end:18px; margin:0; font-size:11px; padding:4px 11px; background:transparent; color:var(--c2); border:1px solid color-mix(in srgb,var(--c) 55%, transparent); box-shadow:0 0 14px -4px var(--c); letter-spacing:.3px; }
-html body :is(#uploadCardReports,#uploadCardTransfers,#uploadCardLabel,#uploadCardLastPrice,#uploadCardMapCheck,#uploadCardMoneyMap,#uploadCardCount,#uploadCardTurnover,#uploadCardOrders,#uploadCardTarget) h3{ font-size:21px; line-height:1.25; margin:0 0 2px; color:#F8FAFF; letter-spacing:0; text-shadow:0 0 18px color-mix(in srgb,var(--c) 45%, transparent); }
-html body :is(#uploadCardReports,#uploadCardTransfers,#uploadCardLabel,#uploadCardLastPrice,#uploadCardMapCheck,#uploadCardMoneyMap,#uploadCardCount,#uploadCardTurnover,#uploadCardOrders,#uploadCardTarget) .upload-btn{ margin-top:auto; align-self:stretch; display:flex; align-items:center; justify-content:space-between; gap:10px; width:100%; box-sizing:border-box; padding:13px 18px; border-radius:15px; font-size:14px; font-weight:800; color:#fff !important;
+html body :is(#uploadCardReports,#uploadCardTransfers,#uploadCardLabel,#uploadCardLastPrice,#uploadCardMapCheck,#uploadCardMoneyMap,#uploadCardCount,#uploadCardTurnover,#uploadCardOrders,#uploadCardTarget,#uploadCardRecv)::after{ content:var(--emoji); position:absolute; inset:auto; inset-inline-end:-16px; bottom:-36px; width:auto; height:auto; font-size:150px; line-height:1; opacity:.06; transform:rotate(-14deg); pointer-events:none; filter:grayscale(1) brightness(2); transition:transform .5s cubic-bezier(.2,.8,.2,1), opacity .4s; background:none; }
+html body :is(#uploadCardReports,#uploadCardTransfers,#uploadCardLabel,#uploadCardLastPrice,#uploadCardMapCheck,#uploadCardMoneyMap,#uploadCardCount,#uploadCardTurnover,#uploadCardOrders,#uploadCardTarget,#uploadCardRecv):hover::after{ transform:rotate(-4deg) scale(1.12); opacity:.11; }
+html body :is(#uploadCardReports,#uploadCardTransfers,#uploadCardLabel,#uploadCardLastPrice,#uploadCardMapCheck,#uploadCardMoneyMap,#uploadCardCount,#uploadCardTurnover,#uploadCardOrders,#uploadCardTarget,#uploadCardRecv):hover{ border-color:var(--c); box-shadow:0 0 0 1px var(--c), 0 0 52px -4px color-mix(in srgb,var(--c) 75%, transparent), 0 30px 50px -22px rgba(0,0,0,.8), inset 0 1px 0 rgba(255,255,255,.2); animation:uxUp .6s both; }
+html body :is(#uploadCardReports,#uploadCardTransfers,#uploadCardLabel,#uploadCardLastPrice,#uploadCardMapCheck,#uploadCardMoneyMap,#uploadCardCount,#uploadCardTurnover,#uploadCardOrders,#uploadCardTarget,#uploadCardRecv) .step-tag{ position:absolute; top:18px; inset-inline-end:18px; margin:0; font-size:11px; padding:4px 11px; background:transparent; color:var(--c2); border:1px solid color-mix(in srgb,var(--c) 55%, transparent); box-shadow:0 0 14px -4px var(--c); letter-spacing:.3px; }
+html body :is(#uploadCardReports,#uploadCardTransfers,#uploadCardLabel,#uploadCardLastPrice,#uploadCardMapCheck,#uploadCardMoneyMap,#uploadCardCount,#uploadCardTurnover,#uploadCardOrders,#uploadCardTarget,#uploadCardRecv) h3{ font-size:21px; line-height:1.25; margin:0 0 2px; color:#F8FAFF; letter-spacing:0; text-shadow:0 0 18px color-mix(in srgb,var(--c) 45%, transparent); }
+html body :is(#uploadCardReports,#uploadCardTransfers,#uploadCardLabel,#uploadCardLastPrice,#uploadCardMapCheck,#uploadCardMoneyMap,#uploadCardCount,#uploadCardTurnover,#uploadCardOrders,#uploadCardTarget,#uploadCardRecv) .upload-btn{ margin-top:auto; align-self:stretch; display:flex; align-items:center; justify-content:space-between; gap:10px; width:100%; box-sizing:border-box; padding:13px 18px; border-radius:15px; font-size:14px; font-weight:800; color:#fff !important;
   background:color-mix(in srgb,var(--c) 16%, #0B1230); border:1px solid var(--c); box-shadow:0 0 22px -6px var(--c), inset 0 0 14px color-mix(in srgb,var(--c) 18%, transparent); transition:background .25s, color .25s, box-shadow .25s, transform .18s; }
-html body :is(#uploadCardReports,#uploadCardTransfers,#uploadCardLabel,#uploadCardLastPrice,#uploadCardMapCheck,#uploadCardMoneyMap,#uploadCardCount,#uploadCardTurnover,#uploadCardOrders,#uploadCardTarget) .upload-btn::before{ content:'←'; order:2; display:grid; place-items:center; width:28px; height:28px; border-radius:50%; background:color-mix(in srgb,var(--c) 30%, transparent); color:#fff; font-size:15px; transition:transform .25s cubic-bezier(.2,.8,.2,1), background .25s; }
-html body :is(#uploadCardReports,#uploadCardTransfers,#uploadCardLabel,#uploadCardLastPrice,#uploadCardMapCheck,#uploadCardMoneyMap,#uploadCardCount,#uploadCardTurnover,#uploadCardOrders,#uploadCardTarget) .upload-btn:hover{ background:var(--c); color:#06101f !important; box-shadow:0 0 34px -2px var(--c), inset 0 0 0 transparent; }
-html body :is(#uploadCardReports,#uploadCardTransfers,#uploadCardLabel,#uploadCardLastPrice,#uploadCardMapCheck,#uploadCardMoneyMap,#uploadCardCount,#uploadCardTurnover,#uploadCardOrders,#uploadCardTarget) .upload-btn:hover::before{ transform:translateX(-5px); background:rgba(6,16,31,.18); color:#06101f; }
-html body :is(#uploadCardReports,#uploadCardTransfers,#uploadCardLabel,#uploadCardLastPrice,#uploadCardMapCheck,#uploadCardMoneyMap,#uploadCardCount,#uploadCardTurnover,#uploadCardOrders,#uploadCardTarget) .upload-status{ align-self:stretch; margin-top:4px; color:rgba(226,232,255,.72); }
+html body :is(#uploadCardReports,#uploadCardTransfers,#uploadCardLabel,#uploadCardLastPrice,#uploadCardMapCheck,#uploadCardMoneyMap,#uploadCardCount,#uploadCardTurnover,#uploadCardOrders,#uploadCardTarget,#uploadCardRecv) .upload-btn::before{ content:'←'; order:2; display:grid; place-items:center; width:28px; height:28px; border-radius:50%; background:color-mix(in srgb,var(--c) 30%, transparent); color:#fff; font-size:15px; transition:transform .25s cubic-bezier(.2,.8,.2,1), background .25s; }
+html body :is(#uploadCardReports,#uploadCardTransfers,#uploadCardLabel,#uploadCardLastPrice,#uploadCardMapCheck,#uploadCardMoneyMap,#uploadCardCount,#uploadCardTurnover,#uploadCardOrders,#uploadCardTarget,#uploadCardRecv) .upload-btn:hover{ background:var(--c); color:#06101f !important; box-shadow:0 0 34px -2px var(--c), inset 0 0 0 transparent; }
+html body :is(#uploadCardReports,#uploadCardTransfers,#uploadCardLabel,#uploadCardLastPrice,#uploadCardMapCheck,#uploadCardMoneyMap,#uploadCardCount,#uploadCardTurnover,#uploadCardOrders,#uploadCardTarget,#uploadCardRecv) .upload-btn:hover::before{ transform:translateX(-5px); background:rgba(6,16,31,.18); color:#06101f; }
+html body :is(#uploadCardReports,#uploadCardTransfers,#uploadCardLabel,#uploadCardLastPrice,#uploadCardMapCheck,#uploadCardMoneyMap,#uploadCardCount,#uploadCardTurnover,#uploadCardOrders,#uploadCardTarget,#uploadCardRecv) .upload-status{ align-self:stretch; margin-top:4px; color:rgba(226,232,255,.72); }
 html body #uploadCardReports{ --c:#22d3ee; --c2:#a5f3fc; --emoji:'📊'; }
 html body #uploadCardTransfers{ --c:#2dd4bf; --c2:#99f6e4; --emoji:'🔁'; }
 html body #uploadCardLabel{ --c:#a78bfa; --c2:#ddd6fe; --emoji:'🏷️'; }
@@ -481,6 +481,7 @@ html body #uploadCardCount{ --c:#f472b6; --c2:#fbcfe8; --emoji:'📦'; }
 html body #uploadCardTurnover{ --c:#818cf8; --c2:#c7d2fe; --emoji:'🔄'; }
 html body #uploadCardOrders{ --c:#fb923c; --c2:#fed7aa; --emoji:'🧾'; }
 html body #uploadCardTarget{ --c:#fbbf24; --c2:#fef3c7; --emoji:'🎯'; }
+html body #uploadCardRecv{ --c:#22d3ee; --c2:#a5f3fc; --emoji:'📥'; }
 
 
 /* featured: Target */
@@ -495,13 +496,13 @@ html body :is(#uploadCardTarget):hover{ transform:translateY(-6px) scale(1.012);
 /* ===== MOBILE (home tiles) ===== */
 @media (max-width:640px){
   html body .upload-row:has(#uploadCardReports){ padding:10px; gap:12px; border-radius:26px; }
-  html body :is(#uploadCardReports,#uploadCardTransfers,#uploadCardLabel,#uploadCardLastPrice,#uploadCardMapCheck,#uploadCardMoneyMap,#uploadCardCount,#uploadCardTurnover,#uploadCardOrders,#uploadCardTarget){ min-height:0; padding:16px 16px 14px; border-radius:20px; gap:4px; backdrop-filter:none; -webkit-backdrop-filter:none; animation:uxUp .5s both; }
-  html body :is(#uploadCardReports,#uploadCardTransfers,#uploadCardLabel,#uploadCardLastPrice,#uploadCardMapCheck,#uploadCardMoneyMap,#uploadCardCount,#uploadCardTurnover,#uploadCardOrders,#uploadCardTarget)::before{ width:48px; height:48px; border-radius:16px; font-size:24px; margin-bottom:6px; }
-  html body :is(#uploadCardReports,#uploadCardTransfers,#uploadCardLabel,#uploadCardLastPrice,#uploadCardMapCheck,#uploadCardMoneyMap,#uploadCardCount,#uploadCardTurnover,#uploadCardOrders,#uploadCardTarget)::after{ font-size:110px; bottom:-26px; }
-  html body :is(#uploadCardReports,#uploadCardTransfers,#uploadCardLabel,#uploadCardLastPrice,#uploadCardMapCheck,#uploadCardMoneyMap,#uploadCardCount,#uploadCardTurnover,#uploadCardOrders,#uploadCardTarget) .step-tag{ top:14px; inset-inline-end:14px; font-size:10px; padding:3px 9px; max-width:58%; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-  html body :is(#uploadCardReports,#uploadCardTransfers,#uploadCardLabel,#uploadCardLastPrice,#uploadCardMapCheck,#uploadCardMoneyMap,#uploadCardCount,#uploadCardTurnover,#uploadCardOrders,#uploadCardTarget) h3{ font-size:18px; }
-  html body :is(#uploadCardReports,#uploadCardTransfers,#uploadCardLabel,#uploadCardLastPrice,#uploadCardMapCheck,#uploadCardMoneyMap,#uploadCardCount,#uploadCardTurnover,#uploadCardOrders,#uploadCardTarget) .upload-btn{ padding:11px 14px; font-size:13px; border-radius:13px; }
-  html body :is(#uploadCardReports,#uploadCardTransfers,#uploadCardLabel,#uploadCardLastPrice,#uploadCardMapCheck,#uploadCardMoneyMap,#uploadCardCount,#uploadCardTurnover,#uploadCardOrders,#uploadCardTarget) .upload-btn::before{ width:24px; height:24px; font-size:13px; }
+  html body :is(#uploadCardReports,#uploadCardTransfers,#uploadCardLabel,#uploadCardLastPrice,#uploadCardMapCheck,#uploadCardMoneyMap,#uploadCardCount,#uploadCardTurnover,#uploadCardOrders,#uploadCardTarget,#uploadCardRecv){ min-height:0; padding:16px 16px 14px; border-radius:20px; gap:4px; backdrop-filter:none; -webkit-backdrop-filter:none; animation:uxUp .5s both; }
+  html body :is(#uploadCardReports,#uploadCardTransfers,#uploadCardLabel,#uploadCardLastPrice,#uploadCardMapCheck,#uploadCardMoneyMap,#uploadCardCount,#uploadCardTurnover,#uploadCardOrders,#uploadCardTarget,#uploadCardRecv)::before{ width:48px; height:48px; border-radius:16px; font-size:24px; margin-bottom:6px; }
+  html body :is(#uploadCardReports,#uploadCardTransfers,#uploadCardLabel,#uploadCardLastPrice,#uploadCardMapCheck,#uploadCardMoneyMap,#uploadCardCount,#uploadCardTurnover,#uploadCardOrders,#uploadCardTarget,#uploadCardRecv)::after{ font-size:110px; bottom:-26px; }
+  html body :is(#uploadCardReports,#uploadCardTransfers,#uploadCardLabel,#uploadCardLastPrice,#uploadCardMapCheck,#uploadCardMoneyMap,#uploadCardCount,#uploadCardTurnover,#uploadCardOrders,#uploadCardTarget,#uploadCardRecv) .step-tag{ top:14px; inset-inline-end:14px; font-size:10px; padding:3px 9px; max-width:58%; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  html body :is(#uploadCardReports,#uploadCardTransfers,#uploadCardLabel,#uploadCardLastPrice,#uploadCardMapCheck,#uploadCardMoneyMap,#uploadCardCount,#uploadCardTurnover,#uploadCardOrders,#uploadCardTarget,#uploadCardRecv) h3{ font-size:18px; }
+  html body :is(#uploadCardReports,#uploadCardTransfers,#uploadCardLabel,#uploadCardLastPrice,#uploadCardMapCheck,#uploadCardMoneyMap,#uploadCardCount,#uploadCardTurnover,#uploadCardOrders,#uploadCardTarget,#uploadCardRecv) .upload-btn{ padding:11px 14px; font-size:13px; border-radius:13px; }
+  html body :is(#uploadCardReports,#uploadCardTransfers,#uploadCardLabel,#uploadCardLastPrice,#uploadCardMapCheck,#uploadCardMoneyMap,#uploadCardCount,#uploadCardTurnover,#uploadCardOrders,#uploadCardTarget,#uploadCardRecv) .upload-btn::before{ width:24px; height:24px; font-size:13px; }
   html body :is(#uploadCardTarget){ padding:18px 16px 14px; }
   html body :is(#uploadCardTarget) h3{ font-size:22px; }
   html body :is(#uploadCardTarget) .upload-btn{ align-self:stretch; width:100%; min-width:0; }
@@ -525,7 +526,7 @@ html body .upload-row:has(#uploadCardReports){
   overflow:visible; isolation:auto; gap:18px;
 }
 html body .upload-row:has(#uploadCardReports)::before{ content:none; display:none; }
-html body :is(#uploadCardReports,#uploadCardTransfers,#uploadCardLabel,#uploadCardLastPrice,#uploadCardMapCheck,#uploadCardMoneyMap,#uploadCardCount,#uploadCardTurnover,#uploadCardOrders,#uploadCardTarget){
+html body :is(#uploadCardReports,#uploadCardTransfers,#uploadCardLabel,#uploadCardLastPrice,#uploadCardMapCheck,#uploadCardMoneyMap,#uploadCardCount,#uploadCardTurnover,#uploadCardOrders,#uploadCardTarget,#uploadCardRecv){
   background:
     radial-gradient(420px 240px at 100% 0%, color-mix(in srgb,var(--c) 34%, transparent), transparent 62%),
     radial-gradient(300px 220px at 0% 100%, color-mix(in srgb,var(--c2) 15%, transparent), transparent 60%),
@@ -539,7 +540,7 @@ html body :is(#uploadCardTarget){
     radial-gradient(440px 260px at 100% 100%, rgba(129,140,248,.30), transparent 68%),
     linear-gradient(120deg,#14264f 0%,#0a1226 56%,#05070f 100%);
 }
-html body :is(#uploadCardReports,#uploadCardTransfers,#uploadCardLabel,#uploadCardLastPrice,#uploadCardMapCheck,#uploadCardMoneyMap,#uploadCardCount,#uploadCardTurnover,#uploadCardOrders,#uploadCardTarget):hover{
+html body :is(#uploadCardReports,#uploadCardTransfers,#uploadCardLabel,#uploadCardLastPrice,#uploadCardMapCheck,#uploadCardMoneyMap,#uploadCardCount,#uploadCardTurnover,#uploadCardOrders,#uploadCardTarget,#uploadCardRecv):hover{
   animation-play-state:paused;
   transform:translateY(-7px) scale(1.015);
 }
@@ -697,7 +698,7 @@ html body :is(#uploadCardTarget):hover{ transform:translateY(-6px) scale(1.012);
 @keyframes pRowIn{ from{ opacity:0; transform:translateY(8px); } to{ opacity:1; transform:none; } }
 @keyframes pHeroSweep{ 0%{ transform:translateX(-120%); } 60%,100%{ transform:translateX(280%); } }
 
-div:is(#screen-salespanel,#screen-label,#screen-lastprice,#screen-mapcheck,#screen-moneymap,#screen-count,#screen-turnover,#screen-orders,#screen-target) > .panel-head{
+div:is(#screen-salespanel,#screen-label,#screen-lastprice,#screen-mapcheck,#screen-moneymap,#screen-count,#screen-turnover,#screen-orders,#screen-target,#screen-recv) > .panel-head{
   position:relative; overflow:hidden;
   padding:16px 20px; margin-bottom:14px; border-radius:18px;
   border:1px solid rgba(148,163,184,.20);
@@ -708,32 +709,32 @@ div:is(#screen-salespanel,#screen-label,#screen-lastprice,#screen-mapcheck,#scre
   box-shadow:0 24px 56px -30px rgba(2,6,23,.95), 0 0 0 1px rgba(255,255,255,.04), inset 0 1px 0 rgba(255,255,255,.07);
   animation:pReportIn .5s cubic-bezier(.2,.8,.2,1) both;
 }
-div:is(#screen-salespanel,#screen-label,#screen-lastprice,#screen-mapcheck,#screen-moneymap,#screen-count,#screen-turnover,#screen-orders,#screen-target) > .panel-head::after{
+div:is(#screen-salespanel,#screen-label,#screen-lastprice,#screen-mapcheck,#screen-moneymap,#screen-count,#screen-turnover,#screen-orders,#screen-target,#screen-recv) > .panel-head::after{
   content:""; position:absolute; top:0; bottom:0; width:26%; pointer-events:none;
   background:linear-gradient(100deg,transparent,rgba(255,255,255,.10),transparent);
   transform:translateX(-120%); animation:pHeroSweep 7s ease-in-out 1.5s infinite;
 }
-div:is(#screen-salespanel,#screen-label,#screen-lastprice,#screen-mapcheck,#screen-moneymap,#screen-count,#screen-turnover,#screen-orders,#screen-target) > .panel-head h2{
+div:is(#screen-salespanel,#screen-label,#screen-lastprice,#screen-mapcheck,#screen-moneymap,#screen-count,#screen-turnover,#screen-orders,#screen-target,#screen-recv) > .panel-head h2{
   position:relative; color:#F8FAFF; letter-spacing:.2px; text-shadow:0 2px 18px rgba(56,189,248,.25);
   padding-inline-start:16px;
 }
-div:is(#screen-salespanel,#screen-label,#screen-lastprice,#screen-mapcheck,#screen-moneymap,#screen-count,#screen-turnover,#screen-orders,#screen-target) > .panel-head h2::before{
+div:is(#screen-salespanel,#screen-label,#screen-lastprice,#screen-mapcheck,#screen-moneymap,#screen-count,#screen-turnover,#screen-orders,#screen-target,#screen-recv) > .panel-head h2::before{
   content:""; position:absolute; inset-inline-start:0; top:3px; bottom:3px; width:5px; border-radius:6px;
   background:linear-gradient(180deg,#38BDF8,#F59E0B); box-shadow:0 0 16px -2px rgba(56,189,248,.8);
 }
-div:is(#screen-salespanel,#screen-label,#screen-lastprice,#screen-mapcheck,#screen-moneymap,#screen-count,#screen-turnover,#screen-orders,#screen-target) > .panel-head .export-btn,
-div:is(#screen-salespanel,#screen-label,#screen-lastprice,#screen-mapcheck,#screen-moneymap,#screen-count,#screen-turnover,#screen-orders,#screen-target) > .panel-head .link-btn{
+div:is(#screen-salespanel,#screen-label,#screen-lastprice,#screen-mapcheck,#screen-moneymap,#screen-count,#screen-turnover,#screen-orders,#screen-target,#screen-recv) > .panel-head .export-btn,
+div:is(#screen-salespanel,#screen-label,#screen-lastprice,#screen-mapcheck,#screen-moneymap,#screen-count,#screen-turnover,#screen-orders,#screen-target,#screen-recv) > .panel-head .link-btn{
   position:relative; z-index:2;
 }
-div:is(#screen-salespanel,#screen-label,#screen-lastprice,#screen-mapcheck,#screen-moneymap,#screen-count,#screen-turnover,#screen-orders,#screen-target) > .panel-head .export-btn{
+div:is(#screen-salespanel,#screen-label,#screen-lastprice,#screen-mapcheck,#screen-moneymap,#screen-count,#screen-turnover,#screen-orders,#screen-target,#screen-recv) > .panel-head .export-btn{
   background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.20); color:#E2E8F0;
   backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px);
 }
-div:is(#screen-salespanel,#screen-label,#screen-lastprice,#screen-mapcheck,#screen-moneymap,#screen-count,#screen-turnover,#screen-orders,#screen-target) > .panel-head .export-btn:hover{
+div:is(#screen-salespanel,#screen-label,#screen-lastprice,#screen-mapcheck,#screen-moneymap,#screen-count,#screen-turnover,#screen-orders,#screen-target,#screen-recv) > .panel-head .export-btn:hover{
   background:#fff; color:#0B1230; border-color:#fff; transform:translateY(-2px);
 }
-div:is(#screen-salespanel,#screen-label,#screen-lastprice,#screen-mapcheck,#screen-moneymap,#screen-count,#screen-turnover,#screen-orders,#screen-target) > .panel-head .link-btn{ color:#CBD5E1; }
-div:is(#screen-salespanel,#screen-label,#screen-lastprice,#screen-mapcheck,#screen-moneymap,#screen-count,#screen-turnover,#screen-orders,#screen-target) > .panel-head .link-btn:hover{ color:#fff; }
+div:is(#screen-salespanel,#screen-label,#screen-lastprice,#screen-mapcheck,#screen-moneymap,#screen-count,#screen-turnover,#screen-orders,#screen-target,#screen-recv) > .panel-head .link-btn{ color:#CBD5E1; }
+div:is(#screen-salespanel,#screen-label,#screen-lastprice,#screen-mapcheck,#screen-moneymap,#screen-count,#screen-turnover,#screen-orders,#screen-target,#screen-recv) > .panel-head .link-btn:hover{ color:#fff; }
 
 /* panels + stats */
 html body .panel{
@@ -1152,7 +1153,7 @@ service cloud.firestore {
       <button class="btn-primary" id="loginBtn">دخول</button>
       <button class="btn-ghost" id="adminOpenBtn">لوحة إدارة الفروع (للمدير)</button>
       <button class="btn-ghost" id="installBtnLogin" style="color:var(--amber-deep);text-align:center;">تثبيت التطبيق على الجهاز</button>
-      <div class="ver-stamp" id="verStamp">v2026-09-01-label39 · build-mc-20260908a</div>
+      <div class="ver-stamp" id="verStamp">v2026-09-01-label39 · build-mc-20260908a-recv1</div>
     </div>
   </div>
 </div>
@@ -1254,6 +1255,12 @@ service cloud.firestore {
         <h3>Target</h3>
         <button class="upload-btn" id="openTargetBtn">فتح Target</button>
         <div class="upload-status" id="uploadStatusTargetCard"></div>
+      </div>
+      <div class="upload-card" id="uploadCardRecv">
+        <div class="step-tag">13 - استلام تحويلات</div>
+        <h3>استلام تحويلات</h3>
+        <button class="upload-btn" id="openRecvBtn">فتح استلام تحويلات</button>
+        <div class="upload-status" id="uploadStatusRecvCard"></div>
       </div>
     </div>
 
@@ -1969,6 +1976,69 @@ service cloud.firestore {
   </div>
 </div>
 
+
+<div class="screen" id="screen-recv" style="padding:28px 20px 60px;max-width:1100px;margin:0 auto;">
+  <style>
+    .rv-bar{position:sticky;top:0;z-index:60;background:var(--paper);padding:14px 0 10px;border-bottom:1px solid var(--line);margin-bottom:14px;}
+    .rv-kpis{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;}
+    .rv-kpi{flex:1 1 110px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:7px 10px;text-align:center;}
+    .rv-kpi span{display:block;font-size:11px;font-weight:800;color:#64748b;}
+    .rv-kpi b{display:block;font-size:20px;font-weight:900;font-family:'Cairo',sans-serif;direction:ltr;margin-top:1px;}
+    .rv-kpi.bad b{color:#b91c1c;} .rv-kpi.good b{color:#047857;}
+    .rv-prices{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:6px;font-weight:800;font-size:15px;color:#1e293b;}
+    .rv-price{background:#f1f5f9;border:1px solid var(--line);border-radius:10px;padding:3px 10px;direction:ltr;}
+    .rv-price s{color:#94a3b8;font-weight:700;margin-inline-end:6px;}
+    .rv-price b{color:#047857;}
+    .rv-have{margin-top:6px;font-size:14px;font-weight:800;}
+    .rv-have.yes{color:#047857;} .rv-have.no{color:#b45309;}
+    .rv-from{margin-top:4px;font-size:13px;font-weight:700;color:#334155;}
+    .rv-tblwrap{overflow-x:auto;}
+    .rv-tbl td.rv-src{font-size:22px;font-weight:900;color:#1e3a8a;white-space:nowrap;font-family:'Cairo',sans-serif;}
+    .rv-tbl td.rv-prc{font-size:13px;font-weight:700;color:#475569;white-space:nowrap;line-height:1.5;}
+    .rv-tbl td.rv-prc b{font-size:15px;color:#1e293b;} .rv-tbl td.rv-prc b.sale{color:#047857;}
+    .rv-tbl td.rv-mt{background:#f8fafc;}
+    .rv-man{display:block;font-size:10px;font-weight:800;color:#b45309;}
+    .rv-addbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px;}
+    .rv-addform{align-items:center;gap:8px;flex-wrap:wrap;}
+    .rv-plus{width:38px;height:38px;border-radius:50%;background:#0f766e;color:#fff;font-size:22px;font-weight:900;line-height:1;}
+    .rv-tbl td.rv-dp{font-size:13px;font-weight:700;color:#64748b;}
+    .rv-tbl td.rv-my{font-size:18px;color:#0f172a;}
+    .rv-tbl td.rv-my small{display:block;font-size:11px;font-weight:800;color:#047857;margin-top:2px;}
+    .rv-tbl td.rv-my.flash{background:#dcfce7;}
+    .rv-more{display:block;margin:14px auto;}
+    @media (max-width:640px){ .rv-tbl td, .rv-tbl th{padding:8px 4px !important;font-size:15px !important;} .rv-tbl input{width:58px !important;} }
+  </style>
+  <div class="panel-head">
+    <h2 style="font-family:'Cairo',sans-serif;">استلام تحويلات</h2>
+    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+      <button class="export-btn" id="rvExportBtn" type="button">تنزيل الاكسيل</button>
+      <button class="export-btn" id="rvNewSheetBtn" type="button">رفع شيت جديد</button>
+      <button class="export-btn" id="rvClearBtn" type="button" style="background:#dc2626;color:#fff;border-color:#dc2626;">🗑 مسح الشيت</button>
+      <button class="link-btn" id="rvBackBtn" type="button">رجوع</button>
+    </div>
+  </div>
+
+  <div class="upload-card" id="rvUploadCard" style="margin-bottom:16px;">
+    <div class="step-tag">شيت التحويلات</div>
+    <h3>اختيار ملف</h3>
+    <label class="upload-btn" for="rvFileInput">اختيار ملف</label>
+    <input type="file" id="rvFileInput" accept=".xlsx,.xls,.csv" style="display:none;">
+    <div class="upload-status" id="rvUploadStatus"></div>
+  </div>
+
+  <div id="rvBody" style="display:none;">
+    <div class="rv-bar">
+      <div class="cnt-tools">
+        <label style="font-weight:700;font-size:13.5px;">الفرع:</label>
+        <select class="cnt-pending-dd" id="rvBranchSel" title="فلتر الفرع (Source Note)"><option value="all">كل الفروع</option></select>
+        <input class="search-input cnt-search" id="rvSearch" placeholder="اكتب الكود..." enterkeyhint="search" autocomplete="off">
+      </div>
+      <div class="rv-kpis" id="rvKpis"></div>
+      <div class="upload-status" id="rvStatus" style="margin-top:8px;"></div>
+    </div>
+    <div id="rvResults"></div>
+  </div>
+</div>
 
 <div class="screen" id="screen-target" style="padding:16px 12px 40px;max-width:1280px;margin:0 auto;">
   <style>
@@ -4271,6 +4341,7 @@ function findScreenSearchInput(act){
     case 'screen-turnover': return $('turnoverSearchInput');
     case 'screen-count': return $('cntSearchInput');
     case 'screen-orders': return $('ordersSearchInput');
+    case 'screen-recv': return $('rvSearch');
     case 'screen-mapcheck': return $('mapCheckCodeInput');
     case 'screen-moneymap': return $('moneyMapCodeInput');
     case 'screen-label': return $('labelCodeSearch');
@@ -9776,6 +9847,675 @@ $('cntPendingDD') && $('cntPendingDD').addEventListener('change', (e)=>{
 
 // تنظيف بيانات Map Check عند المسح
 try{ localStorage.removeItem(mapCheckDBKey()); }catch(e){}
+
+
+/* =====================================================================
+   استلام تحويلات (Receive Transfers)
+   ===================================================================== */
+(function(){
+  'use strict';
+  var $r = function(id){ return document.getElementById(id); };
+  var rv = { rows: [], done: {}, fileName: '', uploadedAt: '', updatedAt: 0 };
+  var rvLimit = 40;
+  var rvSaveTimer = null, rvStockTimer = null;
+  var rvMap = null, rvMapSrc = null;
+  var rvBranches = [];
+
+  /* ---------- تخزين ---------- */
+  function rvKey(){ return 'recv_v1_' + (currentBranch ? currentBranch.id : 'anon'); }
+  function rvSaveLocal(){ try{ localStorage.setItem(rvKey(), JSON.stringify(rv)); }catch(e){} }
+  function rvLoadLocal(){
+    try{
+      var s = localStorage.getItem(rvKey());
+      if(s){ var o = JSON.parse(s); if(o && Array.isArray(o.rows)) return o; }
+    }catch(e){}
+    return null;
+  }
+  function rvNormalize(o){
+    var r = { rows: [], done: {}, fileName: '', uploadedAt: '', updatedAt: 0 };
+    if(o && Array.isArray(o.rows)) r.rows = o.rows.map(function(x){ if(x && typeof x.src === 'string') x.src = rvSrcName(x.src); return x; });
+    if(o && o.done && typeof o.done === 'object') r.done = o.done;
+    if(o){ r.fileName = o.fileName || ''; r.uploadedAt = o.uploadedAt || ''; r.updatedAt = Number(o.updatedAt) || 0; }
+    return r;
+  }
+  function rvPersist(){
+    rv.updatedAt = Date.now();
+    rvSaveLocal();
+    var bid = currentBranch ? currentBranch.id : '';
+    var payload = JSON.parse(JSON.stringify(rv));
+    clearTimeout(rvSaveTimer);
+    rvSaveTimer = setTimeout(function(){
+      rvSaveTimer = null;
+      if(bid && typeof db !== 'undefined' && db){
+        saveSection(bid, 'recv', payload).catch(function(e){ console.error('recv cloud save:', e); });
+      }
+    }, 700);
+  }
+
+  /* ---------- مساعدات ---------- */
+  function rvNum(v){
+    var n = parseFloat(String(v == null ? '' : v).replace(/,/g, ''));
+    return isNaN(n) ? 0 : n;
+  }
+  function rvTxt(v){ return String(v == null ? '' : v).replace(/[\u00a0\u200b\u200e\u200f]/g, ' ').replace(/\s+/g, ' ').trim(); }
+  function rvFmt(n){ return String(Math.round(n * 100) / 100); }
+  function rvNormSize(s){ return String(s == null ? '' : s).trim().toUpperCase(); }
+  var RV_ORD = { 'XS':0, 'S':1, 'M':2, 'L':3, 'XL':4, 'XXL':5 };
+  function rvSizeCmp(a, b){
+    a = rvNormSize(a); b = rvNormSize(b);
+    var na = parseFloat(a), nb = parseFloat(b);
+    var A = !isNaN(na) && /^[\d.]+$/.test(a), B = !isNaN(nb) && /^[\d.]+$/.test(b);
+    if(A && B) return na - nb;
+    if(A) return -1;
+    if(B) return 1;
+    var oa = (a in RV_ORD) ? RV_ORD[a] : 99, ob = (b in RV_ORD) ? RV_ORD[b] : 99;
+    if(oa !== ob) return oa - ob;
+    return a.localeCompare(b);
+  }
+  // اللي بين القوسين (MSWB) -> أول 3 حروف (MSW)
+  // لو القوس الأخير مقاس (M / XS / 41 / ONE SIZE ...) بنتخطاه ونآخد القوس اللي قبله
+  function rvIsSizeTxt(t){
+    var u = String(t || '').replace(/\s+/g, ' ').trim().toUpperCase();
+    if(!u) return true;
+    if(/^\d{1,3}([.,]\d)?$/.test(u)) return true;
+    if(/^(\d?X{0,3}S|XS|S|M|L|\d?XL|X{1,4}L|XXS|XXXL|ONE ?SIZE|ONESIZE|ONE|OS|FREE ?SIZE|FREE|STD|F)$/.test(u)) return true;
+    return false;
+  }
+  function rvParenDept(txt){
+    var s = String(txt == null ? '' : txt), m, found = '';
+    var re = /\(([^)]*)\)/g, all = [];
+    while((m = re.exec(s)) !== null){ var t = rvTxt(m[1]); if(t) all.push(t); }
+    for(var i = all.length - 1; i >= 0; i--){
+      if(!rvIsSizeTxt(all[i])){ found = all[i]; break; }
+    }
+    if(!found) return '-';
+    return found.replace(/\s+/g, '').toUpperCase().slice(0, 3) || '-';
+  }
+
+  // اسم الفرع: "2-Oct" ممكن الإكسيل يقرأها تاريخ -> نحولها "اكتوبر"
+  var RV_MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  function rvSrcName(v){
+    if(v == null) return '';
+    var d = null;
+    if(v instanceof Date && isFinite(v)) d = { m: v.getMonth() + 1, d: v.getDate() };
+    else if(typeof v === 'number' && v > 20000 && v < 80000){
+      var dt = new Date(Math.round((v - 25569) * 86400000));
+      d = { m: dt.getUTCMonth() + 1, d: dt.getUTCDate() };
+    }
+    if(d){
+      if(d.m === 10) return 'اكتوبر';
+      return d.d + '-' + RV_MON[d.m - 1];
+    }
+    var t = rvTxt(v);
+    if(/^\d{0,2}\s*[-\/. ]?\s*oct(ober)?\s*[-\/. ]?\s*\d{0,4}$/i.test(t)) return 'اكتوبر';
+    if(/^أ?اكتوبر$|^أكتوبر$/.test(t)) return 'اكتوبر';
+    return t;
+  }
+
+  /* ---------- المخزون (شيت المخزون السورس) ---------- */
+  function rvStockMap(){
+    if(!rvMap || rvMapSrc !== stockSummary){
+      rvMap = new Map();
+      (stockSummary || []).forEach(function(r){ rvMap.set(String(r.code).toUpperCase(), r); });
+      rvMapSrc = stockSummary;
+    }
+    return rvMap;
+  }
+  function rvStockTotal(code){
+    var rec = rvStockMap().get(String(code).toUpperCase());
+    if(!rec) return null;
+    var t = 0;
+    (rec.sizes || []).forEach(function(s){ t += (parseFloat(s.qty) || 0); });
+    return t;
+  }
+  function rvStockSizeQty(code, size){
+    var rec = rvStockMap().get(String(code).toUpperCase());
+    if(!rec) return 0;
+    var su = rvNormSize(size), t = 0;
+    (rec.sizes || []).forEach(function(s){ if(rvNormSize(s.size) === su) t += (parseFloat(s.qty) || 0); });
+    return t;
+  }
+  function rvApplyDelta(code, size, dept, delta){
+    var map = rvStockMap();
+    var key = String(code).toUpperCase();
+    var rec = map.get(key);
+    if(!rec){
+      rec = { code: code, totalQty: 0, department: (dept && dept !== '-') ? dept : '—', mixedDept: false, sizes: [] };
+      stockSummary.push(rec);
+      rvMapSrc = stockSummary;
+      map.set(key, rec);
+    }
+    var su = rvNormSize(size);
+    var sz = null;
+    for(var i = 0; i < rec.sizes.length; i++){ if(rvNormSize(rec.sizes[i].size) === su){ sz = rec.sizes[i]; break; } }
+    if(!sz){ sz = { size: size || '-', qty: 0, location: '-' }; rec.sizes.push(sz); }
+    sz.qty = (parseFloat(sz.qty) || 0) + delta;
+    var tot = 0;
+    rec.sizes.forEach(function(s){ tot += (parseFloat(s.qty) || 0); });
+    rec.totalQty = tot;
+    try{ rebuildStockTotalsMap(); }catch(e){}
+    rvScheduleStockSave();
+    return rvStockSizeQty(code, size);
+  }
+  function rvScheduleStockSave(){
+    var bid = currentBranch ? currentBranch.id : '';
+    clearTimeout(rvStockTimer);
+    rvStockTimer = setTimeout(async function(){
+      rvStockTimer = null;
+      if(!bid || typeof db === 'undefined' || !db) return;
+      var ok = await saveSection(bid, 'stock', { uploadedAt: new Date().toISOString(), summary: stockSummary });
+      var st = $r('rvStatus');
+      if(!ok && st) setStatus(st, 'المخزون اتزود هنا لكن مااتحفظش على السحابة' + (typeof saveErrHint === 'function' ? saveErrHint() : ''), 'err');
+    }, 900);
+  }
+  function rvRefreshDashboardStock(){
+    try{
+      if(stockSummary && stockSummary.length){
+        $('resultsArea').style.display = 'block';
+        $('emptyState').style.display = 'none';
+        renderStockStats(); renderStockTable();
+        renderSalesStats(); renderSalesTable();
+      }
+    }catch(e){ console.error(e); }
+  }
+
+  /* ---------- قراءة الشيت ---------- */
+  function rvHandleFile(file){
+    var st = $r('rvUploadStatus');
+    if(!currentBranch){ showToast('اختار الفرع الأول.'); return; }
+    setStatus(st, 'جاري قراءة الملف...', '');
+    var reader = new FileReader();
+    reader.onload = function(e){
+      try{
+        var bytes = new Uint8Array(e.target.result);
+        var wb = parseSheetData(bytes, file.name);
+        var ws = wb.Sheets[wb.SheetNames[0]];
+        var rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '', raw: true });
+        var parsed = rvParseRows(rows);
+        if(!parsed.rows.length){ setStatus(st, 'مفيش بيانات صالحة اتقرت من الملف.', 'err'); return; }
+        var hasDone = Object.keys(rv.done || {}).length > 0;
+        if(hasDone && !confirm('في استلام متسجل من شيت قبل كده.\nرفع شيت جديد هيمسح أرقام Floor/Stock المسجلة هنا (والمخزون اللي اتزود قبل كده هيفضل زي ما هو).\n\nمتأكد إنك عايز تستمر؟')){
+          setStatus(st, 'اتلغيت — الشيت الحالي لسه موجود.', 'err');
+          return;
+        }
+        rv = { rows: parsed.rows, done: {}, fileName: file.name, uploadedAt: new Date().toISOString(), updatedAt: Date.now() };
+        rvBranchSelValue = 'all';
+        rvPersist();
+        rvShowBody();
+        rvFillBranches();
+        $r('rvSearch').value = '';
+        rvRender();
+        var msg = 'تم ✓ (' + parsed.rows.length + ' سطر — ' + rvBranches.length + ' فرع' + (parsed.filled ? ' — تم ملء ' + parsed.filled + ' خانة فاضية' : '') + ')';
+        setStatus(st, msg, 'ok');
+        setStatus($r('rvStatus'), msg + ' — اكتب الكود أو اختار فرع.', 'ok');
+        rvCardStatus();
+        $r('rvSearch').focus();
+      }catch(err){
+        console.error(err);
+        setStatus(st, 'تعذر قراءة الملف (' + ((err && err.message) || '').slice(0, 90) + '). تأكد إنه xlsx/xls/csv وغير محمي بكلمة مرور.', 'err');
+      }
+      $r('rvFileInput').value = '';
+    };
+    reader.onerror = function(){ setStatus(st, 'تعذر قراءة الملف.', 'err'); };
+    reader.readAsArrayBuffer(file);
+  }
+
+  function rvParseRows(rows){
+    var out = { rows: [], filled: 0 };
+    if(!rows || !rows.length) return out;
+    // الهيدر: أول صف فيه Operations/Display Name أو Source Note
+    var hi = -1;
+    for(var i = 0; i < Math.min(rows.length, 15); i++){
+      var hs = (rows[i] || []).map(rvTxt);
+      if(hs.some(function(h){ return /display\s*name/i.test(h) || /source\s*note/i.test(h); })){ hi = i; break; }
+    }
+    if(hi < 0){
+      // مفيش هيدر واضح: لو العدد (الكولوم الرابع) في أول صف مش رقم يبقى هو الهيدر
+      hi = isNaN(parseFloat(((rows[0] || [])[3]))) ? 0 : -1;
+    }
+    if(hi < 0){ rows.unshift([]); hi = 0; }
+    var headers = (rows[hi] || []).map(rvTxt);
+    var width = headers.length;
+    for(var k = hi + 1; k < rows.length; k++){ var rr = rows[k] || []; if(rr.length > width) width = rr.length; }
+    var opsCol = headers.findIndex(function(h){ return /display\s*name/i.test(h); });
+    if(opsCol < 0) opsCol = headers.findIndex(function(h){ return /operation/i.test(h); });
+    var srcCol = headers.findIndex(function(h){ return /source\s*note/i.test(h); });
+    if(srcCol < 0) srcCol = headers.findIndex(function(h){ return /source/i.test(h); });
+    if(srcCol < 0){
+      srcCol = width - 1;
+      for(var c = headers.length - 1; c >= 0; c--){ if(headers[c]){ srcCol = c; break; } }
+    }
+    if(opsCol < 0) opsCol = 4;
+    // ملء البلانك زي الخانة اللي فوقها (ما عدا الكود والأسعار والعدد)
+    out.filled = fillSheetBlanksDown(rows, hi, { 0: true, 1: true, 2: true, 3: true });
+    var agg = new Map();
+    for(var r = hi + 1; r < rows.length; r++){
+      var row = rows[r];
+      if(!row || !row.length) continue;
+      var raw = row[0];
+      if(raw === undefined || raw === null || rvTxt(raw) === '') continue;
+      var cs = splitCodeSize(raw);
+      var code = fixLeadingZero(String(cs.code || '').trim());
+      if(!code) continue;
+      var size = String(cs.size || '').trim() || '-';
+      var qty = rvNum(row[3]);
+      var p1 = rvNum(row[1]), p2 = rvNum(row[2]);
+      var dp = rvParenDept(row[opsCol]);
+      var src = rvSrcName(row[srcCol]);
+      var key = code.toUpperCase() + '|' + rvNormSize(size) + '|' + src.toUpperCase() + '|' + dp;
+      var ex = agg.get(key);
+      if(ex){
+        ex.q += qty;
+        if(!ex.p1 && p1) ex.p1 = p1;
+        if(!ex.p2 && p2) ex.p2 = p2;
+      } else {
+        agg.set(key, { c: code, s: size, p1: p1, p2: p2, q: qty, src: src, dp: dp });
+      }
+    }
+    agg.forEach(function(v){ out.rows.push(v); });
+    return out;
+  }
+
+  /* ---------- الفروع ---------- */
+  var rvBranchSelValue = 'all';
+  function rvFillBranches(){
+    var cnt = new Map();
+    rv.rows.forEach(function(r){ cnt.set(r.src, (cnt.get(r.src) || 0) + 1); });
+    rvBranches = Array.from(cnt.keys()).sort(function(a, b){ return a.localeCompare(b); });
+    var sel = $r('rvBranchSel');
+    var html = '<option value="all">كل الفروع</option>';
+    rvBranches.forEach(function(b, i){
+      html += '<option value="' + i + '">' + escapeHtml(b || '(بدون فرع)') + ' (' + cnt.get(b) + ')</option>';
+    });
+    sel.innerHTML = html;
+    sel.value = rvBranchSelValue;
+    if(sel.value !== rvBranchSelValue){ rvBranchSelValue = 'all'; sel.value = 'all'; }
+  }
+  function rvBranchFilter(){
+    var v = $r('rvBranchSel').value;
+    if(v === 'all') return null;
+    var b = rvBranches[parseInt(v, 10)];
+    return (b === undefined) ? null : b;
+  }
+
+  /* ---------- الحسابات ---------- */
+  function rvDone(i){ return rv.done[i] || { f: 0, k: 0, a: 0 }; }
+  function rvDiff(i){ var d = rvDone(i); return rv.rows[i].q - d.f - d.k; }
+  function rvResCls(v){ return v > 0 ? 'pos' : (v < 0 ? 'neg' : 'zero'); }
+
+  function rvVisible(){
+    var q = String($r('rvSearch').value || '').trim().toUpperCase();
+    var bf = rvBranchFilter();
+    var map = new Map();
+    if(!q && bf === null) return { map: map, hint: true };
+    rv.rows.forEach(function(r, i){
+      if(bf !== null && r.src !== bf) return;
+      if(q && r.c.toUpperCase().indexOf(q) === -1) return;
+      var k = r.c.toUpperCase();
+      if(!map.has(k)) map.set(k, { code: r.c, idx: [] });
+      map.get(k).idx.push(i);
+    });
+    return { map: map, hint: false };
+  }
+
+  function rvSummaryRows(){
+    var bf = rvBranchFilter();
+    var q = String($r('rvSearch').value || '').trim().toUpperCase();
+    var list = [];
+    rv.rows.forEach(function(r, i){
+      if(bf !== null && r.src !== bf) return;
+      if(q && r.c.toUpperCase().indexOf(q) === -1) return;
+      list.push(i);
+    });
+    return list;
+  }
+  function rvUpdateKpis(){
+    var box = $r('rvKpis');
+    if(!box) return;
+    var list = rvSummaryRows();
+    var qty = 0, got = 0, short = 0, extra = 0, pending = 0;
+    list.forEach(function(i){
+      var d = rvDone(i), r = rv.rows[i];
+      qty += r.q; got += d.f + d.k;
+      var df = r.q - d.f - d.k;
+      if(d.f + d.k === 0) pending++;
+      if(df > 0) short += df; else if(df < 0) extra += -df;
+    });
+    function k(lbl, val, cls){ return '<div class="rv-kpi ' + (cls || '') + '"><span>' + lbl + '</span><b>' + rvFmt(val) + '</b></div>'; }
+    box.innerHTML = k('سطور', list.length) + k('الكمية المطلوبة', qty) + k('المستلم', got)
+      + k('عجز', short, short > 0 ? 'bad' : '') + k('زيادة', extra, extra > 0 ? 'good' : '') + k('لسه ما اتسجلش', pending);
+  }
+
+  /* ---------- الرسم ---------- */
+  function rvPriceCell(r){
+    var hasSale = r.p2 && r.p2 !== r.p1;
+    return '<div class="rv-pr">قبل <b>' + (r.p1 ? rvFmt(r.p1) : '—') + '</b></div>'
+      + '<div class="rv-pr">بعد <b class="' + (hasSale ? 'sale' : '') + '">' + (r.p2 ? rvFmt(r.p2) : '—') + '</b></div>';
+  }
+  function rvSizeApplied(code, size){
+    var cu = String(code).toUpperCase(), su = rvNormSize(size), t = 0;
+    rv.rows.forEach(function(r, i){ if(r.c.toUpperCase() === cu && rvNormSize(r.s) === su) t += rvDone(i).a; });
+    return t;
+  }
+  function rvCodeApplied(code){
+    var cu = String(code).toUpperCase(), t = 0;
+    rv.rows.forEach(function(r, i){ if(r.c.toUpperCase() === cu) t += rvDone(i).a; });
+    return t;
+  }
+  function rvMyCell(r){
+    var ap = rvSizeApplied(r.c, r.s);
+    return rvFmt(rvStockSizeQty(r.c, r.s)) + (ap ? '<small>+' + rvFmt(ap) + ' ✓</small>' : '');
+  }
+  function rvModelCell(code){
+    var t = rvStockTotal(code), ap = rvCodeApplied(code);
+    return rvFmt(t === null ? 0 : t) + (ap ? '<small>+' + rvFmt(ap) + ' ✓</small>' : '');
+  }
+  function rvCardHtml(entry){
+    var code = entry.code;
+    var idx = entry.idx.slice().sort(function(a, b){
+      var ra = rv.rows[a], rb = rv.rows[b];
+      return rvSizeCmp(ra.s, rb.s) || ra.src.localeCompare(rb.src);
+    });
+    var lines = '';
+    idx.forEach(function(i){
+      var r = rv.rows[i], d = rvDone(i), diff = r.q - d.f - d.k;
+      lines += '<tr class="rv-row" data-i="' + i + '">'
+        + '<td class="rv-src">' + escapeHtml(r.src || '—') + '</td>'
+        + '<td class="rv-prc">' + rvPriceCell(r) + '</td>'
+        + '<td class="rv-my" id="rvm_' + i + '">' + rvMyCell(r) + '</td>'
+        + '<td class="rv-my rv-mt" id="rvt_' + i + '">' + rvModelCell(r.c) + '</td>'
+        + '<td style="font-weight:900;color:#1e293b;">' + escapeHtml(r.s) + (r.m ? '<small class="rv-man">مضاف</small>' : '') + '</td>'
+        + '<td>' + rvFmt(r.q) + '</td>'
+        + '<td><input type="number" min="0" inputmode="numeric" id="rvf_' + i + '" placeholder="0" value="' + (d.f || '') + '"></td>'
+        + '<td><input type="number" min="0" inputmode="numeric" id="rvk_' + i + '" placeholder="0" value="' + (d.k || '') + '"></td>'
+        + '<td class="rv-dp">' + escapeHtml(r.dp) + '</td>'
+        + '<td class="cnt-result ' + rvResCls(diff) + '" id="rvr_' + i + '">' + rvFmt(diff) + '</td>'
+        + '</tr>';
+    });
+    var imgOld = IMG_BASE + encodeURIComponent(code) + IMG_SUFFIX;
+    var imgNew = productImgUrl(code);
+    var mk = function(u){
+      return '<img class="cnt-thumb cnt-thumb-img" src="' + escapeAttr(u) + '" alt="' + escapeAttr(code) + '" loading="lazy" title="اضغط للتكبير" '
+        + 'onclick="window.open(this.src,\'_blank\');return false;" '
+        + 'onerror="this.onerror=null;this.style.display=\'none\';var p=this.parentNode;var n=document.createElement(\'span\');n.className=\'cnt-thumb-missing\';n.textContent=\'لا صورة\';p.insertBefore(n,this.nextSibling);">';
+    };
+    var brOpts = '';
+    var firstSrc = rv.rows[idx[0]].src;
+    rvBranches.forEach(function(b, bi){
+      brOpts += '<option value="' + bi + '"' + (b === firstSrc ? ' selected' : '') + '>' + escapeHtml(b || '(بدون فرع)') + '</option>';
+    });
+    return '<div class="cnt-code-card rv-card" data-code="' + escapeAttr(code) + '" style="margin-bottom:14px;">'
+      + '<div class="cnt-head">' + mk(imgOld) + mk(imgNew)
+      + '<div><div class="cnt-code">' + escapeHtml(code) + '</div></div></div>'
+      + '<div class="rv-tblwrap"><table class="cnt-sizes rv-tbl"><thead><tr><th>جاي من</th><th>السعر</th><th>عندي من المقاس</th><th>توتال الموديل</th><th>المقاس</th><th>الكمية</th><th>Floor</th><th>Stock</th><th>الدبارتمنت</th><th>النتيجة</th></tr></thead><tbody>'
+      + lines + '</tbody></table></div>'
+      + '<div class="rv-addbar"><button type="button" class="rv-plus" title="مقاس غلط — أضف المقاس الصح">＋</button>'
+      + '<span class="rv-addform" style="display:none;"><input type="text" class="cnt-qa-in rv-add-size" placeholder="المقاس الصح" autocomplete="off" style="width:110px;">'
+      + '<select class="cnt-pending-dd rv-add-br">' + brOpts + '</select>'
+      + '<button type="button" class="btn-primary rv-add-go">إضافة</button></span></div>'
+      + '<div class="rv-foot" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;padding-top:10px;">'
+      + rvFootHtml(idx) + '</div></div>';
+  }
+  function rvFootHtml(idx){
+    var tot = 0, got = 0;
+    idx.forEach(function(i){ var d = rvDone(i); tot += rv.rows[i].q - d.f - d.k; got += d.f + d.k; });
+    var badge = tot === 0 ? '<span class="cnt-badge trs">ترصيد</span>' : (tot > 0 ? '<span class="cnt-badge deficit">عجز</span>' : '<span class="cnt-badge surplus">زيادة</span>');
+    return '<div class="cnt-model-total" style="margin-top:0;">الفرق الكلي للموديل <b style="font-size:30px;">' + rvFmt(tot) + '</b> ' + badge + '</div>'
+      + '<div style="color:#164e63;font-weight:800;font-size:18px;">المستلم: <b style="font-size:26px;">' + rvFmt(got) + '</b></div>';
+  }
+  function rvRefreshCard(card){
+    if(!card) return;
+    var idx = [];
+    card.querySelectorAll('.rv-row').forEach(function(row){
+      var i = parseInt(row.getAttribute('data-i'), 10);
+      idx.push(i);
+      var r = rv.rows[i];
+      var m = $r('rvm_' + i), t = $r('rvt_' + i);
+      if(m) m.innerHTML = rvMyCell(r);
+      if(t) t.innerHTML = rvModelCell(r.c);
+    });
+    var foot = card.querySelector('.rv-foot');
+    if(foot) foot.innerHTML = rvFootHtml(idx);
+  }
+
+  function rvRender(){
+    var wrap = $r('rvResults');
+    if(!wrap) return;
+    rvUpdateKpis();
+    var vis = rvVisible();
+    if(vis.hint){
+      wrap.innerHTML = '<div class="upload-card"><div class="cnt-missing">اكتب الكود في خانة البحث، أو اختار فرع عشان تشوف الأكواد اللي جاية منه.</div></div>';
+      return;
+    }
+    if(!vis.map.size){
+      wrap.innerHTML = '<div class="upload-card"><div class="cnt-missing">مفيش كود مطابق في الشيت.</div></div>';
+      return;
+    }
+    var list = Array.from(vis.map.values()).sort(function(a, b){ return a.code.localeCompare(b.code); });
+    var shown = list.slice(0, rvLimit);
+    var html = '';
+    shown.forEach(function(e){ html += rvCardHtml(e); });
+    if(list.length > shown.length){
+      html += '<button type="button" class="btn-primary rv-more" id="rvMoreBtn">عرض المزيد (' + (list.length - shown.length) + ' كود تاني)</button>';
+    }
+    wrap.innerHTML = html;
+    rvWire(wrap);
+    rvWireAdd(wrap);
+    var more = $r('rvMoreBtn');
+    if(more) more.addEventListener('click', function(){ rvLimit += 40; rvRender(); });
+  }
+
+  function rvWire(wrap){
+    wrap.querySelectorAll('.rv-row').forEach(function(row){
+      var i = row.getAttribute('data-i');
+      ['rvf_', 'rvk_'].forEach(function(p){
+        var el = $r(p + i);
+        if(!el) return;
+        el.addEventListener('input', function(){ rvOnInput(parseInt(i, 10)); });
+        el.addEventListener('keydown', function(e){
+          if(e.key === 'Enter'){ e.preventDefault(); rvMoveFocus(el, 1); }
+          else if(e.key === 'ArrowDown'){ e.preventDefault(); rvMoveFocus(el, 1); }
+          else if(e.key === 'ArrowUp'){ e.preventDefault(); rvMoveFocus(el, -1); }
+          else if(e.key === 'ArrowRight' || e.key === 'ArrowLeft'){
+            e.preventDefault();
+            var other = $r((p === 'rvf_' ? 'rvk_' : 'rvf_') + i);
+            if(other){ other.focus(); other.select(); }
+          }
+        });
+      });
+    });
+  }
+  function rvWireAdd(wrap){
+    wrap.querySelectorAll('.rv-card').forEach(function(card){
+      var plus = card.querySelector('.rv-plus'), form = card.querySelector('.rv-addform');
+      var sz = card.querySelector('.rv-add-size'), br = card.querySelector('.rv-add-br'), go = card.querySelector('.rv-add-go');
+      if(!plus || !form) return;
+      plus.addEventListener('click', function(){
+        var open = form.style.display !== 'none';
+        form.style.display = open ? 'none' : 'inline-flex';
+        if(!open && sz) sz.focus();
+      });
+      var doAdd = function(){ rvAddLine(card.getAttribute('data-code'), sz.value, parseInt(br.value, 10)); };
+      if(go) go.addEventListener('click', doAdd);
+      if(sz) sz.addEventListener('keydown', function(e){ if(e.key === 'Enter'){ e.preventDefault(); doAdd(); } });
+    });
+  }
+  function rvAddLine(code, size, srcIdx){
+    var sz = String(size || '').trim().toUpperCase();
+    if(!sz){ showToast('اكتب المقاس الصح الأول.'); return; }
+    var src = rvBranches[srcIdx];
+    if(src === undefined){ showToast('اختار اسم الفرع.'); return; }
+    var cu = String(code).toUpperCase(), tpl = null, found = -1;
+    rv.rows.forEach(function(r, i){
+      if(r.c.toUpperCase() !== cu) return;
+      if(!tpl) tpl = r;
+      if(rvNormSize(r.s) === sz && r.src === src) found = i;
+    });
+    if(found < 0){
+      rv.rows.push({ c: tpl ? tpl.c : code, s: sz, p1: tpl ? tpl.p1 : 0, p2: tpl ? tpl.p2 : 0, q: 0, src: src, dp: tpl ? tpl.dp : '-', m: 1 });
+      found = rv.rows.length - 1;
+      rvPersist();
+    }
+    var bf = rvBranchFilter();
+    if(bf !== null && bf !== src){ $r('rvBranchSel').value = 'all'; rvBranchSelValue = 'all'; }
+    rvRender();
+    var f = $r('rvf_' + found);
+    if(f){ f.focus(); f.select(); }
+    setStatus($r('rvStatus'), 'اتضاف المقاس ' + sz + ' للكود ' + code + ' من ' + (src || 'بدون فرع') + ' — اكتب العدد في Floor أو Stock.', 'ok');
+  }
+  function rvMoveFocus(el, dir){
+    var row = el.closest('.rv-row');
+    if(!row) return;
+    var prefix = el.id.indexOf('rvf_') === 0 ? 'rvf_' : 'rvk_';
+    var all = Array.from($r('rvResults').querySelectorAll('.rv-row'));
+    var pos = all.indexOf(row);
+    var next = all[pos + dir];
+    if(!next) return;
+    var t = $r(prefix + next.getAttribute('data-i'));
+    if(t){ t.focus(); t.select(); }
+  }
+
+  /* ---------- الإدخال: زيادة المخزون + الفرق ---------- */
+  function rvOnInput(i){
+    var r = rv.rows[i];
+    if(!r) return;
+    var fEl = $r('rvf_' + i), kEl = $r('rvk_' + i);
+    var f = Math.max(0, parseFloat(fEl ? fEl.value : 0) || 0);
+    var k = Math.max(0, parseFloat(kEl ? kEl.value : 0) || 0);
+    var d = rv.done[i] || { f: 0, k: 0, a: 0 };
+    var newTot = f + k;
+    var delta = newTot - d.a;
+    var newQty = null;
+    if(delta !== 0) newQty = rvApplyDelta(r.c, r.s, r.dp, delta);
+    d.f = f; d.k = k; d.a = newTot;
+    if(f === 0 && k === 0) delete rv.done[i]; else rv.done[i] = d;
+    rvPersist();
+
+    var diff = r.q - f - k;
+    var resCell = $r('rvr_' + i);
+    if(resCell){ resCell.className = 'cnt-result ' + rvResCls(diff); resCell.textContent = rvFmt(diff); }
+    var card = (fEl || kEl) ? (fEl || kEl).closest('.rv-card') : null;
+    rvRefreshCard(card);
+    if(delta !== 0 && card){
+      card.querySelectorAll('.rv-my').forEach(function(c){ c.classList.add('flash'); setTimeout(function(){ c.classList.remove('flash'); }, 700); });
+    }
+    rvUpdateKpis();
+    if(delta !== 0 && newQty !== null){
+      setStatus($r('rvStatus'),
+        'تم ✓ ' + (delta > 0 ? 'زودت' : 'نقصت') + ' ' + r.c + '-' + r.s + ' بـ ' + rvFmt(Math.abs(delta)) + ' — المقاس بقى ' + rvFmt(newQty) + ' وتوتال الموديل ' + rvFmt(rvStockTotal(r.c) || 0),
+        'ok');
+    }
+  }
+
+  /* ---------- شاشة / فتح ---------- */
+  function rvShowBody(){
+    var has = rv.rows.length > 0;
+    $r('rvBody').style.display = has ? 'block' : 'none';
+    $r('rvUploadCard').style.display = has ? 'none' : 'block';
+  }
+  function rvCardStatus(){
+    var el = $r('uploadStatusRecvCard');
+    if(!el) return;
+    if(rv.rows.length) setStatus(el, 'الشيت محفوظ ✓ ' + (rv.fileName ? '(' + rv.fileName + ')' : '') + ' — ' + rv.rows.length + ' سطر', 'ok');
+    else setStatus(el, '', '');
+  }
+  async function rvOpen(){
+    if(!currentBranch){ showToast('اختار الفرع الأول.'); return; }
+    var local = rvLoadLocal();
+    rv = rvNormalize(local);
+    rvBranchSelValue = 'all';
+    rvLimit = 40;
+    $r('rvSearch').value = '';
+    rvShowBody();
+    rvFillBranches();
+    rvRender();
+    setStatus($r('rvStatus'), rv.rows.length ? 'اكتب الكود أو اختار فرع.' : '', '');
+    setStatus($r('rvUploadStatus'), '', '');
+    switchScreen('screen-recv');
+    // مزامنة من السحابة (لو في نسخة أحدث من جهاز تاني) + أحدث مخزون
+    try{
+      if(typeof db !== 'undefined' && db){
+        var bid = currentBranch.id;
+        var bd = await loadBranchData(bid);
+        if(!currentBranch || currentBranch.id !== bid) return;
+        if(bd && bd.stock && Array.isArray(bd.stock.summary) && !rvStockTimer){
+          stockSummary = bd.stock.summary;
+          try{ rebuildStockTotalsMap(); }catch(e){}
+          rvMap = null;
+        }
+        var remote = bd && bd.recv;
+        if(remote && Array.isArray(remote.rows) && !rvSaveTimer && (Number(remote.updatedAt) || 0) > (Number(rv.updatedAt) || 0)){
+          rv = rvNormalize(remote);
+          rvSaveLocal();
+        }
+        var ae = document.activeElement;
+        if(!(ae && ae.closest && ae.closest('.rv-row'))){
+          rvShowBody(); rvFillBranches(); rvRender();
+        }
+      }
+    }catch(e){ console.error('recv open sync:', e); }
+  }
+
+  /* ---------- تنزيل إكسيل ---------- */
+  function rvExport(){
+    if(!rv.rows.length){ showToast('مفيش شيت مرفوع.'); return; }
+    var list = rvSummaryRows();
+    var bf = rvBranchFilter();
+    var aoa = [['الفرع', 'الكود', 'المقاس', 'الدبارتمنت', 'السعر قبل السيل', 'السعر بعد السيل', 'الكمية', 'Floor', 'Stock', 'الفرق', 'الحالة', 'ملاحظة']];
+    list.forEach(function(i){
+      var r = rv.rows[i], d = rvDone(i), diff = r.q - d.f - d.k;
+      aoa.push([r.src, r.c, r.s, r.dp, r.p1, r.p2, r.q, d.f, d.k, diff, diff === 0 ? 'ترصيد' : (diff > 0 ? 'عجز' : 'زيادة'), r.m ? 'مقاس مضاف' : '']);
+    });
+    var ws = XLSX.utils.aoa_to_sheet(aoa);
+    var wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'استلام تحويلات');
+    XLSX.writeFile(wb, 'receive_transfers' + (bf ? '_' + bf.replace(/[^\w\-]+/g, '_') : '') + '.xlsx');
+  }
+
+  /* ---------- ربط الأحداث ---------- */
+  var openBtn = $r('openRecvBtn');
+  if(openBtn) openBtn.addEventListener('click', rvOpen);
+  var back = $r('rvBackBtn');
+  if(back) back.addEventListener('click', function(){ switchScreen('screen-dashboard'); rvRefreshDashboardStock(); rvCardStatus(); });
+  var fi = $r('rvFileInput');
+  if(fi) fi.addEventListener('change', function(e){ var f = e.target.files && e.target.files[0]; if(f) rvHandleFile(f); });
+  var uc = $r('rvUploadCard');
+  if(uc){
+    ['dragover', 'dragenter'].forEach(function(n){ uc.addEventListener(n, function(e){ e.preventDefault(); }); });
+    uc.addEventListener('drop', function(e){ e.preventDefault(); var f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]; if(f) rvHandleFile(f); });
+  }
+  var nb = $r('rvNewSheetBtn');
+  if(nb) nb.addEventListener('click', function(){
+    $r('rvUploadCard').style.display = 'block';
+    $r('rvUploadCard').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  });
+  var cb = $r('rvClearBtn');
+  if(cb) cb.addEventListener('click', function(){
+    if(!currentBranch){ showToast('اختار الفرع الأول.'); return; }
+    if(!confirm('هتمسح شيت استلام التحويلات وأرقام Floor/Stock المسجلة من فرع ' + currentBranch.name + '.\nالمخزون اللي اتزود قبل كده هيفضل زي ما هو.\n\nمتأكد؟')) return;
+    rv = { rows: [], done: {}, fileName: '', uploadedAt: '', updatedAt: Date.now() };
+    rvPersist();
+    rvShowBody(); rvFillBranches(); rvRender();
+    setStatus($r('rvStatus'), '', '');
+    setStatus($r('rvUploadStatus'), 'اتمسح ✓ — ارفع شيت جديد.', 'ok');
+    rvCardStatus();
+  });
+  var eb = $r('rvExportBtn');
+  if(eb) eb.addEventListener('click', rvExport);
+  var bs = $r('rvBranchSel');
+  if(bs) bs.addEventListener('change', function(){ rvBranchSelValue = bs.value; rvLimit = 40; rvRender(); });
+  var si = $r('rvSearch');
+  if(si){
+    si.addEventListener('input', function(){ rvLimit = 40; rvRender(); });
+    si.addEventListener('keydown', function(e){
+      if(e.key === 'Enter'){
+        e.preventDefault();
+        var first = $r('rvResults').querySelector('.rv-row input[type="number"]');
+        if(first){ first.focus(); first.select(); }
+      }
+    });
+  }
+})();
 
 })();
 </script>
