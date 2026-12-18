@@ -8139,15 +8139,25 @@ function tgtCompute(){
     return { s, left, days: s.days > 0 ? s.days : wd, start: s.startDay > 0 ? s.startDay : 0, leave: s.leave > 0 ? s.leave : 0, amt, qty, rc };
   });
   const leavers = rows.filter(r=> r.left), active = rows.filter(r=> !r.left);
-  const locked = leavers.reduce((t,r)=> t + r.amt, 0);
+  // تارجت التارك بيتحسب بالتناسب مع يوم خروجه من الشهر (أيام الشهر الفعلية) ومالوش علاقة بأيام الإجازة
+  const _ym0 = tgt.meta && tgt.meta.ym, _now0 = new Date();
+  const _dim0 = new Date(_ym0 ? Math.floor(_ym0 / 100) : _now0.getFullYear(), _ym0 ? (_ym0 % 100) : (_now0.getMonth() + 1), 0).getDate();
+  const _sumAll = rows.reduce((t,r)=> t + r.days, 0);
+  const _baseDaily = _sumAll > 0 ? (tgt.branchTarget || 0) / _sumAll : 0;
+  leavers.forEach(r=>{
+    const ld = Math.max(1, Math.min(_dim0, r.s.leftDay || today));
+    r.leftAt = ld; r.dim = _dim0; r.baseTarget = _baseDaily * r.days;
+    r.target = r.baseTarget * ld / _dim0;
+  });
+  const locked = leavers.reduce((t,r)=> t + r.target, 0);
   const pool = Math.max(0, (tgt.branchTarget || 0) - locked);
   const sumDays = active.reduce((t,r)=> t + r.days, 0);
   const daily = sumDays > 0 ? pool / sumDays : 0;
   rows.forEach(r=>{
-    if(r.left){ r.target = r.amt; r.daily = 0; r.exp = r.amt; }
+    if(r.left){ r.daily = r.target / r.leftAt; r.exp = r.target; r.el = r.leftAt; }
     else { r.daily = daily; r.target = daily * r.days; const el = r.start > 0 ? Math.max(0, Math.min(r.days, today - r.start - r.leave)) : Math.max(0, Math.min(r.days, wd, today - off - r.leave)); r.el = el; r.exp = daily * el; }
-    r.mp = (!r.left && r.target > 0) ? r.amt / r.target * 100 : null;
-    r.dp = (!r.left && r.exp > 0) ? r.amt / r.exp * 100 : null;
+    r.mp = r.target > 0 ? r.amt / r.target * 100 : null;
+    r.dp = r.exp > 0 ? r.amt / r.exp * 100 : null;
     r.upt = r.rc > 0 ? r.qty / r.rc : null;
     r.atv = r.rc > 0 ? r.amt / r.rc : null;
   });
@@ -8218,7 +8228,7 @@ function tgtRender(){
       C.unmatched.map(u=> escapeHtml(u.name) + ' (' + tgtF(u.amt) + ') <button type="button" data-add-name="' + escapeAttr(u.name) + '">إضافة</button>').join(' ') + '</div>';
   }
   if(C.active.length === 0 && tgt.sellers.length) warn += '<div class="tgt-warn">كل البائعين تاركين العمل — مفيش حد يتوزع عليه الباقي.</div>';
-  if(tgt.meta && !tgt.meta.hasDates && C.leavers.length) warn += '<div class="tgt-warn">الشيت مفيهوش عمود تاريخ — تارجت التارك بيتثبّت بإجمالي اللي حققه في الشيت كله مش لحد يوم خروجه.</div>';
+  if(tgt.meta && !tgt.meta.hasDates && C.leavers.length) warn += '<div class="tgt-warn">الشيت مفيهوش عمود تاريخ — محقق التارك بيتحسب بإجمالي الشيت كله مش لحد يوم خروجه (تارجته لسه بيتحسب لحد يوم خروجه).</div>';
   $('tgtWarn').innerHTML = warn;
 
   // ربط الأعمدة
@@ -8248,10 +8258,10 @@ function tgtRender(){
       '<td class="nm">' + escapeHtml(r.s.name) + '</td>' +
       '<td><div class="tgt-seg"><button type="button" data-act="active" class="' + (r.left ? '' : 'on') + '">مستمر</button><button type="button" data-act="left" class="' + (r.left ? 'on off' : '') + '">ترك العمل</button></div>' +
         (r.left ? '<div class="tgt-leftday">حتى يوم <input data-role="leftDay" inputmode="numeric" value="' + (r.s.leftDay || '') + '"></div>' : '') + '</td>' +
-      '<td>' + (r.left ? '—' : '<input class="tgt-in" data-role="days" inputmode="numeric" value="' + r.days + '">') + '</td>' +
-      '<td class="num"><b>' + tgtF(r.target) + '</b>' + (r.left ? '<div style="font-size:10.5px;">(مثبّت)</div>' : '') + '</td>' +
-      '<td class="num">' + (r.left ? '—' : tgtF(r.daily)) + '</td>' +
-      '<td class="num">' + (r.left ? '—' : tgtF(r.exp)) + '</td>' +
+      '<td>' + (r.left ? (r.leftAt + ' يوم') : '<input class="tgt-in" data-role="days" inputmode="numeric" value="' + r.days + '">') + '</td>' +
+      '<td class="num"><b>' + tgtF(r.target) + '</b>' + (r.left ? '<div style="font-size:10.5px;">(' + tgtF(r.baseTarget) + ' × ' + r.leftAt + ' ÷ ' + r.dim + ' يوم)</div>' : '') + '</td>' +
+      '<td class="num">' + tgtF(r.daily) + '</td>' +
+      '<td class="num">' + tgtF(r.exp) + '</td>' +
       '<td class="num"><b>' + tgtF(r.amt) + '</b></td>' +
       '<td>' + tgtPill(r.mp, 'm') + '</td><td>' + tgtPill(r.dp, 'd') + '</td>' +
       '<td class="num">' + tgtF(r.upt, 2) + '</td><td class="num">' + tgtF(r.atv, 0) + '</td>' +
@@ -8320,17 +8330,25 @@ function tgtComputeWeek(){
     return { s, left, days: s.wDays > 0 ? s.wDays : wWork, leave: s.wLeave > 0 ? s.wLeave : 0, amt, qty, rc };
   });
   const leavers = rows.filter(r=> r.left), active = rows.filter(r=> !r.left);
-  const locked = leavers.reduce((t,r)=> t + r.amt, 0);
+  const _sumAllW = rows.reduce((t,r)=> t + r.days, 0);
+  const _baseDailyW = _sumAllW > 0 ? (tgt.weekTarget || 0) / _sumAllW : 0;
+  leavers.forEach(r=>{
+    const ld = r.s.leftDay || today;
+    const wdl = Math.max(0, Math.min(R.len, ld - R.ws + 1));
+    r.leftAt = ld; r.baseTarget = _baseDailyW * r.days;
+    r.target = r.baseTarget * wdl / R.len;
+  });
+  const locked = leavers.reduce((t,r)=> t + r.target, 0);
   const pool = Math.max(0, (tgt.weekTarget || 0) - locked);
   const sumDays = active.reduce((t,r)=> t + r.days, 0);
   const daily = sumDays > 0 ? pool / sumDays : 0;
   rows.forEach(r=>{
-    if(r.left){ r.target = r.amt; r.daily = 0; r.exp = r.amt; r.el = 0; }
+    if(r.left){ const wdl = Math.max(1, Math.min(R.len, r.leftAt - R.ws + 1)); r.daily = r.target / wdl; r.exp = r.target; r.el = 0; }
     else { r.daily = daily; r.target = daily * r.days; r.el = Math.max(0, Math.min(r.days, elapsedW - r.leave)); r.exp = daily * r.el;
       // الأيام المتبقية (للشرائح): زي الشهري، أيام الفترة اللي لسه جاية بعد خصم إجازة البائع
       r.rem = Math.max(0, r.days - Math.max(0, passedW - wOff - r.leave)); }
-    r.mp = (!r.left && r.target > 0) ? r.amt / r.target * 100 : null;
-    r.dp = (!r.left && r.exp > 0) ? r.amt / r.exp * 100 : null;
+    r.mp = r.target > 0 ? r.amt / r.target * 100 : null;
+    r.dp = r.exp > 0 ? r.amt / r.exp * 100 : null;
     r.upt = r.rc > 0 ? r.qty / r.rc : null;
     r.atv = r.rc > 0 ? r.amt / r.rc : null;
   });
@@ -8384,7 +8402,7 @@ function tgtWeekShares(){
   return sh;
 }
 function tgtComputeWeekPct(SH){
-  const R = tgtWeekRange(), today = tgtToday(), cur = Math.min(today, R.we);
+  const R = tgtWeekRange(), today = tgtToday(), cur = Math.min(today, R.we), mi = tgtMonthInfo();
   const mc = tgtCompute(), mById = {};
   mc.rows.forEach(r=>{ mById[r.s.id] = r; });
   let sumRange = 0, sumToday = 0;
@@ -8399,14 +8417,18 @@ function tgtComputeWeekPct(SH){
     if(a) Object.keys(a.d).forEach(k=>{ const d = +k; if(d > 0 && inRange(d, maxDay)){ const v = a.d[k]; amt += v[0]; qty += v[1]; rc += v[2]; dayAmt[d] = (dayAmt[d] || 0) + v[0]; } });
     const mT = m ? m.target : 0;
     const r = { s, left, mTarget: mT, amt, qty, rc, dayAmt, dayExp:{}, days: R.len, leave: 0 };
-    if(left){ r.target = amt; r.exp = amt; r.daily = 0; r.el = 0; }
+    if(left){
+      const ld = Math.max(1, Math.min(mi.dim, s.leftDay || today)); let sTot = 0, sRng = 0;
+      for(let d = 1; d <= ld; d++){ sTot += SH[d] || 0; if(d >= R.ws && d <= R.we) sRng += SH[d] || 0; }
+      r.leftAt = ld; r.target = sTot > 0 ? mT * sRng / sTot : 0; r.exp = r.target; r.daily = R.len > 0 ? r.target / R.len : 0; r.el = 0;
+    }
     else {
       r.target = mT * sumRange / 100; r.exp = mT * sumToday / 100;
       for(let d = R.ws; d <= R.we; d++) r.dayExp[d] = mT * (SH[d] || 0) / 100;
       r.daily = R.len > 0 ? r.target / R.len : 0; r.el = Math.max(0, cur - R.ws + 1); r.rem = remDays;
     }
-    r.mp = (!r.left && r.target > 0) ? r.amt / r.target * 100 : null;
-    r.dp = (!r.left && r.exp > 0) ? r.amt / r.exp * 100 : null;
+    r.mp = r.target > 0 ? r.amt / r.target * 100 : null;
+    r.dp = r.exp > 0 ? r.amt / r.exp * 100 : null;
     r.upt = r.rc > 0 ? r.qty / r.rc : null;
     r.atv = r.rc > 0 ? r.amt / r.rc : null;
     return r;
@@ -8434,9 +8456,9 @@ function tgtWkTableHtml(C){
   C.rows.forEach((r, i)=>{
     h += '<tr class="' + (r.left ? 'left' : '') + '" data-id="' + r.s.id + '"><td>' + (i + 1) + '</td><td class="nm">' + escapeHtml(r.s.name) + '</td>' +
       '<td>' + (r.left ? '🚪 ترك العمل (حتى يوم ' + (r.s.leftDay || C.cur) + ')' : 'مستمر') + '</td>' +
-      '<td class="num">' + (r.left ? '—' : tgtF(r.mTarget)) + '</td><td class="num">' + (r.left ? '—' : tgtF(W.sumRange, 2) + '%') + '</td>' +
-      '<td class="num"><b>' + tgtF(r.target) + '</b>' + (r.left ? '<div style="font-size:10.5px;">(مثبّت)</div>' : '') + '</td>' +
-      '<td class="num">' + (r.left ? '—' : tgtF(r.exp)) + '</td><td class="num"><b>' + tgtF(r.amt) + '</b></td>' +
+      '<td class="num">' + tgtF(r.mTarget) + '</td><td class="num">' + (r.left ? '—' : tgtF(W.sumRange, 2) + '%') + '</td>' +
+      '<td class="num"><b>' + tgtF(r.target) + '</b>' + (r.left ? '<div style="font-size:10.5px;">(ثابت لحد يوم ' + r.leftAt + ')</div>' : '') + '</td>' +
+      '<td class="num">' + tgtF(r.exp) + '</td><td class="num"><b>' + tgtF(r.amt) + '</b></td>' +
       '<td>' + tgtPill(r.mp, 'm') + '</td><td>' + tgtPill(r.dp, 'd') + '</td>' +
       '<td class="num">' + tgtF(r.upt, 2) + '</td><td class="num">' + tgtF(r.atv, 0) + '</td><td class="num">' + tgtF(r.rc) + '</td><td class="num">' + tgtF(r.qty) + '</td></tr>';
   });
@@ -8520,9 +8542,9 @@ function tgtRenderWeek(){
       '<td>' + (r.left ? '🚪 ترك العمل (حتى يوم ' + (r.s.leftDay || C.cur) + ')' : 'مستمر') + '</td>' +
       '<td>' + (r.left ? '—' : '<input class="tgt-in" data-wrole="wDays" inputmode="numeric" placeholder="' + C.wWork + '" value="' + (r.s.wDays || '') + '">') + '</td>' +
       '<td>' + (r.left ? '—' : '<input class="tgt-in" data-wrole="wLeave" inputmode="numeric" placeholder="0" value="' + (r.leave || '') + '">') + '</td>' +
-      '<td class="num"><b>' + tgtF(r.target) + '</b>' + (r.left ? '<div style="font-size:10.5px;">(مثبّت)</div>' : '') + '</td>' +
-      '<td class="num">' + (r.left ? '—' : tgtF(r.daily)) + '</td>' +
-      '<td class="num">' + (r.left ? '—' : tgtF(r.exp)) + '</td>' +
+      '<td class="num"><b>' + tgtF(r.target) + '</b>' + (r.left ? '<div style="font-size:10.5px;">(ثابت لحد يوم ' + r.leftAt + ')</div>' : '') + '</td>' +
+      '<td class="num">' + tgtF(r.daily) + '</td>' +
+      '<td class="num">' + tgtF(r.exp) + '</td>' +
       '<td class="num"><b>' + tgtF(r.amt) + '</b></td>' +
       '<td>' + tgtPill(r.mp, 'm') + '</td><td>' + tgtPill(r.dp, 'd') + '</td>' +
       '<td class="num">' + tgtF(r.upt, 2) + '</td><td class="num">' + tgtF(r.atv, 0) + '</td>' +
@@ -8541,7 +8563,7 @@ function tgtRenderWeek(){
   tgtRenderOffers(null, { elId:'tgtWkOffers', src: tgtWeekOffersSrc(R), salesFn: tgtWeekSales(R),
     missMsg: tgt.meta ? 'تقرير الأوفرات الأسبوعي محتاج الشيت يكون فيه عمود Offer Name أو Discount (%) وعمود التاريخ — ولو الشيت اترفع قبل إضافة التارجت الأسبوعي ارفعه تاني.' : 'ارفع الشيت عشان يظهر تقرير الأوفرات.' });
   tgtRenderTiers(C, { elId:'tgtWkTiers', noGauge:true, tLabel:'التارجت الأسبوعي', brName:'الفرع (إجمالي الأسبوع)',
-    note:'كل خانة: (1) المبيعات المطلوبة للوصول للنسبة = التارجت الأسبوعي × النسبة، (2) المتبقي عن المحقق في الفترة، (3) المطلوب يوميًا في الأيام المتبقية. الأيام المتبقية للبائع = أيام عمله في الفترة − الأيام اللي عدّت (بعد خصم إجازته)، وللفرع = أيام الفترة المحسوبة − الأيام اللي عدّت. لو الفترة خلصت بيظهر "انتهت الأيام". البائعين التاركين مش داخلين (تارجتهم مثبّت).' });
+    note:'كل خانة: (1) المبيعات المطلوبة للوصول للنسبة = التارجت الأسبوعي × النسبة، (2) المتبقي عن المحقق في الفترة، (3) المطلوب يوميًا في الأيام المتبقية. الأيام المتبقية للبائع = أيام عمله في الفترة − الأيام اللي عدّت (بعد خصم إجازته)، وللفرع = أيام الفترة المحسوبة − الأيام اللي عدّت. لو الفترة خلصت بيظهر "انتهت الأيام". البائعين التاركين تارجتهم ثابت لحد يوم خروجهم.' });
   tgtRenderDash(C, { elId:'tgtWkDash', B: WT, todayLbl: C.cur, tLabel:'التارجت الأسبوعي', weekly:true });
   tgtRenderOffersDash(C, { elId:'tgtWkOffersDashBox', src: tgtWeekOffersSrc(R), salesFn: tgtWeekSales(R) });
   uxEnhance($('tgtPaneWeek'), 'tw', '');
@@ -8792,10 +8814,10 @@ function tgtRenderDash(C, opt){
   out += '<div class="tgt-card wide"><h4>📈 المحقق مقابل التارجت والمفروض لحد اليوم</h4>' +
     sorted.map(x=>{
       const w = Math.min(100, x.amt / scale * 100);
-      const cls = x.left ? 'y' : (x.dp == null ? '' : (x.dp >= 100 ? '' : (x.dp >= 80 ? 'y' : 'r')));
+      const cls = (x.dp == null ? '' : (x.dp >= 100 ? '' : (x.dp >= 80 ? 'y' : 'r')));
       return '<div class="tgt-bar-row"><div class="nm" title="' + escapeAttr(x.s.name) + '">' + escapeHtml(x.s.name) + (x.left ? ' 🚪' : '') + '</div>' +
         '<div class="tgt-track"><div class="tgt-fill ' + cls + '" style="width:' + w.toFixed(1) + '%"></div>' +
-        (x.left ? '' : '<div class="tgt-tick ex" style="left:' + Math.min(100, x.exp / scale * 100).toFixed(1) + '%"></div>') +
+        ('<div class="tgt-tick ex" style="left:' + Math.min(100, x.exp / scale * 100).toFixed(1) + '%"></div>') +
         '<div class="tgt-tick" style="left:calc(' + Math.min(100, x.target / scale * 100).toFixed(1) + '% - 1px)"></div></div>' +
         '<div class="val">' + tgtF(x.amt) + ' / ' + tgtF(x.target) + '</div></div>';
     }).join('') +
@@ -9234,7 +9256,7 @@ async function tgtOpen(){
 function tgtExportWeek(){
   const C = tgtComputeWeek(), R = C.R;
   const data = [['اسم البائع','الحالة','أيام العمل','أيام الإجازة','التارجت الأسبوعي','التارجت اليومي','المفروض لحد اليوم ' + C.cur,'المحقق','النسبة الأسبوعية %','النسبة اليومية %','UPT','ATV','الفواتير','القطع']];
-  C.rows.forEach(r=> data.push([r.s.name, r.left ? 'ترك العمل (حتى يوم ' + (r.s.leftDay || C.cur) + ')' : 'مستمر', r.left ? '' : r.days, r.leave || '', Math.round(r.target), r.left ? '' : Math.round(r.daily), r.left ? '' : Math.round(r.exp), Math.round(r.amt), r.mp == null ? '' : Math.round(r.mp * 10) / 10, r.dp == null ? '' : Math.round(r.dp * 10) / 10, r.upt == null ? '' : Math.round(r.upt * 100) / 100, r.atv == null ? '' : Math.round(r.atv), r.rc, r.qty]));
+  C.rows.forEach(r=> data.push([r.s.name, r.left ? 'ترك العمل (حتى يوم ' + (r.s.leftDay || C.cur) + ')' : 'مستمر', r.left ? '' : r.days, r.leave || '', Math.round(r.target), Math.round(r.daily), Math.round(r.exp), Math.round(r.amt), r.mp == null ? '' : Math.round(r.mp * 10) / 10, r.dp == null ? '' : Math.round(r.dp * 10) / 10, r.upt == null ? '' : Math.round(r.upt * 100) / 100, r.atv == null ? '' : Math.round(r.atv), r.rc, r.qty]));
   const BR = C.br; data.push([]); data.push(['الفرع (إجمالي الأسبوع ' + R.ws + '→' + R.we + ')', '', C.wWork, '', Math.round(BR.target), Math.round(BR.daily), Math.round(BR.exp), Math.round(BR.amt), BR.mp == null ? '' : Math.round(BR.mp * 10) / 10, BR.dp == null ? '' : Math.round(BR.dp * 10) / 10, BR.upt == null ? '' : Math.round(BR.upt * 100) / 100, BR.atv == null ? '' : Math.round(BR.atv), BR.rc, BR.qty]);
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(data), 'Weekly Target');
@@ -9278,7 +9300,7 @@ function tgtExport(){
   if(tgtTab === 'week'){ tgtExportWeek(); return; }
   const C = tgtCompute();
   const data = [['اسم البائع','الحالة','أيام العمل','يبدأ من يوم','أيام الإجازة','التارجت الشهري','التارجت اليومي','المفروض لحد اليوم ' + C.today,'المحقق','النسبة الشهرية %','النسبة اليومية %','UPT','ATV','الفواتير','القطع']];
-  C.rows.forEach(r=> data.push([r.s.name, r.left ? 'ترك العمل (حتى يوم ' + (r.s.leftDay || C.today) + ')' : 'مستمر', r.left ? '' : r.days, r.start || '', r.leave || '', Math.round(r.target), r.left ? '' : Math.round(r.daily), r.left ? '' : Math.round(r.exp), Math.round(r.amt), r.mp == null ? '' : Math.round(r.mp * 10) / 10, r.dp == null ? '' : Math.round(r.dp * 10) / 10, r.upt == null ? '' : Math.round(r.upt * 100) / 100, r.atv == null ? '' : Math.round(r.atv), r.rc, r.qty]));
+  C.rows.forEach(r=> data.push([r.s.name, r.left ? 'ترك العمل (حتى يوم ' + (r.s.leftDay || C.today) + ')' : 'مستمر', r.left ? '' : r.days, r.start || '', r.leave || '', Math.round(r.target), Math.round(r.daily), Math.round(r.exp), Math.round(r.amt), r.mp == null ? '' : Math.round(r.mp * 10) / 10, r.dp == null ? '' : Math.round(r.dp * 10) / 10, r.upt == null ? '' : Math.round(r.upt * 100) / 100, r.atv == null ? '' : Math.round(r.atv), r.rc, r.qty]));
   const BR = C.br; data.push([]); data.push(['الفرع (إجمالي الشيت)', '', BR.dim, '', '', Math.round(BR.target), Math.round(BR.daily), Math.round(BR.exp), Math.round(BR.amt), BR.mp == null ? '' : Math.round(BR.mp * 10) / 10, BR.dp == null ? '' : Math.round(BR.dp * 10) / 10, BR.upt == null ? '' : Math.round(BR.upt * 100) / 100, BR.atv == null ? '' : Math.round(BR.atv), BR.rc, BR.qty]);
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(data), 'Target');
@@ -9504,7 +9526,14 @@ $('tgtTable') && $('tgtTable').addEventListener('click', (event)=>{
   const s = tgt.sellers.find(x=> x.id === tr.getAttribute('data-id')); if(!s) return;
   const act = btn.getAttribute('data-act');
   if(act === 'active'){ s.status = 'active'; }
-  else if(act === 'left'){ if(s.status === 'left') return; s.status = 'left'; s.leftDay = s.leftDay || tgtToday(); }
+  else if(act === 'left'){
+    if(s.status === 'left') return;
+    const _mi = tgtMonthInfo(), _def = s.leftDay || Math.min(tgtToday(), _mi.dim);
+    const _ans = prompt('آخر يوم اشتغل فيه ' + s.name + ' (رقم اليوم من الشهر 1 - ' + _mi.dim + '):', String(_def));
+    if(_ans === null) return;
+    const _n = Math.round(tgtNum(_ans));
+    if(!(_n >= 1 && _n <= _mi.dim)){ showToast('اكتب يوم صحيح من 1 لـ ' + _mi.dim); return; }
+    s.status = 'left'; s.leftDay = _n; }
   else if(act === 'del'){ if(!confirm('حذف ' + s.name + ' من القائمة؟')) return; tgt.sellers = tgt.sellers.filter(x=> x.id !== s.id); }
   tgtPersist(); tgtRender();
 });
@@ -9515,7 +9544,7 @@ $('tgtTable') && $('tgtTable').addEventListener('change', (event)=>{
   if(inp.getAttribute('data-role') === 'days') s.days = n > 0 ? n : null;
   if(inp.getAttribute('data-role') === 'startDay') s.startDay = (n >= 1 && n <= 31) ? n : 0;
   if(inp.getAttribute('data-role') === 'leave') s.leave = (n >= 1 && n <= 31) ? n : 0;
-  if(inp.getAttribute('data-role') === 'leftDay') s.leftDay = (n >= 1 && n <= 31) ? n : (s.leftDay || tgtToday());
+  if(inp.getAttribute('data-role') === 'leftDay') s.leftDay = (n >= 1 && n <= tgtMonthInfo().dim) ? n : (s.leftDay || tgtToday());
   tgtPersist(); tgtRender();
 });
 
