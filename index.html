@@ -484,13 +484,6 @@ html body #uploadCardTarget{ --c:#fbbf24; --c2:#fef3c7; --emoji:'🎯'; }
 html body #uploadCardRecv{ --c:#22d3ee; --c2:#a5f3fc; --emoji:'📥'; }
 
 
-/* featured: Target */
-html body :is(#uploadCardTarget){ grid-column:1 / -1; min-height:178px; padding:26px 28px 22px;
-  background:radial-gradient(520px 260px at 0% 0%, color-mix(in srgb,var(--c) 30%, transparent), transparent 70%), radial-gradient(420px 240px at 100% 100%, rgba(129,140,248,.28), transparent 70%), linear-gradient(120deg, rgba(255,255,255,.09), rgba(255,255,255,.02)); }
-html body :is(#uploadCardTarget) h3{ font-size:28px; }
-html body :is(#uploadCardTarget) .upload-btn{ align-self:flex-start; width:auto; min-width:270px; }
-html body :is(#uploadCardTarget)::after{ font-size:190px; opacity:.07; }
-html body :is(#uploadCardTarget):hover{ transform:translateY(-6px) scale(1.012); }
 
 
 /* ===== MOBILE (home tiles) ===== */
@@ -503,9 +496,6 @@ html body :is(#uploadCardTarget):hover{ transform:translateY(-6px) scale(1.012);
   html body :is(#uploadCardReports,#uploadCardTransfers,#uploadCardLabel,#uploadCardLastPrice,#uploadCardMapCheck,#uploadCardMoneyMap,#uploadCardCount,#uploadCardTurnover,#uploadCardOrders,#uploadCardTarget,#uploadCardRecv) h3{ font-size:18px; }
   html body :is(#uploadCardReports,#uploadCardTransfers,#uploadCardLabel,#uploadCardLastPrice,#uploadCardMapCheck,#uploadCardMoneyMap,#uploadCardCount,#uploadCardTurnover,#uploadCardOrders,#uploadCardTarget,#uploadCardRecv) .upload-btn{ padding:11px 14px; font-size:13px; border-radius:13px; }
   html body :is(#uploadCardReports,#uploadCardTransfers,#uploadCardLabel,#uploadCardLastPrice,#uploadCardMapCheck,#uploadCardMoneyMap,#uploadCardCount,#uploadCardTurnover,#uploadCardOrders,#uploadCardTarget,#uploadCardRecv) .upload-btn::before{ width:24px; height:24px; font-size:13px; }
-  html body :is(#uploadCardTarget){ padding:18px 16px 14px; }
-  html body :is(#uploadCardTarget) h3{ font-size:22px; }
-  html body :is(#uploadCardTarget) .upload-btn{ align-self:stretch; width:100%; min-width:0; }
 }
 
 /* back buttons */
@@ -544,7 +534,6 @@ html body :is(#uploadCardReports,#uploadCardTransfers,#uploadCardLabel,#uploadCa
   animation-play-state:paused;
   transform:translateY(-7px) scale(1.015);
 }
-html body :is(#uploadCardTarget):hover{ transform:translateY(-6px) scale(1.012); }
 
 /* ============================================================
    2) LOGIN — تجربة دخول فخمة وحركة قوية
@@ -1997,11 +1986,14 @@ service cloud.firestore {
     .rv-tbl td.rv-prc{font-size:13px;font-weight:700;color:#475569;white-space:nowrap;line-height:1.5;}
     .rv-tbl td.rv-prc b{font-size:15px;color:#1e293b;} .rv-tbl td.rv-prc b.sale{color:#047857;}
     .rv-tbl td.rv-mt{background:#f8fafc;}
+    .rv-tbl tr.rv-g1 td:not(.cnt-result){background:#fb923c;}
+    .rv-tbl tr.rv-g1 td.rv-src{color:#431407;}
+    .rv-tbl tr.rv-g1 td.rv-prc, .rv-tbl tr.rv-g1 td.rv-prc b, .rv-tbl tr.rv-g1 td.rv-my small{color:#1c1917;}
     .rv-man{display:block;font-size:10px;font-weight:800;color:#b45309;}
     .rv-addbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px;}
     .rv-addform{align-items:center;gap:8px;flex-wrap:wrap;}
     .rv-plus{width:38px;height:38px;border-radius:50%;background:#0f766e;color:#fff;font-size:22px;font-weight:900;line-height:1;}
-    .rv-tbl td.rv-dp{font-size:13px;font-weight:700;color:#64748b;}
+    .rv-tbl td.rv-dp{font-size:22px;font-weight:900;color:#000;font-family:'Cairo',sans-serif;}
     .rv-tbl td.rv-my{font-size:18px;color:#0f172a;}
     .rv-tbl td.rv-my small{display:block;font-size:11px;font-weight:800;color:#047857;margin-top:2px;}
     .rv-tbl td.rv-my.flash{background:#dcfce7;}
@@ -2731,7 +2723,7 @@ let liveSyncSections = null; // الشيتات نفسها
 function applyCloudSections(out){
   if(!out) return;
   let touched = false;
-  if(out.stock && Array.isArray(out.stock.summary)){
+  if(out.stock && Array.isArray(out.stock.summary) && !(rvStockDirtyUntil && Date.now() < rvStockDirtyUntil)){
     stockSummary = out.stock.summary; rebuildStockTotalsMap(); touched = true;
   }
   if(out.sales && Array.isArray(out.sales.rows)){ salesRows = out.sales.rows; touched = true; }
@@ -2768,6 +2760,7 @@ function applyCloudSections(out){
 }
 
 let lastSectionsSig = '';
+let rvStockDirtyUntil = 0;
 function startLiveSync(){
   stopLiveSync();
   const id = currentBranch ? currentBranch.id : '';
@@ -9902,7 +9895,7 @@ try{ localStorage.removeItem(mapCheckDBKey()); }catch(e){}
   }
   function rvNormalize(o){
     var r = { rows: [], done: {}, fileName: '', uploadedAt: '', updatedAt: 0 };
-    if(o && Array.isArray(o.rows)) r.rows = o.rows.map(function(x){ if(x && typeof x.src === 'string') x.src = rvSrcName(x.src); return x; });
+    if(o && Array.isArray(o.rows)) r.rows = o.rows.map(function(x){ if(x && typeof x.src === 'string'){ var nn = /^\d{5}$/.test(x.src) ? Number(x.src) : x.src; x.src = rvSrcName(nn); } return x; });
     if(o && o.done && typeof o.done === 'object') r.done = o.done;
     if(o){ r.fileName = o.fileName || ''; r.uploadedAt = o.uploadedAt || ''; r.updatedAt = Number(o.updatedAt) || 0; }
     return r;
@@ -10005,6 +9998,7 @@ try{ localStorage.removeItem(mapCheckDBKey()); }catch(e){}
     return t;
   }
   function rvApplyDelta(code, size, dept, delta){
+    rvStockDirtyUntil = Date.now() + 6000;
     var map = rvStockMap();
     var key = String(code).toUpperCase();
     var rec = map.get(key);
@@ -10032,6 +10026,7 @@ try{ localStorage.removeItem(mapCheckDBKey()); }catch(e){}
     rvStockTimer = setTimeout(async function(){
       rvStockTimer = null;
       if(!bid || typeof db === 'undefined' || !db) return;
+      rvStockDirtyUntil = Date.now() + 4000;
       var ok = await saveSection(bid, 'stock', { uploadedAt: new Date().toISOString(), summary: stockSummary });
       var st = $r('rvStatus');
       if(!ok && st) setStatus(st, 'المخزون اتزود هنا لكن مااتحفظش على السحابة' + (typeof saveErrHint === 'function' ? saveErrHint() : ''), 'err');
@@ -10063,18 +10058,19 @@ try{ localStorage.removeItem(mapCheckDBKey()); }catch(e){}
         var parsed = rvParseRows(rows);
         if(!parsed.rows.length){ setStatus(st, 'مفيش بيانات صالحة اتقرت من الملف.', 'err'); return; }
         var hasDone = Object.keys(rv.done || {}).length > 0;
-        if(hasDone && !confirm('في استلام متسجل من شيت قبل كده.\nرفع شيت جديد هيمسح أرقام Floor/Stock المسجلة هنا (والمخزون اللي اتزود قبل كده هيفضل زي ما هو).\n\nمتأكد إنك عايز تستمر؟')){
+        if(hasDone && !confirm('في استلام متسجل من شيت قبل كده.\nالأسطر المطابقة للشيت القديم هتحتفظ بأرقامها (من غير ما تتزود تاني)، والباقي المخزون بتاعه هيفضل زي ما هو.\n\nمتأكد إنك عايز تستمر؟')){
           setStatus(st, 'اتلغيت — الشيت الحالي لسه موجود.', 'err');
           return;
         }
-        rv = { rows: parsed.rows, done: {}, fileName: file.name, uploadedAt: new Date().toISOString(), updatedAt: Date.now() };
+        var carried = rvCarryDone(rv, parsed.rows);
+        rv = { rows: carried.rows, done: carried.done, fileName: file.name, uploadedAt: new Date().toISOString(), updatedAt: Date.now() };
         rvBranchSelValue = 'all';
         rvPersist();
         rvShowBody();
         rvFillBranches();
         $r('rvSearch').value = '';
         rvRender();
-        var msg = 'تم ✓ (' + parsed.rows.length + ' سطر — ' + rvBranches.length + ' فرع' + (parsed.filled ? ' — تم ملء ' + parsed.filled + ' خانة فاضية' : '') + ')';
+        var msg = 'تم ✓ (' + parsed.rows.length + ' سطر — ' + rvBranches.length + ' فرع' + (parsed.filled ? ' — تم ملء ' + parsed.filled + ' خانة فاضية' : '') + (carried.carried ? ' — اتحافظ على أرقام ' + carried.carried + ' سطر' : '') + ')';
         setStatus(st, msg, 'ok');
         setStatus($r('rvStatus'), msg + ' — اكتب الكود أو اختار فرع.', 'ok');
         rvCardStatus();
@@ -10087,6 +10083,39 @@ try{ localStorage.removeItem(mapCheckDBKey()); }catch(e){}
     };
     reader.onerror = function(){ setStatus(st, 'تعذر قراءة الملف.', 'err'); };
     reader.readAsArrayBuffer(file);
+  }
+
+  function rvK2(r){ return String(r.c).toUpperCase() + '|' + rvNormSize(r.s) + '|' + rvFmt(r.q); }
+  function rvK3(r){ return rvK2(r) + '|' + r.src + '|' + r.dp; }
+  function rvCarryDone(old, newRows){
+    var rows = newRows.slice(), done = {}, used = {}, carried = 0;
+    var oldRows = (old && old.rows) || [], oldDone = (old && old.done) || {};
+    var m2 = new Map(), m3 = new Map();
+    oldRows.forEach(function(r, i){
+      if(r.m || !oldDone[i]) return;
+      var a = rvK2(r), b = rvK3(r);
+      if(!m2.has(a)) m2.set(a, []); m2.get(a).push(i);
+      if(!m3.has(b)) m3.set(b, []); m3.get(b).push(i);
+    });
+    var n2 = new Map(), n3 = new Map();
+    rows.forEach(function(r){
+      var a = rvK2(r), b = rvK3(r);
+      n2.set(a, (n2.get(a) || 0) + 1); n3.set(b, (n3.get(b) || 0) + 1);
+    });
+    rows.forEach(function(r, j){
+      var o3 = m3.get(rvK3(r)), o2 = m2.get(rvK2(r)), pick = -1;
+      if(o3 && o3.length === 1 && n3.get(rvK3(r)) === 1) pick = o3[0];
+      else if(o2 && o2.length === 1 && n2.get(rvK2(r)) === 1) pick = o2[0];
+      if(pick >= 0 && !used[pick]){ used[pick] = 1; done[j] = oldDone[pick]; carried++; }
+    });
+    // مقاسات اتضافت يدوي لنفس الأكواد: تفضل زي ما هي
+    var codes = {};
+    rows.forEach(function(r){ codes[String(r.c).toUpperCase()] = 1; });
+    oldRows.forEach(function(r, i){
+      if(!r.m || !oldDone[i] || !codes[String(r.c).toUpperCase()]) return;
+      rows.push(r); done[rows.length - 1] = oldDone[i]; carried++;
+    });
+    return { rows: rows, done: done, carried: carried };
   }
 
   function rvParseRows(rows){
@@ -10241,14 +10270,16 @@ try{ localStorage.removeItem(mapCheckDBKey()); }catch(e){}
   }
   function rvCardHtml(entry){
     var code = entry.code;
+    var byBranch = (rvBranchFilter() === null);
     var idx = entry.idx.slice().sort(function(a, b){
       var ra = rv.rows[a], rb = rv.rows[b];
-      return rvSizeCmp(ra.s, rb.s) || ra.src.localeCompare(rb.src);
+      return byBranch ? (ra.src.localeCompare(rb.src) || rvSizeCmp(ra.s, rb.s)) : (rvSizeCmp(ra.s, rb.s) || ra.src.localeCompare(rb.src));
     });
-    var lines = '';
+    var lines = '', grp = -1, lastSrc = null;
     idx.forEach(function(i){
       var r = rv.rows[i], d = rvDone(i), diff = r.q - d.f - d.k;
-      lines += '<tr class="rv-row" data-i="' + i + '">'
+      if(r.src !== lastSrc){ grp++; lastSrc = r.src; }
+      lines += '<tr class="rv-row' + (byBranch && grp % 2 === 0 ? ' rv-g1' : '') + '" data-i="' + i + '">'
         + '<td class="rv-src">' + escapeHtml(r.src || '—') + '</td>'
         + '<td class="rv-prc">' + rvPriceCell(r) + '</td>'
         + '<td class="rv-my" id="rvm_' + i + '">' + rvMyCell(r) + '</td>'
@@ -10687,7 +10718,7 @@ try{ localStorage.removeItem(mapCheckDBKey()); }catch(e){}
       if(!t) return;
       var r = t.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
       var rx = ((y / r.height) - .5) * -7, ry = ((x / r.width) - .5) * 7;
-      var sc = (t.id === 'uploadCardTarget') ? 1.012 : 1.035;
+      var sc = 1.035;
       t.style.transform = 'perspective(900px) rotateX(' + rx.toFixed(2) + 'deg) rotateY(' + ry.toFixed(2) + 'deg) translateY(-8px) scale(' + sc + ')';
     }, {passive:true});
     document.addEventListener('pointerout', function(e){
