@@ -6297,7 +6297,10 @@ function populateCntPendingDD(){
 function cntSizesForCode(code){
   const entry = cntIndex.get(code);
   if(!entry) return null;
-  const depts = cntSelectedDepts().length ? cntSelectedDepts() : Array.from(entry.depts.keys());
+  // الدبارتمنتات بتاعة الكود نفسه بس (مش كل دبارتمنتات الشيت)
+  const selected = cntSelectedDepts();
+  const wanted = selected.length ? new Set(selected) : null;
+  const depts = Array.from(entry.depts.keys()).filter(d=> !wanted || wanted.has(d));
   const sizeMap = new Map(); // size -> {total, depts:Set}
   depts.forEach(d=>{
     const deptEntry = entry.depts.get(d);
@@ -6477,8 +6480,10 @@ function renderCountCard(code){
   let totalModel = 0;
   let floorTotal = 0;
   let lines = '';
+  const usedDepts = new Set();
   sortCntSizes(info.sizes).forEach(([size, s])=>{
     let deptNames = Array.from(s.depts).join(' / ');
+    s.depts.forEach(d=> usedDepts.add(d));
     s.total = s.total || 0;
     const doneKey = cntInputKey(code, size);
     const done = cntDoneRows.get(doneKey) || {};
@@ -6512,7 +6517,7 @@ function renderCountCard(code){
     + imgHtml
     + '<div>'
     + '<div class="cnt-code">'+escapeHtml(code)+'</div>'
-    + '<div class="cnt-dept">'+(info.depts.join(' / '))+'</div>'
+    + '<div class="cnt-dept">'+(Array.from(usedDepts).join(' / ') || '—')+'</div>'
     + '</div>'
     + '</div>'
     + '<table class="cnt-sizes"><thead><tr><th>المقاس</th><th>توتال</th><th>Floor</th><th>Stock</th><th>الدبارتمنت</th><th>النتيجة</th></tr></thead><tbody>'
