@@ -9595,9 +9595,9 @@ function tgtCmCtrlHtml(){
     '<button class="btn-primary" id="tgtCmChange" type="button">حفظ الكود</button></div>' +
     '<div id="tgtCmCtrlMsg" style="margin-top:6px;font-weight:800;"></div></details></div>';
 }
-/* الشريحة بتتحدد من المحقق قبل خصم 14%، والعمولة = (المحقق − 14%) × نسبة الصرف */
+/* الشريحة بتتحدد من المحقق قبل الضريبة، والعمولة = (المحقق ÷ 1.14) × نسبة الصرف */
 function tgtCmCalc(gross, target, role){
-  const net = gross * (1 - TGT_CM_TAX);
+  const net = gross / (1 + TGT_CM_TAX);
   const pct = target > 0 ? gross / target * 100 : null;
   let k = -1;
   const pr = pct == null ? null : Math.round(pct + 1e-9);   // النسبة بتتقرّب لأقرب رقم صحيح قبل تحديد الشريحة (99.5 = 100)
@@ -9625,7 +9625,7 @@ function tgtCmKpis(r, targetLabel, target, grossLabel, extra){
   return tgtCmKpi(targetLabel, tgtF(target)) + (extra || '') + tgtCmKpi(grossLabel, tgtF(r.gross)) +
     tgtCmKpi('نسبة التحقيق (قبل الضريبة)', r.pct == null ? '—' : tgtF(r.pct, 1) + '%') +
     tgtCmKpi('الشريحة / نسبة الصرف', r.k < 0 ? 'أقل من 90%' : (TGT_CM_TIERS[r.k] + '% / ' + r.rate.toFixed(2) + '%')) +
-    tgtCmKpi('الصافي بعد خصم 14%', tgtF(r.net)) +
+    tgtCmKpi('الصافي بعد الضريبة', tgtF(r.net)) +
     tgtCmKpi('💰 العمولة', tgtF(r.comm, 2), true);
 }
 function tgtRenderComm(){
@@ -9658,22 +9658,22 @@ function tgtRenderComm(){
     const r = tgtCmCalc(gross, B, role);
     kp = tgtCmKpis(r, 'تارجت الفرع ' + pLbl, B, 'المحقق بعد إضافة المرتجعات', tgtCmKpi('مرتجعات الأونلاين المضافة', tgtF(on.net, 2)));
     info = '<div class="tgt-note">إجمالي الشيت: ' + tgtF(C.totAmt, 2) + ' | مرتجعات أونلاين (سالب اتحول لموجب): ' + tgtF(on.neg, 2) + ' | تبديل بفروق أسعار (موجب): ' + tgtF(on.pos, 2) + ' | الصافي المضاف = ' + tgtF(on.net, 2) + '</div>';
-    note = TGT_CM_NAMES[role] + ': العمولة على إجمالي تارجت الفرع. المحقق بعد إضافة المرتجعات بيتقارن بالتارجت قبل خصم 14% عشان نحدد الشريحة (90 / 95 / 100 / 110 / 120)، وبعدها العمولة = (المحقق − 14%) × نسبة الصرف بتاعة الشريحة. النسبة بتتقرّب لأقرب رقم صحيح قبل تحديد الشريحة (99.5% = 100%، و94.5% = 95%). أقل من 90% مفيش عمولة. مرتجعات الأونلاين بتتعرف من الاسم في عمود البائع: أي اسم مش بادئ برقم هو اسم فرع.';
+    note = TGT_CM_NAMES[role] + ': العمولة على إجمالي تارجت الفرع. المحقق بعد إضافة المرتجعات بيتقارن بالتارجت قبل الضريبة عشان نحدد الشريحة (90 / 95 / 100 / 110 / 120)، وبعدها العمولة = (المحقق ÷ 1.14) × نسبة الصرف بتاعة الشريحة. النسبة بتتقرّب لأقرب رقم صحيح قبل تحديد الشريحة (99.5% = 100%، و94.5% = 95%). أقل من 90% مفيش عمولة. مرتجعات الأونلاين بتتعرف من الاسم في عمود البائع: أي اسم مش بادئ برقم هو اسم فرع.';
   } else if(role === 'COO'){
     const row = rows.filter(r=> r.s.name === tgtCm.who)[0];
     if(row){
       const r = tgtCmCalc(row.amt, row.target, 'COO');
       kp = tgtCmKpis(r, 'تارجتك ' + pLbl, row.target, 'المحقق بتاعك');
     }
-    note = 'STORE COORDINATOR: بتتحسب على اللي حققته إنت بس. المحقق بيتقارن بتارجتك قبل خصم 14% عشان نحدد الشريحة، وبعدها العمولة = (المحقق − 14%) × نسبة الصرف. أقل من 90% مفيش عمولة.';
+    note = 'STORE COORDINATOR: بتتحسب على اللي حققته إنت بس. المحقق بيتقارن بتارجتك قبل الضريبة عشان نحدد الشريحة، وبعدها العمولة = (المحقق ÷ 1.14) × نسبة الصرف. أقل من 90% مفيش عمولة.';
   } else {
     let tot = 0, totNet = 0;
     const list = rows.map(row=>{ const r = tgtCmCalc(row.amt, row.target, 'MER'); tot += r.comm; totNet += r.net; return { row, r }; });
-    tb = '<div class="tgt-wrap"><table class="tgt-table" style="min-width:760px;"><thead><tr><th>#</th><th>البائع / المنسق</th><th>التارجت ' + pLbl + '</th><th>المحقق</th><th>نسبة التحقيق</th><th>الشريحة</th><th>نسبة الصرف</th><th>الصافي (−14%)</th><th>العمولة</th></tr></thead><tbody>' +
+    tb = '<div class="tgt-wrap"><table class="tgt-table" style="min-width:760px;"><thead><tr><th>#</th><th>البائع / المنسق</th><th>التارجت ' + pLbl + '</th><th>المحقق</th><th>نسبة التحقيق</th><th>الشريحة</th><th>نسبة الصرف</th><th>الصافي بعد الضريبة</th><th>العمولة</th></tr></thead><tbody>' +
       list.map((x, i)=> '<tr><td>' + (i + 1) + '</td><td class="nm">' + escapeHtml(x.row.s.name) + '</td><td class="num">' + tgtF(x.row.target) + '</td><td class="num">' + tgtF(x.row.amt) + '</td><td class="num">' + (x.r.pct == null ? '—' : tgtF(x.r.pct, 1) + '%') + '</td><td>' + (x.r.k < 0 ? 'أقل من 90%' : TGT_CM_TIERS[x.r.k] + '%') + '</td><td class="num">' + (x.r.k < 0 ? '—' : x.r.rate.toFixed(2) + '%') + '</td><td class="num">' + tgtF(x.r.net) + '</td><td class="num">' + tgtF(x.r.comm, 2) + '</td></tr>').join('') +
       '</tbody><tfoot><tr><td></td><td class="nm">الإجمالي</td><td></td><td></td><td></td><td></td><td></td><td class="num">' + tgtF(totNet) + '</td><td class="num">' + tgtF(tot, 2) + '</td></tr></tfoot></table></div>';
-    kp = tgtCmKpi('عدد البائعين والمنسقين', String(list.length)) + tgtCmKpi('إجمالي الصافي بعد 14%', tgtF(totNet)) + tgtCmKpi('💰 عمولة الميرشنديزر', tgtF(tot, 2), true);
-    note = 'STORE MERCHANDIS: بتتحسب على كل بائع ومنسق مهما كانت نسبة تحقيقه. لكل واحد: المحقق بيتقارن بتارجته قبل خصم 14% عشان نحدد الشريحة، وبعدها (المحقق − 14%) × نسبة صرف الميرشنديزر بتاعة الشريحة، وفي الآخر بنجمع الكل. اللي نسبته أقل من 90% بيدي صفر، والبائعين التاركين مش داخلين في الحساب.';
+    kp = tgtCmKpi('عدد البائعين والمنسقين', String(list.length)) + tgtCmKpi('إجمالي الصافي بعد الضريبة', tgtF(totNet)) + tgtCmKpi('💰 عمولة الميرشنديزر', tgtF(tot, 2), true);
+    note = 'STORE MERCHANDIS: بتتحسب على كل بائع ومنسق مهما كانت نسبة تحقيقه. لكل واحد: المحقق بيتقارن بتارجته قبل الضريبة عشان نحدد الشريحة، وبعدها (المحقق ÷ 1.14) × نسبة صرف الميرشنديزر بتاعة الشريحة، وفي الآخر بنجمع الكل. اللي نسبته أقل من 90% بيدي صفر، والبائعين التاركين مش داخلين في الحساب.';
   }
   if(!locked) tb += tgtCmCtrlHtml();
   $('tgtCmWarn').innerHTML = warn + info;
@@ -9704,11 +9704,11 @@ function tgtRenderSim(){
     const r = tgtCmCalc(gross, T, role);
     kp = tgtCmKpi('التارجت', tgtF(T)) + tgtCmKpi('المحقق (التارجت × النسبة)', tgtF(gross)) +
       tgtCmKpi('الشريحة / نسبة الصرف', r.k < 0 ? 'أقل من 90%' : (TGT_CM_TIERS[r.k] + '% / ' + r.rate.toFixed(2) + '%')) +
-      tgtCmKpi('الصافي بعد خصم 14%', tgtF(r.net)) + tgtCmKpi('💰 العمولة', tgtF(r.comm, 2), true);
-    tb = '<div class="tgt-wrap" style="margin-top:12px;"><table class="tgt-table" style="min-width:560px;"><thead><tr><th>الشريحة</th><th>المحقق المطلوب</th><th>الصافي (−14%)</th><th>نسبة الصرف</th><th>العمولة</th></tr></thead><tbody>' +
+      tgtCmKpi('الصافي بعد الضريبة', tgtF(r.net)) + tgtCmKpi('💰 العمولة', tgtF(r.comm, 2), true);
+    tb = '<div class="tgt-wrap" style="margin-top:12px;"><table class="tgt-table" style="min-width:560px;"><thead><tr><th>الشريحة</th><th>المحقق المطلوب</th><th>الصافي بعد الضريبة</th><th>نسبة الصرف</th><th>العمولة</th></tr></thead><tbody>' +
       TGT_CM_TIERS.map((t, i)=>{ const g = T * t / 100, x = tgtCmCalc(g, T, role); return '<tr' + (i === r.k ? ' class="hit"' : '') + '><td>' + t + '%</td><td class="num">' + tgtF(g) + '</td><td class="num">' + tgtF(x.net) + '</td><td class="num">' + TGT_CM_RATES[role][i].toFixed(2) + '%</td><td class="num">' + tgtF(x.comm, 2) + '</td></tr>'; }).join('') +
       '</tbody></table></div>';
-    note = TGT_CM_NAMES[role] + ': حساب افتراضي. المحقق = التارجت × نسبة التحقيق، والنسبة بتتقرّب لأقرب رقم صحيح لتحديد الشريحة، والعمولة = (المحقق − 14%) × نسبة الصرف. الصف المظلل هو شريحتك، والباقي بيوريك العمولة لو وصلت لأي شريحة تانية. أقل من 90% مفيش عمولة.';
+    note = TGT_CM_NAMES[role] + ': حساب افتراضي. المحقق = التارجت × نسبة التحقيق، والنسبة بتتقرّب لأقرب رقم صحيح لتحديد الشريحة، والعمولة = (المحقق ÷ 1.14) × نسبة الصرف. الصف المظلل هو شريحتك، والباقي بيوريك العمولة لو وصلت لأي شريحة تانية. أقل من 90% مفيش عمولة.';
   }
   $('tgtSimKpis').innerHTML = kp;
   $('tgtSimTable').innerHTML = tb;
