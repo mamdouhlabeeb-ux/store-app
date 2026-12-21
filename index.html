@@ -1986,7 +1986,11 @@ service cloud.firestore {
     .rv-tbl td.rv-prc{font-size:13px;font-weight:700;color:#475569;white-space:nowrap;line-height:1.5;}
     .rv-tbl td.rv-prc b{font-size:15px;color:#1e293b;} .rv-tbl td.rv-prc b.sale{color:#047857;}
     .rv-tbl td.rv-mt{background:#f8fafc;}
-    .rv-tbl tr.rv-g1 td:not(.cnt-result){background:#fb923c;}
+    html body .rv-tbl, html body .rv-tbl th, html body .rv-tbl td{border-color:#000 !important;}
+    html body .rv-tbl th, html body .rv-tbl td{border:1px solid #000 !important;}
+    .rv-tbl td.rv-has, .rv-tbl tr.rv-g1 td.rv-has{background:#1e3a8a !important;color:#fff !important;}
+    .rv-tbl td.rv-has small, .rv-tbl tr.rv-g1 td.rv-has small{color:#fff !important;}
+    .rv-tbl tr.rv-g1 td:not(.cnt-result){background:#FFC000;}
     .rv-tbl tr.rv-g1 td.rv-src{color:#431407;}
     .rv-tbl tr.rv-g1 td.rv-prc, .rv-tbl tr.rv-g1 td.rv-prc b, .rv-tbl tr.rv-g1 td.rv-my small{color:#1c1917;}
     .rv-man{display:block;font-size:10px;font-weight:800;color:#b45309;}
@@ -1994,8 +1998,8 @@ service cloud.firestore {
     .rv-addform{align-items:center;gap:8px;flex-wrap:wrap;}
     .rv-plus{width:38px;height:38px;border-radius:50%;background:#0f766e;color:#fff;font-size:22px;font-weight:900;line-height:1;}
     .rv-tbl td.rv-dp{font-size:22px;font-weight:900;color:#000;font-family:'Cairo',sans-serif;}
-    .rv-tbl td.rv-my{font-size:18px;color:#0f172a;}
-    .rv-tbl td.rv-my small{display:block;font-size:11px;font-weight:800;color:#047857;margin-top:2px;}
+    html body .rv-tbl td.rv-my{font-size:22px;font-weight:900;color:#0f172a;font-family:'Cairo',sans-serif;}
+    .rv-tbl td.rv-my small{display:block;font-size:13px;font-weight:800;color:#047857;margin-top:2px;}
     .rv-tbl td.rv-my.flash{background:#dcfce7;}
     .rv-more{display:block;margin:14px auto;}
     @media (max-width:640px){ .rv-tbl td, .rv-tbl th{padding:8px 4px !important;font-size:15px !important;} .rv-tbl input{width:58px !important;} }
@@ -10260,6 +10264,9 @@ try{ localStorage.removeItem(mapCheckDBKey()); }catch(e){}
     rv.rows.forEach(function(r, i){ if(r.c.toUpperCase() === cu) t += rvDone(i).a; });
     return t;
   }
+  function rvHas(n){ return n > 0 ? ' rv-has' : ''; }
+  function rvSizeCls(r){ return 'rv-my' + rvHas(rvStockSizeQty(r.c, r.s)); }
+  function rvModelCls(code){ var t = rvStockTotal(code); return 'rv-my rv-mt' + rvHas(t === null ? 0 : t); }
   function rvMyCell(r){
     var ap = rvSizeApplied(r.c, r.s);
     return rvFmt(rvStockSizeQty(r.c, r.s)) + (ap ? '<small>+' + rvFmt(ap) + ' ✓</small>' : '');
@@ -10275,15 +10282,18 @@ try{ localStorage.removeItem(mapCheckDBKey()); }catch(e){}
       var ra = rv.rows[a], rb = rv.rows[b];
       return byBranch ? (ra.src.localeCompare(rb.src) || rvSizeCmp(ra.s, rb.s)) : (rvSizeCmp(ra.s, rb.s) || ra.src.localeCompare(rb.src));
     });
+    var srcSet = {};
+    idx.forEach(function(i){ srcSet[rv.rows[i].src] = 1; });
+    var multiSrc = byBranch && Object.keys(srcSet).length > 1;
     var lines = '', grp = -1, lastSrc = null;
     idx.forEach(function(i){
       var r = rv.rows[i], d = rvDone(i), diff = r.q - d.f - d.k;
       if(r.src !== lastSrc){ grp++; lastSrc = r.src; }
-      lines += '<tr class="rv-row' + (byBranch && grp % 2 === 0 ? ' rv-g1' : '') + '" data-i="' + i + '">'
+      lines += '<tr class="rv-row' + (multiSrc && grp % 2 === 0 ? ' rv-g1' : '') + '" data-i="' + i + '">'
         + '<td class="rv-src">' + escapeHtml(r.src || '—') + '</td>'
         + '<td class="rv-prc">' + rvPriceCell(r) + '</td>'
-        + '<td class="rv-my" id="rvm_' + i + '">' + rvMyCell(r) + '</td>'
-        + '<td class="rv-my rv-mt" id="rvt_' + i + '">' + rvModelCell(r.c) + '</td>'
+        + '<td class="' + rvSizeCls(r) + '" id="rvm_' + i + '">' + rvMyCell(r) + '</td>'
+        + '<td class="' + rvModelCls(r.c) + '" id="rvt_' + i + '">' + rvModelCell(r.c) + '</td>'
         + '<td style="font-weight:900;color:#1e293b;">' + escapeHtml(r.s) + (r.m ? '<small class="rv-man">مضاف</small>' : '') + '</td>'
         + '<td>' + rvFmt(r.q) + '</td>'
         + '<td><input type="number" min="0" inputmode="numeric" id="rvf_' + i + '" placeholder="0" value="' + (d.f || '') + '"></td>'
@@ -10331,8 +10341,8 @@ try{ localStorage.removeItem(mapCheckDBKey()); }catch(e){}
       idx.push(i);
       var r = rv.rows[i];
       var m = $r('rvm_' + i), t = $r('rvt_' + i);
-      if(m) m.innerHTML = rvMyCell(r);
-      if(t) t.innerHTML = rvModelCell(r.c);
+      if(m){ m.innerHTML = rvMyCell(r); m.className = rvSizeCls(r); }
+      if(t){ t.innerHTML = rvModelCell(r.c); t.className = rvModelCls(r.c); }
     });
     var foot = card.querySelector('.rv-foot');
     if(foot) foot.innerHTML = rvFootHtml(idx);
