@@ -990,6 +990,7 @@ h4 > .ux-tools{position:static;transform:none;margin-inline-start:auto;}
 .ux-fpop label{display:flex;align-items:center;gap:6px;padding:3px 0;font-weight:700;cursor:pointer;word-break:break-word;}
 .ux-fpop .ux-fb{display:flex;gap:6px;flex-wrap:wrap;}
 .ux-fpop .ux-fb button{flex:1 1 auto;border:1px solid #cdd3db;background:#fff;border-radius:8px;padding:6px 8px;font-family:inherit;font-size:12.5px;font-weight:800;cursor:pointer;}
+.ux-fpop .ux-fsort{margin-bottom:8px;}
 .ux-fpop .ux-fb button.p{background:#4f46e5;border-color:#4f46e5;color:#fff;}
 </style>
 </head>
@@ -1979,7 +1980,6 @@ service cloud.firestore {
     <div class="ord-tools">
       <div class="ord-chips" id="ordersSummary"></div>
       <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
-        <label id="ordersDiscCtl" class="ord-ctl" style="display:none;">حد التكرار <input id="ordersDiscMin" type="number" min="1" value="10"></label>
         <input id="ordersSearchInput" placeholder="بحث..." autocomplete="off">
       </div>
     </div>
@@ -7654,14 +7654,23 @@ function ordReturns(orders, custs){
 }
 
 /* الخصومات: أي نسبة نادرة (أقل من حد التكرار) تتعرض مع الكومنت */
-function ordDiscounts(orders, custs, minCount){
+/* تحديد النسب النادرة تلقائياً من حجم الشيت: النسبة نادرة لو تكرارها أقل من نص الجذر التربيعي لعدد السطور (حد أدنى 3)، وأي نسبة تكرارها 1% من السطور أو أكتر بتعتبر معتادة دايماً */
+function ordRareSet(freq, total){
+  const rare = {};
+  if(!total) return rare;
+  const thr = Math.max(3, Math.ceil(0.5 * Math.sqrt(total)));
+  Object.keys(freq).forEach(k=>{ if(freq[k] < thr && freq[k] / total < 0.01) rare[k] = true; });
+  return rare;
+}
+function ordDiscounts(orders, custs){
   const freq = {};
   let totalLines = 0;
   orders.forEach(o=> o.lines.forEach(l=>{
     const k = String(Math.round(l.disc * 100) / 100);
     freq[k] = (freq[k] || 0) + 1; totalLines++;
   }));
-  const table = Object.keys(freq).map(k=> ({ pct: parseFloat(k), count: freq[k], rare: freq[k] < minCount })).sort((a, b)=> b.count - a.count);
+  const rareSet = ordRareSet(freq, totalLines);
+  const table = Object.keys(freq).map(k=> ({ pct: parseFloat(k), count: freq[k], rare: !!rareSet[k] })).sort((a, b)=> b.count - a.count);
   const rows = [];
   orders.forEach(o=>{
     const cu = custs[o.cid] || {};
@@ -7674,7 +7683,7 @@ function ordDiscounts(orders, custs, minCount){
     });
     Object.keys(gr).forEach(k=>{
       const g = gr[k];
-      const rare = freq[k] < minCount;
+      const rare = !!rareSet[k];
       const withNote = g.pct > 0 && o.notes.length > 0;
       if(!rare && !withNote) return;
       rows.push({
@@ -7758,11 +7767,10 @@ function ordEmails(orders, custs){
 
 function ordAnalyze(rows, opts){
   opts = opts || {};
-  const minCount = opts.discMin > 0 ? opts.discMin : 10;
   const orders = ordBuildOrders(rows);
   const custs = ordLinkCustomers(orders);
   const results = ordReturns(orders, custs);
-  const disc = ordDiscounts(orders, custs, minCount);
+  const disc = ordDiscounts(orders, custs);
   const emails = ordEmails(orders, custs);
   // جودة البيانات: نفس رقم الأوردر مربوط بعملاء مختلفين + أوردرات من غير أي بيانات عميل
   const refCust = {};
@@ -7794,10 +7802,6 @@ function ordAnalyze(rows, opts){
 
 /* ---------------- الواجهة ---------------- */
 let ordData = null, ordRows = null, ordTab = 'ret', ordFilter = 'all', ordEmailFilter = 'all', ordDiscFilter = 'all';
-function ordOpts(){
-  const m = parseFloat(($('ordersDiscMin') || {}).value);
-  return { discMin: isNaN(m) || m < 1 ? 10 : m };
-}
 function ordSearchQ(){ return ordNorm($('ordersSearchInput') ? $('ordersSearchInput').value : ''); }
 function ordQDigits(q){ return q.replace(/\D/g, ''); }
 function ordRefBlock(ref, total, date, pieces, isNew){
@@ -7920,7 +7924,6 @@ function ordRender(){
   if(!ordData) return;
   ordRenderKpis();
   ordRenderTabs();
-  $('ordersDiscCtl').style.display = ordTab === 'disc' ? 'inline-flex' : 'none';
   if(ordTab === 'ret') ordRenderReturns();
   else if(ordTab === 'disc') ordRenderDiscounts();
   else ordRenderEmails();
@@ -7935,7 +7938,7 @@ function ordHandleFile(file){
       const wb = parseSheetData(new Uint8Array(event.target.result), file.name);
       const sheet = wb.Sheets[wb.SheetNames[0]];
       ordRows = XLSX.utils.sheet_to_json(sheet, { header:1, defval:'', raw:true, cellDates:true });
-      ordData = ordAnalyze(ordRows, ordOpts());
+      ordData = ordAnalyze(ordRows);
       ordTab = 'ret'; ordFilter = 'all'; ordEmailFilter = 'all'; ordDiscFilter = 'all';
       Object.keys(uxFilt).forEach(k=>{ if(k.indexOf('orders|') === 0) delete uxFilt[k]; });
       Object.keys(uxOff).forEach(k=>{ if(k.indexOf('orders|') === 0) delete uxOff[k]; });
@@ -7979,7 +7982,6 @@ $('ordersBackBtn') && $('ordersBackBtn').addEventListener('click', ()=> switchSc
 $('ordersExportBtn') && $('ordersExportBtn').addEventListener('click', ordExport);
 $('fileInputOrders') && $('fileInputOrders').addEventListener('change', (event)=>{ const file = event.target.files && event.target.files[0]; if(file) ordHandleFile(file); });
 $('ordersSearchInput') && $('ordersSearchInput').addEventListener('input', ordRender);
-$('ordersDiscMin') && $('ordersDiscMin').addEventListener('change', ()=>{ if(!ordRows) return; try{ ordData = ordAnalyze(ordRows, ordOpts()); ordRender(); }catch(e){ console.error(e); } });
 $('ordersTabs') && $('ordersTabs').addEventListener('click', (event)=>{ const b = event.target.closest('[data-tab]'); if(b){ ordTab = b.getAttribute('data-tab'); ordRender(); } });
 $('ordersSummary') && $('ordersSummary').addEventListener('click', (event)=>{
   const b = event.target.closest('[data-f]');
@@ -9247,7 +9249,7 @@ function uxRefreshWg(wg){
     if(!st.on) return;
     const hr = t.tHead && t.tHead.rows[0]; if(!hr) return;
     Array.from(hr.cells).forEach((th, ci)=>{
-      const b = document.createElement('button'); b.type = 'button'; b.className = 'ux-fbtn' + ((st.f[ci] || st.h.indexOf(ci) >= 0) ? ' act' : ''); b.setAttribute('data-ci', ci); b.textContent = '▾'; th.appendChild(b);
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'ux-fbtn' + ((st.f[ci] || st.h.indexOf(ci) >= 0 || (st.s && st.s.ci === ci)) ? ' act' : ''); b.setAttribute('data-ci', ci); b.textContent = '▾'; th.appendChild(b);
     });
     uxApply(t, st);
   });
@@ -9260,9 +9262,38 @@ function uxRefreshWg(wg){
     fb.title = on ? 'إخفاء أسهم الفلتر وإلغاء الفلاتر' : 'إظهار أسهم الفلتر';
   });
 }
+function uxSortCmp(a, b){
+  const na = uxCellVal(a), nb = uxCellVal(b);
+  const isN = v=> typeof v === 'number' || (v && typeof v === 'object' && v.v != null);
+  if(isN(na) && isN(nb)) return (typeof na === 'number' ? na : na.v) - (typeof nb === 'number' ? nb : nb.v);
+  if(na === '' && nb !== '') return 1;
+  if(nb === '' && na !== '') return -1;
+  return String(a).localeCompare(String(b), 'ar', { numeric:true, sensitivity:'base' });
+}
+function uxApplySort(t, st, ncols){
+  Array.from(t.tBodies).forEach(b=>{
+    const rows = Array.from(b.rows);
+    const slots = []; rows.forEach((r, i)=>{ if(r.cells.length === ncols) slots.push(i); });
+    if(slots.length < 2) return;
+    rows.forEach((r, i)=>{ if(r.dataset.uxi == null) r.dataset.uxi = i; });
+    const conf = slots.map(i=> rows[i]);
+    if(st.s){
+      const dir = st.s.d === 'desc' ? -1 : 1, ci = st.s.ci;
+      const keyed = conf.map(r=> ({ r: r, k: uxCellText(r.cells[ci]) }));
+      keyed.sort((x, y)=> dir * uxSortCmp(x.k, y.k) || (+x.r.dataset.uxi - +y.r.dataset.uxi));
+      conf.splice(0, conf.length, ...keyed.map(x=> x.r));
+    } else {
+      conf.sort((x, y)=> +x.dataset.uxi - +y.dataset.uxi);
+    }
+    let n = 0;
+    const out = rows.map((r, i)=> r.cells.length === ncols ? conf[n++] : r);
+    out.forEach(r=> b.appendChild(r));
+  });
+}
 function uxApply(t, st){
   const ncols = t.tHead && t.tHead.rows[0] ? t.tHead.rows[0].cells.length : 0;
   const hs = st.h || [];
+  uxApplySort(t, st, ncols);
   Array.from(t.tBodies).forEach(b=> Array.from(b.rows).forEach(r=>{
     if(r.cells.length !== ncols) return;
     let hide = false;
@@ -9287,7 +9318,7 @@ function uxOpenPop(btn){
   const vals = Object.keys(cnt).sort((a, b)=> a.localeCompare(b, 'en', { numeric:true }));
   const cur = st.f[ci] ? new Set(st.f[ci]) : null;
   const pop = document.createElement('div'); pop.className = 'ux-fpop';
-  pop.innerHTML = '<input type="text" placeholder="🔍 بحث..." class="ux-fs"><label><input type="checkbox" class="ux-fall"> (تحديد الكل)</label><div class="ux-fl"></div>' +
+  pop.innerHTML = '<div class="ux-fb ux-fsort"><button type="button" data-a="asc"' + (st.s && st.s.ci === ci && st.s.d === 'asc' ? ' class="p"' : '') + '>ترتيب A ← Z</button><button type="button" data-a="desc"' + (st.s && st.s.ci === ci && st.s.d === 'desc' ? ' class="p"' : '') + '>ترتيب Z ← A</button>' + (st.s ? '<button type="button" data-a="nosort">إلغاء الترتيب</button>' : '') + '</div><input type="text" placeholder="🔍 بحث..." class="ux-fs"><label><input type="checkbox" class="ux-fall"> (تحديد الكل)</label><div class="ux-fl"></div>' +
     '<div class="ux-fb"><button type="button" class="p" data-a="ok">تطبيق</button><button type="button" data-a="clr">مسح الفلتر</button><button type="button" data-a="hide">إخفاء العمود</button>' + (st.h.length ? '<button type="button" data-a="show">إظهار الأعمدة</button>' : '') + '<button type="button" data-a="x">إغلاق</button></div>';
   const list = pop.querySelector('.ux-fl');
   vals.forEach(v=>{
@@ -9309,6 +9340,8 @@ function uxOpenPop(btn){
     } else if(a === 'clr'){ delete st.f[ci]; }
     else if(a === 'hide'){ if(st.h.indexOf(ci) < 0) st.h.push(ci); }
     else if(a === 'show'){ st.h = []; }
+    else if(a === 'asc' || a === 'desc'){ st.s = { ci: ci, d: a }; }
+    else if(a === 'nosort'){ delete st.s; }
     uxClosePop();
     if(a !== 'x' && wg) uxRefreshWg(wg);
   });
