@@ -1924,6 +1924,26 @@ service cloud.firestore {
     #ordersSearchInput{width:100%;max-width:460px;padding:9px 12px;border:1px solid #cdd3db;border-radius:9px;font-size:14px;font-weight:700;font-family:inherit;box-sizing:border-box;direction:ltr;text-align:left;background:#fff;}
     #ordersSearchInput:focus{outline:none;border-color:#1a73e8;box-shadow:0 0 0 3px rgba(26,115,232,.15);}
     #ordersUploadCard input[type=file]{display:none;}
+    .ord-kpi.c4{ --k:#22D3EE; }
+    #screen-orders .ord-chips{ margin:0; }
+    #screen-orders .ord-table .ord-one th{ top:0; }
+    #screen-orders .ord-table .ord-one .ord-phonehead{ top:0; }
+    .ord-pc{ display:inline-block; margin-top:6px; padding:2px 8px; border-radius:999px; background:#EEF2F7; color:#334155; font-size:10.5px; font-weight:800; }
+    .ord-diff{ display:inline-block; padding:3px 9px; border-radius:8px; font-weight:800; font-size:12.5px; background:#F1F5F9; color:#334155; direction:ltr; }
+    .ord-diff.up{ background:#ECFDF5; color:#047857; } .ord-diff.down{ background:#FEECEC; color:#BE123C; }
+    .ord-note{ text-align:start !important; min-width:200px; max-width:380px; font-size:12px; line-height:1.55; white-space:pre-wrap; }
+    #screen-orders .tgt-dash-title{ margin:12px 0 8px; font-family:'Cairo',sans-serif; font-size:15px; font-weight:900; }
+    .ord-nocomment{ color:#94A3B8; font-weight:700; }
+    .ord-cm{ display:block; padding:6px 9px; border-radius:8px; background:#FFF7E6; border:1px solid #FDE68A; color:#78350F; font-weight:700; word-break:break-word; }
+    .ord-rs{ display:inline-block; margin:2px 3px; padding:3px 9px; border-radius:999px; background:#FEECEC; color:#BE123C; border:1px solid #FECDD3; font-size:11.5px; font-weight:800; }
+    .ord-warn{ margin-top:12px; padding:10px 14px; border-radius:10px; background:#FFF7E6; border:1px solid #FDE68A; color:#92400E; font-size:12.5px; font-weight:700; line-height:1.9; }
+    .ord-warn b{ display:block; margin-bottom:4px; }
+    .ord-freq{ display:flex; gap:6px; flex-wrap:wrap; }
+    .ord-freq-i{ display:inline-flex; flex-direction:column; align-items:center; padding:5px 11px; border-radius:10px; border:1px solid #CDD3DB; background:#fff; min-width:62px; }
+    .ord-freq-i b{ font-size:13.5px; font-weight:900; direction:ltr; color:#1B2231; } .ord-freq-i em{ font-style:normal; font-size:10.5px; font-weight:700; color:#64748B; }
+    .ord-freq-i.rare{ background:#FFF7E6; border-color:#F59E0B; } .ord-freq-i.rare b{ color:#B45309; }
+    .ord-ctl{ display:inline-flex; align-items:center; gap:6px; font-size:12px; font-weight:800; color:#334155; }
+    .ord-ctl input{ width:62px; padding:6px 8px; border:1px solid #CDD3DB; border-radius:8px; font-family:inherit; font-weight:700; }
   </style>
   <div class="panel-head">
     <h2 style="font-family:'Cairo',sans-serif;">ORDERS</h2>
@@ -1945,21 +1965,23 @@ service cloud.firestore {
         <div>
           <span class="ord-eyebrow">ORDERS · RETURNS INTELLIGENCE</span>
           <h3>تقرير الأوردرات والمرتجعات</h3>
-          <p>تحليل فوري للمرتجعات، إعادة البيع، وتبديل الأكواد</p>
         </div>
         <span class="ord-live"><i></i> بيانات محدّثة</span>
       </div>
       <div class="ord-kpis" id="ordersKpis"></div>
       <div class="ord-split" id="ordersSplit"></div>
       <div class="ord-legend">
-        <span><i style="background:linear-gradient(90deg,#FB7185,#F43F5E)"></i>مرتجع فقط</span>
-        <span><i style="background:linear-gradient(90deg,#34D399,#10B981)"></i>تم بيعه تاني</span>
-        <span><i style="background:linear-gradient(90deg,#FBBF24,#F59E0B)"></i>تبديل أكواد</span>
+        <span><i style="background:linear-gradient(90deg,#FB7185,#F43F5E)"></i>مرتجعات فقط</span>
+        <span><i style="background:linear-gradient(90deg,#34D399,#10B981)"></i>مرتجع واضرب برقم أوردر جديد</span>
       </div>
     </div>
+    <div class="ord-chips" id="ordersTabs" style="margin:14px 0 4px;"></div>
     <div class="ord-tools">
       <div class="ord-chips" id="ordersSummary"></div>
-      <input id="ordersSearchInput" placeholder="ابحث برقم التليفون أو الأوردر أو الكود..." autocomplete="off">
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+        <label id="ordersDiscCtl" class="ord-ctl" style="display:none;">حد التكرار <input id="ordersDiscMin" type="number" min="1" value="10"></label>
+        <input id="ordersSearchInput" placeholder="بحث..." autocomplete="off">
+      </div>
     </div>
     <div id="ordersResults" style="margin-top:8px;"></div>
   </div>
@@ -7425,12 +7447,38 @@ function ordTime(v){
   const t = Date.parse(s);
   return isNaN(t) ? NaN : t;
 }
-function ordFmtDate(v){
-  const t = ordTime(v);
-  if(isNaN(t)) return ordStr(v);
+function ordFmtTs(t){
+  if(isNaN(t)) return '';
   const d = new Date(t);
   const p = (n)=> (n<10?'0':'') + n;
-  return p(d.getDate()) + '/' + p(d.getMonth()+1) + '/' + d.getFullYear() + (d.getHours()||d.getMinutes() ? ' ' + p(d.getHours()) + ':' + p(d.getMinutes()) : '');
+  return p(d.getDate()) + '/' + p(d.getMonth()+1) + '/' + d.getFullYear() + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+}
+function ordDayKey(t){
+  if(isNaN(t)) return '';
+  const d = new Date(t);
+  return d.getFullYear() + '-' + (d.getMonth()+1) + '-' + d.getDate();
+}
+function ordNameKey(s){ return String(s==null?'':s).toLowerCase().replace(/[^a-z0-9\u0600-\u06FF]+/g,''); }
+function ordClean(h){
+  return String(h==null?'':h).replace(/<br\s*\/?>/gi,' ').replace(/<[^>]*>/g,' ').replace(/&nbsp;/gi,' ').replace(/&amp;/gi,'&').replace(/&lt;/gi,'<').replace(/&gt;/gi,'>').replace(/\s+/g,' ').trim();
+}
+function ordUniq(arr){ const out = []; arr.forEach(x=>{ if(out.indexOf(x) < 0) out.push(x); }); return out; }
+function ordCap(ref){ return String(ref == null ? '' : ref).trim(); }
+function ordMoney(v){
+  if(v == null || isNaN(v)) return '';
+  return Number(v).toLocaleString('en-US', { minimumFractionDigits:2, maximumFractionDigits:2 });
+}
+function ordLev(a, b){
+  const m = a.length, n = b.length;
+  if(Math.abs(m - n) > 3) return 9;
+  let prev = [], cur = [];
+  for(let j = 0; j <= n; j++) prev[j] = j;
+  for(let i = 1; i <= m; i++){
+    cur = [i];
+    for(let j = 1; j <= n; j++) cur[j] = Math.min(prev[j] + 1, cur[j-1] + 1, prev[j-1] + (a.charAt(i-1) === b.charAt(j-1) ? 0 : 1));
+    prev = cur;
+  }
+  return prev[n];
 }
 function ordFindCols(rows){
   for(let i = 0; i < Math.min(rows.length, 15); i++){
@@ -7438,240 +7486,445 @@ function ordFindCols(rows){
     (rows[i] || []).forEach((cell, j)=>{
       const x = ordNorm(cell);
       if(!x) return;
-      if(col.phone == null && x.indexOf('phone') >= 0) col.phone = j;
-      else if(col.ref == null && x.indexOf('order ref') >= 0) col.ref = j;
-      else if(col.barcode == null && x.indexOf('barcode') >= 0) col.barcode = j;
+      if(col.ref == null && x.indexOf('order ref') >= 0) col.ref = j;
+      else if(col.email == null && (x.indexOf('customer/email') >= 0 || x === 'email')) col.email = j;
+      else if(col.phone == null && x.indexOf('phone') >= 0) col.phone = j;
+      else if(col.name == null && x === 'customer') col.name = j;
       else if(col.qty == null && x.indexOf('quantity') >= 0) col.qty = j;
-      else if(col.sub == null && x.indexOf('subtotal') >= 0) col.sub = j;
-      else if(col.name == null && x.indexOf('product/name') >= 0) col.name = j;
+      else if(col.total == null && (x === 'total' || /\/total$/.test(x))) col.total = j;
+      else if(col.disc == null && x.indexOf('discount') >= 0) col.disc = j;
+      else if(col.offer == null && x.indexOf('offer') >= 0) col.offer = j;
       else if(col.date == null && (x === 'date' || /\/date$/.test(x))) col.date = j;
+      else if(col.notes == null && x === 'customer/notes') col.notes = j;
+      else if(col.gnote == null && x.indexOf('general customer note') >= 0) col.gnote = j;
     });
-    if(col.phone != null && col.ref != null && col.barcode != null && col.qty != null) return { row:i, col:col };
+    if(col.ref != null && col.qty != null && col.total != null) return { row:i, col:col };
   }
   return null;
 }
-function ordUniq(arr){ const out = []; arr.forEach(x=>{ if(out.indexOf(x) < 0) out.push(x); }); return out; }
 
-/* بيرجع { results:[...], stats:{...} } */
-function ordAnalyze(rows){
+/* بناء الأوردرات من الصفوف: أول سطر في الأوردر بس هو اللي فيه بيانات العميل والتوتال والتاريخ */
+function ordBuildOrders(rows){
   const f = ordFindCols(rows);
-  if(!f) throw new Error('مش لاقي أعمدة Phone / Order Ref / Barcode / Quantity في الهيدر');
+  if(!f) throw new Error('مش لاقي أعمدة Order Lines/Order Ref و Order Lines/Quantity و Total في الهيدر');
   const c = f.col;
-  const lines = [];
-  const orderTotals = {};
-  let prevRef = '', prevPhone = '', prevDate = '';
-  let noPhoneLines = 0;
+  const get = (r, k)=> k == null ? '' : r[k];
+  const orders = [];
+  let cur = null;
   for(let i = f.row + 1; i < rows.length; i++){
     const r = rows[i] || [];
-    let ref = ordStr(r[c.ref]);
-    let ph = ordPhone(r[c.phone]);
-    let dt = c.date != null ? r[c.date] : '';
-    const code = ordStr(r[c.barcode]);
-    const qty = ordNum(r[c.qty]);
-    const sub = c.sub != null ? ordNum(r[c.sub]) : 0;
-    if(!ref && !ph && !code && !qty && !sub) continue;
-    // سطور الاوردر اللي مكملة (Odoo بيسيب التليفون والتاريخ فاضيين بعد أول سطر)
-    const cont = (!ref && !ph) || (!ph && ref && ref === prevRef);
-    if(cont){ if(!ref) ref = prevRef; ph = prevPhone; }
-    if((dt === '' || dt == null) && ref && ref === prevRef) dt = prevDate;
-    if(ref){ prevRef = ref; prevPhone = ph; prevDate = dt; }
-    if(ref) orderTotals[ref] = (orderTotals[ref] || 0) + sub;
-    if(!ph){ noPhoneLines++; continue; }
-    lines.push({
-      idx: i, ref: ref, phone: ph, code: code, qty: qty, sub: sub,
-      name: c.name != null ? ordStr(r[c.name]) : '',
-      dateRaw: dt, ts: ordTime(dt),
-      isRet: qty < 0 || (qty === 0 && sub < 0)
+    const ref = ordStr(r[c.ref]);
+    const totRaw = get(r, c.total);
+    const hasTot = totRaw !== '' && totRaw != null;
+    if(!ref && !hasTot && !ordNum(r[c.qty])) continue;
+    const dt = get(r, c.date);
+    const hasDate = dt !== '' && dt != null;
+    if(!cur || (ref && ref !== cur.ref) || (hasDate && cur.hasDate)){
+      cur = { ref: ref, idx: orders.length, lines: [], phoneRaw: '', name: '', email: '', total: null, dateRaw: '', hasDate: false, notes: [] };
+      orders.push(cur);
+    }
+    if(!cur.phoneRaw) cur.phoneRaw = ordStr(get(r, c.phone));
+    if(!cur.name) cur.name = ordStr(get(r, c.name));
+    if(!cur.email) cur.email = ordStr(get(r, c.email));
+    if(cur.total == null && hasTot) cur.total = ordNum(totRaw);
+    if(hasDate && !cur.hasDate){ cur.dateRaw = dt; cur.hasDate = true; }
+    [get(r, c.notes), get(r, c.gnote)].forEach(n=>{
+      const t = ordClean(n);
+      if(t && cur.notes.indexOf(t) < 0) cur.notes.push(t);
     });
+    cur.lines.push({ qty: ordNum(r[c.qty]), disc: ordNum(get(r, c.disc)), offer: ordStr(get(r, c.offer)) });
   }
-  const byPhone = {};
-  lines.forEach(l=>{ (byPhone[l.phone] = byPhone[l.phone] || []).push(l); });
-  const getDayStr = (ts)=>{
-    if(!ts || isNaN(ts)) return '';
-    const d = new Date(ts);
-    return d.getFullYear() + '-' + (d.getMonth()+1) + '-' + d.getDate();
+  orders.forEach(o=>{
+    o.phone = ordPhone(o.phoneRaw);
+    o.nameKey = ordNameKey(o.name);
+    o.emailKey = o.email.toLowerCase().replace(/\s+/g,'');
+    o.pieces = o.lines.reduce((s, l)=> s + Math.abs(l.qty), 0);
+    o.isRefund = /\s*refund\s*$/i.test(o.ref) || (o.total != null && o.total < 0) || (o.total == null && o.lines.length && o.lines.every(l=> l.qty < 0));
+    o.origRef = o.ref.replace(/\s*refund\s*$/i, '').trim();
+    o.ts = ordTime(o.dateRaw);
+    o.day = ordDayKey(o.ts);
+    o.amount = Math.abs(o.total || 0);
+  });
+  return orders;
+}
+
+/* ربط الأوردر بالعميل: الموبايل، لو مفيش فالاسم، لو مفيش فالإيميل */
+function ordLinkCustomers(orders){
+  const parent = orders.map((_, i)=> i);
+  const find = (i)=>{ while(parent[i] !== i){ parent[i] = parent[parent[i]]; i = parent[i]; } return i; };
+  const uni = (a, b)=>{ a = find(a); b = find(b); if(a !== b) parent[b] = a; };
+  const seen = {};
+  const keyOf = (o)=> o.phone ? 'p:' + o.phone : (o.nameKey ? 'n:' + o.nameKey : (o.emailKey ? 'e:' + o.emailKey : ''));
+  orders.forEach((o, i)=>{
+    const k = keyOf(o);
+    if(!k) return;
+    if(seen[k] != null) uni(i, seen[k]); else seen[k] = i;
+  });
+  // أوردر من غير موبايل بيتربط بموبايل لو الاسم (أو الإيميل) بيرجع لموبايل واحد بس
+  const phonesBy = (prop)=>{
+    const m = {};
+    orders.forEach((o, i)=>{ if(o.phone && o[prop]){ (m[o[prop]] = m[o[prop]] || {})[o.phone] = i; } });
+    return m;
   };
-  const results = [];
-  let phonesTotal = 0, phonesWithSalesOnly = 0;
-  Object.keys(byPhone).forEach(phone=>{
-    phonesTotal++;
-    const ls = byPhone[phone];
-    const allTs = ls.every(l=> !isNaN(l.ts));
-    ls.sort((a, b)=> allTs ? ((a.ts - b.ts) || (a.idx - b.idx)) : (a.idx - b.idx));
-    ls.forEach((l, p)=>{ l.pos = p; });
-    const sales = ls.filter(l=>!l.isRet);
-    const rets = ls.filter(l=>l.isRet);
-    if(!rets.length){ phonesWithSalesOnly++; return; }
-    // ربط كل مرتجع بالبيعة الأصلية اللي قبله بنفس الكود (عشان نعرف الأوردر الأصلي)
-    const used = new Set();
-    const allOrigRefs = [];
-    rets.forEach(r=>{
-      const cands = sales.filter(s=> !used.has(s) && s.code === r.code && s.pos < r.pos);
-      if(!cands.length){ r.origSale = null; return; }
-      let pick = null;
-      for(let k = cands.length - 1; k >= 0; k--){ if(Math.abs(cands[k].sub + r.sub) < 0.01){ pick = cands[k]; break; } }
-      if(!pick) pick = cands[cands.length - 1];
-      used.add(pick);
-      r.origSale = pick;
-      if(allOrigRefs.indexOf(pick.ref) < 0) allOrigRefs.push(pick.ref);
+  const byName = phonesBy('nameKey'), byEmail = phonesBy('emailKey');
+  orders.forEach((o, i)=>{
+    if(o.phone) return;
+    let hit = null;
+    if(o.nameKey && byName[o.nameKey]){ const ks = Object.keys(byName[o.nameKey]); if(ks.length === 1) hit = byName[o.nameKey][ks[0]]; }
+    if(hit == null && o.emailKey && byEmail[o.emailKey]){ const ks = Object.keys(byEmail[o.emailKey]); if(ks.length === 1) hit = byEmail[o.emailKey][ks[0]]; }
+    if(hit != null) uni(i, hit);
+  });
+  const custs = {};
+  orders.forEach((o, i)=>{
+    o.cid = find(i);
+    const cu = custs[o.cid] = custs[o.cid] || { phone:'', name:'', email:'', via:'' };
+    if(!cu.phone && o.phone) cu.phone = o.phone;
+    if(!cu.name && o.name) cu.name = o.name;
+    if(!cu.email && o.email) cu.email = o.email;
+  });
+  Object.keys(custs).forEach(k=>{
+    const cu = custs[k];
+    cu.via = cu.phone ? 'موبايل' : (cu.name ? 'اسم' : (cu.email ? 'إيميل' : ''));
+    cu.label = cu.phone || cu.name || cu.email || '—';
+  });
+  return custs;
+}
+
+/* المرتجعات: كل أوردر مرتجع في سطر، والبيع التاني = أوردر جديد لنفس العميل في نفس اليوم (قبل أو بعد المرتجع) */
+function ordReturns(orders, custs){
+  const refunds = orders.filter(o=> o.isRefund);
+  const sales = orders.filter(o=> !o.isRefund && (o.total || 0) > 0);
+  const byRef = {};
+  sales.forEach(s=>{ if(byRef[s.ref] == null) byRef[s.ref] = s; });
+  const origSet = {};
+  refunds.forEach(r=>{ origSet[r.origRef] = true; });
+  const groups = {};
+  refunds.forEach(r=>{
+    if(!r.day) return;
+    const k = r.cid + '|' + r.day;
+    (groups[k] = groups[k] || { rets: [], news: [] }).rets.push(r);
+  });
+  sales.forEach(s=>{
+    if(!s.day || origSet[s.ref]) return;
+    const g = groups[s.cid + '|' + s.day];
+    if(g) g.news.push(s);
+  });
+  const assigned = new Map();
+  Object.keys(groups).forEach(k=>{
+    const g = groups[k];
+    g.rets.forEach(r=> assigned.set(r, []));
+    if(!g.news.length) return;
+    const pairs = [];
+    g.rets.forEach(r=> g.news.forEach(n=> pairs.push({ r:r, n:n, d:Math.abs(n.amount - r.amount) })));
+    pairs.sort((a, b)=> a.d - b.d);
+    const rUsed = new Set(), nUsed = new Set();
+    pairs.forEach(p=>{
+      if(rUsed.has(p.r) || nUsed.has(p.n)) return;
+      rUsed.add(p.r); nUsed.add(p.n); assigned.get(p.r).push(p.n);
     });
-    // تجميع المرتجعات حسب رقم أوردر المرتجع — كل أوردر مرتجع في سطر لوحده
-    const groups = {};
-    const groupKeys = [];
-    rets.forEach(r=>{
-      const key = r.ref || ('#' + r.idx);
-      if(!groups[key]){ groups[key] = []; groupKeys.push(key); }
-      groups[key].push(r);
+    g.rets.forEach(r=>{
+      if(rUsed.has(r)) return;
+      const best = g.news.slice().sort((a, b)=> Math.abs(a.amount - r.amount) - Math.abs(b.amount - r.amount))[0];
+      assigned.get(r).push(best);
     });
-    groupKeys.forEach(key=>{
-      const grp = groups[key];
-      const retCodes = ordUniq(grp.map(l=>l.code).filter(x=> x));
-      const retDayStr = getDayStr(grp[0].ts);
-      // تبديل: نفس رقم الأوردر فيه كود جديد مختلف عن الكود المرتجع
-      const swapSales = sales.filter(s=> s.ref === key && s.code && retCodes.indexOf(s.code) < 0);
-      // بالتاريخ فقط (من غير توقيت): كل سطور البيع في نفس اليوم اللي فيها كود من أكواد المرتجع
-      const sameDaySales = sales.filter(s=> s.code && retCodes.indexOf(s.code) >= 0 && getDayStr(s.ts) === retDayStr);
-      // الأوردر الأصلي = الأوردر اللي رقمه نفس رقم أوردر المرتجع (من غير كلمة REFUND)، وإلا آخر بيع مطابق
-      const baseRef = key.replace(/(?:\s*refund\s*)+$/i, '').trim();
-      const baseRefs = ordUniq(sales.filter(s=> s.ref === baseRef).map(s=> s.ref));
-      const origRefs = baseRefs.length ? baseRefs : ordUniq(grp.map(l=> l.origSale && l.origSale.ref).filter(x=> x));
-      const newRefs = ordUniq(sameDaySales.filter(s=> origRefs.indexOf(s.ref) < 0).map(s=> s.ref));
-      const newCodes = ordUniq(sameDaySales.filter(s=> newRefs.indexOf(s.ref) >= 0).map(l=> l.code).filter(x=> x));
-      const rec = {
-        phone: phone,
-        retRefs: ordUniq(grp.map(l=>l.ref)),
-        origRefs: origRefs,
-        retCodes: retCodes,
-        retTotal: grp.reduce((s, l)=> s + Math.abs(l.sub), 0),
-        retDate: ordFmtDate(grp[0].dateRaw),
-        newDate: '',
-        newRefs: [], newCodes: [], same: [], retNotNew: [], newNotRet: []
-      };
-      if(swapSales.length){
-        rec.kind = 'swap';
-        rec.newCodes = ordUniq(swapSales.map(s=> s.code));
-        rec.newDate = ordFmtDate(swapSales[0].dateRaw);
-      } else if(newRefs.length){
-        rec.kind = 'resold';
-        rec.newRefs = newRefs;
-        rec.newCodes = newCodes;
-        rec.newDate = ordFmtDate(sameDaySales[0].dateRaw);
-      } else {
-        rec.kind = 'returnOnly';
-      }
-      if(rec.kind !== 'returnOnly'){
-        rec.same = retCodes.filter(x=> rec.newCodes.indexOf(x) >= 0);
-        rec.retNotNew = retCodes.filter(x=> rec.newCodes.indexOf(x) < 0);
-        rec.newNotRet = rec.newCodes.filter(x=> retCodes.indexOf(x) < 0);
-      }
-      results.push(rec);
+    g.news.forEach(n=>{
+      if(nUsed.has(n)) return;
+      const best = g.rets.slice().sort((a, b)=> Math.abs(n.amount - a.amount) - Math.abs(n.amount - b.amount))[0];
+      assigned.get(best).push(n);
     });
   });
+  const mini = (o)=> ({ ref:o.ref, total:o.amount, pieces:o.pieces, date:ordFmtTs(o.ts) });
+  const results = refunds.map(r=>{
+    const cu = custs[r.cid] || {};
+    const news = (assigned.get(r) || []).map(mini);
+    const orig = byRef[r.origRef] || null;
+    return {
+      cid: r.cid, label: cu.label || '—', phone: cu.phone || '', name: cu.name || '', email: cu.email || '', via: cu.via || '',
+      kind: news.length ? 'resold' : 'returnOnly',
+      retRef: r.ref, retTotal: r.amount, retPieces: r.pieces, retDate: ordFmtTs(r.ts), retTs: r.ts,
+      origRef: r.origRef, origFound: !!orig, origTotal: orig ? orig.amount : null, origDate: orig ? ordFmtTs(orig.ts) : '',
+      newOrders: news,
+      newTotal: news.reduce((s, n)=> s + n.total, 0),
+      newPieces: news.reduce((s, n)=> s + n.pieces, 0)
+    };
+  });
+  const order = { returnOnly: 0, resold: 1 };
+  results.sort((a, b)=> (order[a.kind] - order[b.kind]) || a.label.localeCompare(b.label) || ((b.retTs || 0) - (a.retTs || 0)));
+  return results;
+}
+
+/* الخصومات: أي نسبة نادرة (أقل من حد التكرار) تتعرض مع الكومنت */
+function ordDiscounts(orders, custs, minCount){
+  const freq = {};
+  let totalLines = 0;
+  orders.forEach(o=> o.lines.forEach(l=>{
+    const k = String(Math.round(l.disc * 100) / 100);
+    freq[k] = (freq[k] || 0) + 1; totalLines++;
+  }));
+  const table = Object.keys(freq).map(k=> ({ pct: parseFloat(k), count: freq[k], rare: freq[k] < minCount })).sort((a, b)=> b.count - a.count);
+  const rows = [];
+  orders.forEach(o=>{
+    const cu = custs[o.cid] || {};
+    const gr = {};
+    o.lines.forEach(l=>{
+      const k = String(Math.round(l.disc * 100) / 100);
+      const g = gr[k] = gr[k] || { pct: parseFloat(k), qty: 0, n: 0, offers: [] };
+      g.qty += l.qty; g.n++;
+      if(l.offer && g.offers.indexOf(l.offer) < 0) g.offers.push(l.offer);
+    });
+    Object.keys(gr).forEach(k=>{
+      const g = gr[k];
+      const rare = freq[k] < minCount;
+      const withNote = g.pct > 0 && o.notes.length > 0;
+      if(!rare && !withNote) return;
+      rows.push({
+        ref: o.ref, date: ordFmtTs(o.ts), ts: o.ts, label: cu.label || '—', name: cu.name || '', phone: cu.phone || '',
+        pct: g.pct, qty: g.qty, lines: g.n, offer: g.offers.join(' | '), orderTotal: o.total, isRefund: o.isRefund,
+        rare: rare, withNote: withNote, comment: o.notes.join(' | ')
+      });
+    });
+  });
+  rows.sort((a, b)=> (a.pct - b.pct) || ((b.ts || 0) - (a.ts || 0)));
+  return { table: table, rows: rows, totalLines: totalLines };
+}
+
+/* الإيميلات الوهمية / المشبوهة */
+const ORD_KNOWN_DOMAINS = ['gmail.com','yahoo.com','hotmail.com','outlook.com','icloud.com','live.com','msn.com','me.com','aol.com','yahoo.com.eg'];
+const ORD_BAD_TLDS = ['con','vom','cm','cmo','coom','comm','ocm','om','c0m','xom','cim','clm','cpm'];
+const ORD_TEMP_DOMAINS = ['mailinator.com','tempmail.com','10minutemail.com','guerrillamail.com','yopmail.com','trashmail.com','sharklasers.com','throwawaymail.com','temp-mail.org','example.com','test.com','domain.com','email.com','abc.com','xyz.com','mail.com'];
+const ORD_DUMMY_LOCAL = ['test','tester','testing','abc','abcd','abcde','aaa','aaaa','xxx','xxxx','no','none','noemail','nomail','na','null','nil','example','email','mail','demo','fake','asd','asdf','asdfg','qwe','qwer','qwerty','user','customer','client','admin','info','temp','guest','x','xx','a','aa','nothing','none123'];
+function ordEmailReasons(email){
+  const out = [];
+  const e = email.toLowerCase().trim();
+  const m = e.match(/^([^@\s]+)@([^@\s]+)$/);
+  if(!m || m[2].indexOf('.') < 0 || /\.$/.test(m[2]) || /[^a-z0-9._%+\-@]/.test(e)){ out.push('صيغة غير صحيحة'); return out; }
+  const local = m[1], dom = m[2];
+  const tld = dom.split('.').pop();
+  if(ORD_TEMP_DOMAINS.indexOf(dom) >= 0) out.push('دومين وهمي / مؤقت');
+  if(ORD_KNOWN_DOMAINS.indexOf(dom) < 0){
+    if(ORD_BAD_TLDS.indexOf(tld) >= 0 || tld.length < 2) out.push('امتداد خطأ (' + tld + ')');
+    else {
+      let near = '';
+      ORD_KNOWN_DOMAINS.forEach(k=>{ const dl = ordLev(dom, k); if(!near && dom !== k && (dl === 1 || (dl === 2 && dom.length >= 9))) near = k; });
+      if(near) out.push('خطأ إملائي في الدومين (يقصد ' + near + ')');
+    }
+  }
+  const core = local.replace(/[\d._\-+]/g, '');
+  if(ORD_DUMMY_LOCAL.indexOf(core) >= 0 || ORD_DUMMY_LOCAL.indexOf(local) >= 0) out.push('اسم إيميل عام / وهمي');
+  else if(/([a-z\u0600-\u06FF])\1{3,}/.test(local) || /(asdf|qwer|zxcv|12345|abcd)/.test(local)) out.push('أحرف متكررة / عشوائية');
+  else if(local.length <= 2) out.push('اسم إيميل قصير جداً');
+  if(/ravin/.test(local) || /ravin/.test(dom)) out.push('إيميل خاص بالشركة');
+  return out;
+}
+function ordReasonCat(r){
+  if(r.indexOf('إيميل مشترك') === 0) return 'إيميل مشترك بين أكتر من موبايل';
+  if(r.indexOf('مكرر في') === 0) return 'مكرر في أوردرات كتير';
+  if(r.indexOf('نفس الموبايل') === 0) return 'نفس الموبايل بإيميلات متعددة';
+  if(r.indexOf('امتداد خطأ') === 0) return 'امتداد خطأ';
+  if(r.indexOf('خطأ إملائي') === 0) return 'خطأ إملائي في الدومين';
+  return r;
+}
+function ordEmails(orders, custs){
+  const map = {};
+  const phoneEmails = {};
+  orders.forEach(o=>{
+    if(!o.emailKey) return;
+    const e = map[o.emailKey] = map[o.emailKey] || { email: o.email, orders: [], phones: {}, names: {} };
+    e.orders.push(o);
+    if(o.phone) e.phones[o.phone] = true;
+    if(o.name) e.names[o.name] = true;
+    if(o.phone){ (phoneEmails[o.phone] = phoneEmails[o.phone] || {})[o.emailKey] = true; }
+  });
+  const list = [];
+  Object.keys(map).forEach(k=>{
+    const e = map[k];
+    const reasons = ordEmailReasons(e.email);
+    const phones = Object.keys(e.phones);
+    if(phones.length >= 2) reasons.push('إيميل مشترك بين ' + phones.length + ' موبايلات مختلفة');
+    else if(e.orders.length >= 8) reasons.push('مكرر في ' + e.orders.length + ' أوردر');
+    phones.forEach(p=>{
+      const n = Object.keys(phoneEmails[p] || {}).length;
+      if(n >= 3 && reasons.join('|').indexOf('نفس الموبايل') < 0) reasons.push('نفس الموبايل بإيميلات متعددة (' + n + ')');
+    });
+    if(!reasons.length) return;
+    list.push({
+      email: e.email, reasons: reasons, orders: e.orders.length, phones: phones, names: Object.keys(e.names),
+      refs: ordUniq(e.orders.map(o=> o.ref)).slice(0, 6), withoutPhone: e.orders.some(o=> !o.phone)
+    });
+  });
+  list.sort((a, b)=> (b.reasons.length - a.reasons.length) || (b.orders - a.orders));
+  return { list: list, distinct: Object.keys(map).length, noEmail: orders.filter(o=> !o.emailKey).length };
+}
+
+function ordAnalyze(rows, opts){
+  opts = opts || {};
+  const minCount = opts.discMin > 0 ? opts.discMin : 10;
+  const orders = ordBuildOrders(rows);
+  const custs = ordLinkCustomers(orders);
+  const results = ordReturns(orders, custs);
+  const disc = ordDiscounts(orders, custs, minCount);
+  const emails = ordEmails(orders, custs);
+  // جودة البيانات: نفس رقم الأوردر مربوط بعملاء مختلفين + أوردرات من غير أي بيانات عميل
+  const refCust = {};
+  orders.forEach(o=>{ (refCust[o.ref] = refCust[o.ref] || []).push(o); });
+  const conflicts = [];
+  Object.keys(refCust).forEach(k=>{
+    const arr = refCust[k];
+    if(arr.length < 2) return;
+    const cids = ordUniq(arr.map(o=> o.cid));
+    if(cids.length > 1) conflicts.push({ ref: k, customers: ordUniq(arr.map(o=> (custs[o.cid] || {}).label || '—')) });
+  });
+  const noIdentity = orders.filter(o=> !o.phone && !o.nameKey && !o.emailKey).map(o=> o.ref);
+  const uniqNew = {};
+  results.forEach(r=> r.newOrders.forEach(n=>{ uniqNew[n.ref] = n; }));
+  const sum = (arr, f)=> arr.reduce((s, x)=> s + f(x), 0);
+  const ro = results.filter(r=> r.kind === 'returnOnly'), rs = results.filter(r=> r.kind === 'resold');
   const stats = {
-    lines: lines.length, noPhoneLines: noPhoneLines, phones: phonesTotal, salesOnly: phonesWithSalesOnly,
-    returnOnly: results.filter(x=>x.kind === 'returnOnly').length,
-    resold: results.filter(x=>x.kind === 'resold').length,
-    swap: results.filter(x=>x.kind === 'swap').length
+    orders: orders.length, customers: Object.keys(custs).length, returns: results.length,
+    returnOnly: ro.length, resold: rs.length,
+    retValue: sum(results, r=> r.retTotal), retPieces: sum(results, r=> r.retPieces),
+    roValue: sum(ro, r=> r.retTotal), roPieces: sum(ro, r=> r.retPieces),
+    rsValue: sum(rs, r=> r.retTotal), rsPieces: sum(rs, r=> r.retPieces),
+    newValue: sum(Object.keys(uniqNew), k=> uniqNew[k].total), newPieces: sum(Object.keys(uniqNew), k=> uniqNew[k].pieces),
+    origMissing: results.filter(r=> !r.origFound).length,
+    suspicious: disc.rows.length, fakeEmails: emails.list.length
   };
-  const order = { swap:0, resold:1, returnOnly:2 };
-  results.sort((a, b)=> (order[a.kind] - order[b.kind]) || a.phone.localeCompare(b.phone));
-  return { results: results, stats: stats, orderTotals: orderTotals };
+  return { orders: orders, custs: custs, results: results, disc: disc, emails: emails, stats: stats, conflicts: conflicts, noIdentity: noIdentity };
 }
-function ordCap(ref){
-  // أسماء الفروع جوه تقرير ORDERS تفضل زي ما هي من الشيت
-  return String(ref == null ? '' : ref).trim();
+
+/* ---------------- الواجهة ---------------- */
+let ordData = null, ordRows = null, ordTab = 'ret', ordFilter = 'all', ordEmailFilter = 'all', ordDiscFilter = 'all';
+function ordOpts(){
+  const m = parseFloat(($('ordersDiscMin') || {}).value);
+  return { discMin: isNaN(m) || m < 1 ? 10 : m };
 }
-function ordKindLabel(r){
-  if(r.kind === 'returnOnly') return 'مرتجع فقط ولم يتم بيعه مرة أخرى';
-  if(r.kind === 'swap') return 'تبديل أكواد';
-  return 'مرتجع وتم بيعه مرة أخرى برقم أوردر ' + r.newRefs.map(ordCap).join(' ، ');
+function ordSearchQ(){ return ordNorm($('ordersSearchInput') ? $('ordersSearchInput').value : ''); }
+function ordQDigits(q){ return q.replace(/\D/g, ''); }
+function ordRefBlock(ref, total, date, pieces, isNew){
+  const amt = ordMoney(total);
+  return '<span class="ref-group"><span class="ref-chip' + (isNew ? ' new' : '') + '">' + escapeHtml(ordCap(ref)) + '</span>' +
+    (amt !== '' ? '<span class="amt-line"><span class="cur">EGP</span><b>' + amt + '</b></span>' : '') +
+    (pieces != null ? '<span class="ord-pc">' + pieces + ' قطعة</span>' : '') +
+    (date ? '<span class="date-chip">' + escapeHtml(date) + '</span>' : '') + '</span>';
 }
-function ordKindShort(r){
-  if(r.kind === 'returnOnly') return 'مرتجع فقط';
-  if(r.kind === 'swap') return 'تبديل أكواد';
-  return 'تم بيعه تاني';
+function ordUxWrap(title, inner){ return '<div class="ux-wg"><div class="tgt-dash-title">' + title + '</div>' + inner + '</div>'; }
+function ordUxApply(){
+  try{ if(typeof uxEnhance === 'function') uxEnhance($('ordersResults'), 'orders|' + ordTab); }catch(e){ console.warn('orders filter', e); }
 }
-function ordCodeChips(codes, isNew){
-  if(!codes || !codes.length) return '<span class="dash">—</span>';
-  return codes.map(c=> '<span class="code-chip' + (isNew ? ' new' : '') + '">' + escapeHtml(c) + '</span>').join('');
-}
-function ordMoney(v){
-  if(v == null || isNaN(v)) return '';
-  return Number(v).toLocaleString('en-US', { minimumFractionDigits:2, maximumFractionDigits:2 });
-}
-function ordSum(refs, totals){
-  if(!refs || !refs.length) return '';
-  totals = totals || {};
-  let s = 0; refs.forEach(x=>{ s += (totals[x] || 0); });
-  return Math.round(s * 100) / 100;
-}
-function ordRefAmt(refs, totals, bold){
-  if(!refs || !refs.length) return '';
-  totals = totals || {};
-  return refs.map(x=>{
-    const amt = ordMoney(totals[x]);
-    return '<span class="ref-group">' +
-      '<span class="ref-chip' + (bold ? ' new' : '') + '">' + escapeHtml(ordCap(x)) + '</span>' +
-      (amt !== '' ? '<span class="amt-line"><span class="cur">EGP</span><b>' + amt + '</b></span>' : '') +
-    '</span>';
-  }).join('');
-}
-let ordData = null, ordFilter = 'all';
-function ordRender(){
-  const box = $('ordersResults'); if(!box) return;
-  if(!ordData){ box.innerHTML = ''; return; }
+function ordRenderKpis(){
   const st = ordData.stats;
-  const tot = ordData.orderTotals || {};
-  const q = ordNorm($('ordersSearchInput') ? $('ordersSearchInput').value : '');
-  const kpiEl = $('ordersKpis');
-  const splitEl = $('ordersSplit');
-  const refundVal = ordData.results.reduce((s, r)=> s + (Number(r.retTotal) || 0), 0);
-  const ordSig = [ordData.results.length, st.returnOnly, st.resold, st.swap, st.phones, Math.round(refundVal * 100)].join('|');
-  if(kpiEl && kpiEl.dataset.sig !== ordSig){
-    const cards = [
-      ['all', 'إجمالي الحالات', ordData.results.length, 'حالة مرتجع'],
-      ['c1', 'مرتجع فقط', st.returnOnly, 'لم يتم بيعه تاني'],
-      ['c2', 'تم بيعه تاني', st.resold, 'إعادة بيع'],
-      ['c3', 'تبديل أكواد', st.swap, 'Swap'],
-      ['money', 'قيمة المرتجعات', ordMoney(refundVal), 'إجمالي'],
-      ['cust', 'عدد العملاء', st.phones, 'عميل']
-    ];
-    kpiEl.innerHTML = cards.map(c=> '<div class="ord-kpi ' + c[0] + '"><span>' + c[1] + '</span><b>' + c[2] + '</b><em>' + c[3] + '</em></div>').join('');
-    kpiEl.dataset.sig = ordSig;
-  }
-  if(splitEl && splitEl.dataset.sig !== ordSig){
-    const total = ordData.results.length || 1;
-    const pct = k => (ordData.results.filter(x=> x.kind === k).length / total * 100).toFixed(2);
-    splitEl.innerHTML = '<i class="s1" style="width:' + pct('returnOnly') + '%"></i>' +
-      '<i class="s2" style="width:' + pct('resold') + '%"></i>' +
-      '<i class="s3" style="width:' + pct('swap') + '%"></i>';
-    splitEl.dataset.sig = ordSig;
-  }
+  const cards = [
+    ['all', 'أوردرات المرتجع', st.returns, 'أوردر'],
+    ['c1', 'مرتجعات فقط', st.returnOnly, ordMoney(st.roValue) + ' EGP · ' + st.roPieces + ' قطعة'],
+    ['c2', 'مرتجع واضرب تاني', st.resold, ordMoney(st.rsValue) + ' EGP · ' + st.rsPieces + ' قطعة'],
+    ['money', 'قيمة المرتجعات', ordMoney(st.retValue), st.retPieces + ' قطعة'],
+    ['c4', 'قيمة الفواتير الجديدة', ordMoney(st.newValue), st.newPieces + ' قطعة'],
+    ['c3', 'خصومات مشكوك فيها', st.suspicious, 'سطر'],
+    ['cust', 'إيميلات مشبوهة', st.fakeEmails, 'من ' + ordData.emails.distinct + ' إيميل']
+  ];
+  $('ordersKpis').innerHTML = cards.map(c=> '<div class="ord-kpi ' + c[0] + '"><span>' + c[1] + '</span><b>' + c[2] + '</b><em>' + c[3] + '</em></div>').join('');
+  const total = st.returns || 1;
+  $('ordersSplit').innerHTML = '<i class="s1" style="width:' + (st.returnOnly / total * 100).toFixed(2) + '%"></i><i class="s2" style="width:' + (st.resold / total * 100).toFixed(2) + '%"></i>';
+}
+function ordRenderTabs(){
+  const st = ordData.stats;
+  $('ordersTabs').innerHTML =
+    '<button type="button" class="ord-chip' + (ordTab==='ret'?' on':'') + '" data-tab="ret">المرتجعات (' + st.returns + ')</button>' +
+    '<button type="button" class="ord-chip c3' + (ordTab==='disc'?' on':'') + '" data-tab="disc">الخصومات المشكوك فيها (' + st.suspicious + ')</button>' +
+    '<button type="button" class="ord-chip c1' + (ordTab==='mail'?' on':'') + '" data-tab="mail">الإيميلات المشبوهة (' + st.fakeEmails + ')</button>';
+}
+function ordRenderReturns(){
+  const st = ordData.stats;
+  const q = ordSearchQ(), qd = ordQDigits(q);
   $('ordersSummary').innerHTML =
-    '<button type="button" class="ord-chip' + (ordFilter==='all'?' on':'') + '" data-f="all">الكل (' + ordData.results.length + ')</button>' +
-    '<button type="button" class="ord-chip c1' + (ordFilter==='returnOnly'?' on':'') + '" data-f="returnOnly">مرتجع فقط (' + st.returnOnly + ')</button>' +
-    '<button type="button" class="ord-chip c2' + (ordFilter==='resold'?' on':'') + '" data-f="resold">مرتجع وتم بيعه تاني (' + st.resold + ')</button>' +
-    '<button type="button" class="ord-chip c3' + (ordFilter==='swap'?' on':'') + '" data-f="swap">تبديل أكواد (' + st.swap + ')</button>';
-  const list = ordData.results.filter(r=> (ordFilter==='all' || r.kind===ordFilter) && (!q || r.phone.indexOf(q.replace(/\D/g,'') || q) >= 0 || r.retRefs.concat(r.origRefs, r.newRefs).join(' ').toLowerCase().indexOf(q) >= 0 || r.retCodes.concat(r.newCodes).join(' ').toLowerCase().indexOf(q) >= 0));
-  if(!list.length){ box.innerHTML = '<div class="turnover-empty">مفيش نتائج.</div>'; return; }
-  const cls = { returnOnly:'k1', resold:'k2', swap:'k3' };
-  let h = '<div class="ord-wrap"><table class="ord-table"><thead>' +
-    '<tr class="ord-letters"><th class="ord-letterA">A</th><th>B</th><th>C</th><th>D</th><th>E</th><th>F</th><th>G</th></tr>' +
-    '<tr class="ord-names"><th class="ord-phonehead">التليفون</th><th>الحالة</th><th>أوردر البيع الأصلي</th><th>أوردر المرتجع</th><th>أوردر البيع الجديد</th><th class="ord-ret">الأكواد المرتجعة</th><th class="ord-new">الأكواد الجديدة</th></tr>' +
-    '</thead><tbody>';
-  list.forEach((r, i)=>{
-    h += '<tr class="' + cls[r.kind] + '" style="animation-delay:' + Math.min(i * 0.03, 0.5) + 's">' +
-      '<td class="ord-phone">' + escapeHtml(r.phone) + '</td>' +
-      '<td class="st"><span class="st-pill ' + cls[r.kind] + '">' + escapeHtml(ordKindShort(r)) + '</span>' +
-        (r.kind === 'resold' && r.newRefs.length ? '<div class="st-sub">' + escapeHtml(ordCap(r.newRefs[0])) + '</div>' : '') + '</td>' +
-      '<td class="ltr ord-orig">' + (r.origRefs.length ? ordRefAmt(r.origRefs, tot, false) : '<span class="sm">غير متواجد بالشيت</span>') + '</td>' +
-      '<td class="ltr ord-ret">' + ordRefAmt(r.retRefs, tot, false) + (r.retDate ? '<span class="date-chip">' + escapeHtml(r.retDate) + '</span>' : '') + '</td>' +
-      '<td class="ltr ord-new">' + (r.newRefs.length ? ordRefAmt(r.newRefs, tot, true) : '<span class="dash">—</span>') + (r.newDate ? '<span class="date-chip">' + escapeHtml(r.newDate) + '</span>' : '') + '</td>' +
-      '<td class="ltr ord-codes ord-ret">' + ordCodeChips(r.retCodes, false) + '</td>' +
-      '<td class="ltr ord-codes ord-new">' + ordCodeChips(r.newCodes, true) + '</td>' +
-      '</tr>';
+    '<button type="button" class="ord-chip' + (ordFilter==='all'?' on':'') + '" data-f="all">الكل (' + st.returns + ')</button>' +
+    '<button type="button" class="ord-chip c1' + (ordFilter==='returnOnly'?' on':'') + '" data-f="returnOnly">مرتجعات فقط (' + st.returnOnly + ')</button>' +
+    '<button type="button" class="ord-chip c2' + (ordFilter==='resold'?' on':'') + '" data-f="resold">مرتجع واضرب برقم أوردر جديد (' + st.resold + ')</button>';
+  const list = ordData.results.filter(r=>{
+    if(ordFilter !== 'all' && r.kind !== ordFilter) return false;
+    if(!q) return true;
+    const hay = [r.retRef, r.origRef, r.name, r.email, r.phone].concat(r.newOrders.map(n=> n.ref)).join(' ').toLowerCase();
+    return hay.indexOf(q) >= 0 || (qd && r.phone.indexOf(qd) >= 0);
   });
-  box.innerHTML = h + '</tbody></table></div>';
+  let h = '';
+  if(!list.length) h = '<div class="turnover-empty">مفيش نتائج.</div>';
+  else {
+    h = '<div class="ord-wrap"><table class="ord-table"><thead><tr class="ord-names ord-one">' +
+      '<th class="ord-phonehead">العميل</th><th>الحالة</th><th>أوردر البيع الأصلي</th><th class="ord-ret">أوردر المرتجع</th><th class="ord-new">أوردر البيع الجديد</th><th>الفرق</th></tr></thead><tbody>';
+    list.forEach((r, i)=>{
+      const cls = r.kind === 'resold' ? 'k2' : 'k1';
+      const diff = r.kind === 'resold' ? r.newTotal - r.retTotal : null;
+      h += '<tr class="' + cls + '" style="animation-delay:' + Math.min(i * 0.02, 0.4) + 's">' +
+        '<td class="ord-phone"><div>' + escapeHtml(r.label) + '</div>' +
+          (r.via && r.via !== 'اسم' && r.name ? '<div class="sm">' + escapeHtml(r.name) + '</div>' : '') +
+          (r.via && r.via !== 'إيميل' && r.email ? '<div class="sm">' + escapeHtml(r.email) + '</div>' : '') + '</td>' +
+        '<td class="st"><span class="st-pill ' + cls + '">' + (r.kind === 'resold' ? 'مرتجع واضرب تاني' : 'مرتجع فقط') + '</span></td>' +
+        '<td class="ltr ord-orig">' + (r.origFound ? ordRefBlock(r.origRef, r.origTotal, r.origDate, null, false) : '<span class="ref-chip">' + escapeHtml(r.origRef) + '</span><span class="sm">غير متواجد بالشيت</span>') + '</td>' +
+        '<td class="ltr ord-ret">' + ordRefBlock(r.retRef, r.retTotal, r.retDate, r.retPieces, false) + '</td>' +
+        '<td class="ltr ord-new">' + (r.newOrders.length ? r.newOrders.map(n=> ordRefBlock(n.ref, n.total, n.date, n.pieces, true)).join('') : '<span class="dash">—</span>') + '</td>' +
+        '<td class="ltr">' + (diff == null ? '<span class="dash">—</span>' : '<span class="ord-diff ' + (diff > 0 ? 'up' : (diff < 0 ? 'down' : '')) + '">' + (diff > 0 ? '+' : '') + ordMoney(diff) + '</span>') + '</td></tr>';
+    });
+    h += '</tbody></table></div>';
+  }
+  const issues = [];
+  if(ordData.conflicts.length) issues.push('<div class="ord-warn"><b>رقم أوردر مربوط بأكتر من عميل (' + ordData.conflicts.length + ')</b>' + ordData.conflicts.map(c=> '<span class="ref-chip">' + escapeHtml(c.ref) + '</span> ' + escapeHtml(c.customers.join(' / '))).join('<br>') + '</div>');
+  if(ordData.noIdentity.length) issues.push('<div class="ord-warn"><b>أوردرات من غير موبايل ولا اسم ولا إيميل (' + ordData.noIdentity.length + ')</b>' + escapeHtml(ordData.noIdentity.slice(0, 30).join(' ، ')) + (ordData.noIdentity.length > 30 ? ' ...' : '') + '</div>');
+  $('ordersResults').innerHTML = ordUxWrap('المرتجعات', h) + issues.join('');
+}
+function ordRenderDiscounts(){
+  const d = ordData.disc;
+  const q = ordSearchQ();
+  const nRare = d.rows.filter(r=> r.rare).length, nNote = d.rows.filter(r=> r.withNote).length;
+  $('ordersSummary').innerHTML =
+    '<button type="button" class="ord-chip' + (ordDiscFilter==='all'?' on':'') + '" data-df="all">الكل (' + d.rows.length + ')</button>' +
+    '<button type="button" class="ord-chip c3' + (ordDiscFilter==='rare'?' on':'') + '" data-df="rare">نسبة نادرة (' + nRare + ')</button>' +
+    '<button type="button" class="ord-chip c1' + (ordDiscFilter==='note'?' on':'') + '" data-df="note">خصم عليه كومنت (' + nNote + ')</button>' +
+    '<div class="ord-freq" style="width:100%;margin-top:8px;">' + d.table.map(t=> '<span class="ord-freq-i' + (t.rare ? ' rare' : '') + '"><b>' + t.pct + '%</b><em>' + t.count + ' سطر</em></span>').join('') + '</div>';
+  const list = d.rows.filter(r=> (ordDiscFilter === 'all' || (ordDiscFilter === 'rare' ? r.rare : r.withNote)) && (!q || [r.ref, r.label, r.name, r.comment, r.offer].join(' ').toLowerCase().indexOf(q) >= 0));
+  if(!list.length){ $('ordersResults').innerHTML = '<div class="turnover-empty">مفيش خصومات مشكوك فيها.</div>'; return; }
+  let h = '<div class="ord-wrap"><table class="ord-table"><thead><tr class="ord-names ord-one"><th class="ord-phonehead">العميل</th><th>الأوردر</th><th>نسبة الخصم</th><th>الكمية</th><th>العرض</th><th>إجمالي الأوردر</th><th>الكومنت</th></tr></thead><tbody>';
+  list.forEach(r=>{
+    h += '<tr><td class="ord-phone"><div>' + escapeHtml(r.label) + '</div>' + (r.phone && r.name ? '<div class="sm">' + escapeHtml(r.name) + '</div>' : '') + '</td>' +
+      '<td class="ltr">' + ordRefBlock(r.ref, null, r.date, null, false) + (r.isRefund ? '<span class="sm">مرتجع</span>' : '') + '</td>' +
+      '<td><span class="st-pill k3">' + r.pct + '%</span><div class="sm">' + (r.rare ? 'نسبة نادرة' : '') + (r.rare && r.withNote ? ' + ' : '') + (r.withNote ? 'عليه كومنت' : '') + '</div></td>' +
+      '<td>' + r.qty + '</td>' +
+      '<td>' + (r.offer ? escapeHtml(r.offer) : '<span class="dash">—</span>') + '</td>' +
+      '<td class="ltr">' + (r.orderTotal == null ? '<span class="dash">—</span>' : ordMoney(r.orderTotal)) + '</td>' +
+      '<td class="ord-note">' + (r.comment ? '<span class="ord-cm">' + escapeHtml(r.comment) + '</span>' : '<span class="ord-nocomment">بدون كومنت</span>') + '</td></tr>';
+  });
+  $('ordersResults').innerHTML = ordUxWrap('الخصومات المشكوك فيها', h + '</tbody></table></div>');
+}
+function ordRenderEmails(){
+  const em = ordData.emails;
+  const q = ordSearchQ();
+  const cats = {};
+  em.list.forEach(e=> ordUniq(e.reasons.map(ordReasonCat)).forEach(k=>{ cats[k] = (cats[k] || 0) + 1; }));
+  const keys = Object.keys(cats).sort((a, b)=> cats[b] - cats[a]);
+  $('ordersSummary').innerHTML = '<button type="button" class="ord-chip' + (ordEmailFilter==='all'?' on':'') + '" data-ef="all">الكل (' + em.list.length + ')</button>' +
+    keys.map(k=> '<button type="button" class="ord-chip' + (ordEmailFilter===k?' on':'') + '" data-ef="' + escapeHtml(k) + '">' + escapeHtml(k) + ' (' + cats[k] + ')</button>').join('');
+  const list = em.list.filter(e=>{
+    if(ordEmailFilter !== 'all' && !e.reasons.some(r=> ordReasonCat(r) === ordEmailFilter)) return false;
+    return !q || [e.email, e.names.join(' '), e.phones.join(' '), e.refs.join(' ')].join(' ').toLowerCase().indexOf(q) >= 0;
+  });
+  if(!list.length){ $('ordersResults').innerHTML = '<div class="turnover-empty">مفيش نتائج.</div>'; return; }
+  let h = '<div class="ord-wrap"><table class="ord-table"><thead><tr class="ord-names ord-one"><th class="ord-phonehead">الإيميل</th><th>السبب</th><th>العملاء</th><th>الأوردرات</th></tr></thead><tbody>';
+  list.forEach(e=>{
+    h += '<tr><td class="ord-phone">' + escapeHtml(e.email) + '</td>' +
+      '<td class="ord-note">' + e.reasons.map(r=> '<span class="ord-rs">' + escapeHtml(r) + '</span>').join('') + '</td>' +
+      '<td class="ltr">' + (e.names.length ? e.names.map(n=> '<div>' + escapeHtml(n) + '</div>').join('') : '') + (e.phones.length ? e.phones.map(p=> '<div class="sm">' + escapeHtml(p) + '</div>').join('') : '') + '</td>' +
+      '<td class="ltr"><b>' + e.orders + '</b><div class="sm">' + escapeHtml(e.refs.join(' ، ')) + '</div></td></tr>';
+  });
+  $('ordersResults').innerHTML = ordUxWrap('الإيميلات المشبوهة', h + '</tbody></table></div>');
+}
+function ordRender(){
+  if(!ordData) return;
+  ordRenderKpis();
+  ordRenderTabs();
+  $('ordersDiscCtl').style.display = ordTab === 'disc' ? 'inline-flex' : 'none';
+  if(ordTab === 'ret') ordRenderReturns();
+  else if(ordTab === 'disc') ordRenderDiscounts();
+  else ordRenderEmails();
+  ordUxApply();
 }
 function ordHandleFile(file){
   const statusEl = $('uploadStatusOrders');
@@ -7681,12 +7934,14 @@ function ordHandleFile(file){
     try{
       const wb = parseSheetData(new Uint8Array(event.target.result), file.name);
       const sheet = wb.Sheets[wb.SheetNames[0]];
-      const rows = XLSX.utils.sheet_to_json(sheet, { header:1, defval:'', raw:true, cellDates:true });
-      ordData = ordAnalyze(rows);
-      ordFilter = 'all';
+      ordRows = XLSX.utils.sheet_to_json(sheet, { header:1, defval:'', raw:true, cellDates:true });
+      ordData = ordAnalyze(ordRows, ordOpts());
+      ordTab = 'ret'; ordFilter = 'all'; ordEmailFilter = 'all'; ordDiscFilter = 'all';
+      Object.keys(uxFilt).forEach(k=>{ if(k.indexOf('orders|') === 0) delete uxFilt[k]; });
+      Object.keys(uxOff).forEach(k=>{ if(k.indexOf('orders|') === 0) delete uxOff[k]; });
       $('ordersBody').style.display = 'block';
       const s = ordData.stats;
-      setStatus(statusEl, 'تم ✓ — ' + s.lines + ' سطر، ' + s.phones + ' عميل، ' + ordData.results.length + ' أوردر فيه مرتجع' + (s.noPhoneLines ? ' (' + s.noPhoneLines + ' سطر بدون تليفون اتجاهلوا)' : ''), 'ok');
+      setStatus(statusEl, 'تم ✓ — ' + s.orders + ' أوردر، ' + s.customers + ' عميل، ' + s.returns + ' أوردر مرتجع', 'ok');
       ordRender();
     }catch(error){
       console.error(error);
@@ -7697,13 +7952,23 @@ function ordHandleFile(file){
   reader.readAsArrayBuffer(file);
 }
 function ordExport(){
-  if(!ordData || !ordData.results.length){ showToast('مفيش نتائج للتصدير.'); return; }
-  const data = [['التليفون','الحالة','أوردر البيع الأصلي','إجمالي الأوردر الأصلي','أوردر المرتجع','إجمالي أوردر المرتجع','أوردر البيع الجديد','إجمالي الأوردر الجديد','الأكواد المرتجعة','الأكواد الجديدة','تاريخ المرتجع','إجمالي المرتجع']];
+  if(!ordData){ showToast('ارفع الشيت الأول.'); return; }
+  const ret = [['العميل','الاسم','الإيميل','الحالة','أوردر البيع الأصلي','إجمالي الأصلي','أوردر المرتجع','تاريخ المرتجع','قيمة المرتجع','قطع المرتجع','أوردر البيع الجديد','إجمالي الجديد','قطع الجديد','الفرق']];
   ordData.results.forEach(r=>{
-    data.push([r.phone, ordKindLabel(r), r.origRefs.length ? r.origRefs.map(ordCap).join(' , ') : 'الأوردر الأصلي غير متواجد بالشيت المرفوع', ordSum(r.origRefs, ordData.orderTotals), r.retRefs.map(ordCap).join(' , '), ordSum(r.retRefs, ordData.orderTotals), r.newRefs.map(ordCap).join(' , '), ordSum(r.newRefs, ordData.orderTotals), r.retCodes.join(' , '), r.newCodes.join(' , '), r.retDate, r.retTotal]);
+    ret.push([r.label, r.name, r.email, r.kind === 'resold' ? 'مرتجع واضرب برقم أوردر جديد' : 'مرتجع فقط',
+      r.origRef + (r.origFound ? '' : ' (غير متواجد بالشيت)'), r.origTotal == null ? '' : r.origTotal,
+      r.retRef, r.retDate, r.retTotal, r.retPieces,
+      r.newOrders.map(n=> n.ref).join(' , '), r.newOrders.length ? r.newTotal : '', r.newOrders.length ? r.newPieces : '',
+      r.newOrders.length ? Math.round((r.newTotal - r.retTotal) * 100) / 100 : '']);
   });
+  const dsc = [['العميل','الأوردر','التاريخ','نسبة الخصم','الكمية','العرض','إجمالي الأوردر','الكومنت']];
+  ordData.disc.rows.forEach(r=> dsc.push([r.label, r.ref, r.date, r.pct, r.qty, r.offer, r.orderTotal == null ? '' : r.orderTotal, r.comment || 'بدون كومنت']));
+  const eml = [['الإيميل','السبب','الأسماء','الموبايلات','عدد الأوردرات','أمثلة أوردرات']];
+  ordData.emails.list.forEach(e=> eml.push([e.email, e.reasons.join(' | '), e.names.join(' , '), e.phones.join(' , '), e.orders, e.refs.join(' , ')]));
   const wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(data), 'ORDERS');
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(ret), 'المرتجعات');
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(dsc), 'خصومات مشكوك فيها');
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(eml), 'إيميلات مشبوهة');
   XLSX.writeFile(wb, branchFname('ORDERS') + '.xlsx');
 }
 $('openOrdersBtn') && $('openOrdersBtn').addEventListener('click', ()=>{
@@ -7714,7 +7979,16 @@ $('ordersBackBtn') && $('ordersBackBtn').addEventListener('click', ()=> switchSc
 $('ordersExportBtn') && $('ordersExportBtn').addEventListener('click', ordExport);
 $('fileInputOrders') && $('fileInputOrders').addEventListener('change', (event)=>{ const file = event.target.files && event.target.files[0]; if(file) ordHandleFile(file); });
 $('ordersSearchInput') && $('ordersSearchInput').addEventListener('input', ordRender);
-$('ordersSummary') && $('ordersSummary').addEventListener('click', (event)=>{ const b = event.target.closest('[data-f]'); if(b){ ordFilter = b.getAttribute('data-f'); ordRender(); } });
+$('ordersDiscMin') && $('ordersDiscMin').addEventListener('change', ()=>{ if(!ordRows) return; try{ ordData = ordAnalyze(ordRows, ordOpts()); ordRender(); }catch(e){ console.error(e); } });
+$('ordersTabs') && $('ordersTabs').addEventListener('click', (event)=>{ const b = event.target.closest('[data-tab]'); if(b){ ordTab = b.getAttribute('data-tab'); ordRender(); } });
+$('ordersSummary') && $('ordersSummary').addEventListener('click', (event)=>{
+  const b = event.target.closest('[data-f]');
+  if(b){ ordFilter = b.getAttribute('data-f'); ordRender(); return; }
+  const e = event.target.closest('[data-ef]');
+  if(e){ ordEmailFilter = e.getAttribute('data-ef'); ordRender(); return; }
+  const df = event.target.closest('[data-df]');
+  if(df){ ordDiscFilter = df.getAttribute('data-df'); ordRender(); }
+});
 
 /* ===================== TARGET (توزيع التارجت على السيلز) ===================== */
 let tgt = tgtNew();
