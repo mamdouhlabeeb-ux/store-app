@@ -8350,7 +8350,7 @@ function tgtBuildFromRaw(userMap){
   let names = tgtReadNames(tgtRaw.rows2);
   if(!names.length) names = Object.keys(tgt.agg).map(k=> tgt.agg[k].name).filter(n=> n !== '(بدون اسم)');
   tgt.sellers = tgt.sellers.filter(s=> !tgtIsHeaderName(s.name));
-  names = names.filter(n=> !tgtIsHeaderName(n));
+  names = names.filter(n=> !tgtIsHeaderName(n) && !tgtIsOnlineName(n));
   const have = new Set(tgt.sellers.map(s=> tgtNorm(s.name)));
   names.forEach(n=>{ const k = tgtNorm(n); if(!have.has(k)){ have.add(k); tgt.sellers.push({ id:tgtId(), name:n, days:null, status:'active', leftDay:0 }); } });
   return { det, map, res, namesFromSheet2: tgtReadNames(tgtRaw.rows2).length };
@@ -8408,7 +8408,7 @@ function tgtCompute(){
   const wd = Math.max(1, tgt.workDays || 26);
   const off = Math.max(0, tgt.offDays || 0);
   const elapsed = Math.max(0, Math.min(wd, today - off));
-  const rows = tgt.sellers.map(s=>{
+  const rows = tgt.sellers.filter(s=> !tgtIsOnlineName(s.name)).map(s=>{
     const a = tgt.agg[tgtNorm(s.name)];
     const left = s.status === 'left';
     const maxDay = left ? (s.leftDay || today) : 99;
@@ -8441,12 +8441,14 @@ function tgtCompute(){
   });
   rows.sort((a, b)=> b.amt - a.amt);   // ترتيب البائعين من الأعلى للأقل
   const known = new Set(tgt.sellers.map(s=> tgtNorm(s.name)));
-  const unmatched = Object.keys(tgt.agg).filter(k=> !known.has(k)).map(k=>{
+  const unmatched = Object.keys(tgt.agg).filter(k=> !known.has(k) && !tgtIsOnlineName(tgt.agg[k].name)).map(k=>{
     const a = tgt.agg[k]; let amt = 0; Object.keys(a.d).forEach(d=> amt += a.d[d][0]); return { name:a.name, amt };
   });
   let totAmt = 0, totQty = 0, totRc = 0;
   Object.keys(tgt.agg).forEach(k=> Object.keys(tgt.agg[k].d).forEach(d=>{ const v = tgt.agg[k].d[d]; totAmt += v[0]; totQty += v[1]; totRc += v[2]; }));
   if(tgt.meta && tgt.meta.tot && isFinite(tgt.meta.tot.rc)) totRc = tgt.meta.tot.rc;   // فواتير فريدة على مستوى الفرع كله
+  const onl = tgtCmOnline(false), rawAmt = totAmt;
+  totAmt += onl.net;   // المحقق = صافي الشيت + مرتجعات الأونلاين
   const ym = tgt.meta && tgt.meta.ym;
   const now = new Date();
   const by = ym ? Math.floor(ym / 100) : now.getFullYear(), bm = ym ? (ym % 100) : (now.getMonth() + 1);
@@ -8457,7 +8459,7 @@ function tgtCompute(){
     mp: B > 0 ? totAmt / B * 100 : null, dp: bExp > 0 ? totAmt / bExp * 100 : null,
     upt: totRc > 0 ? totQty / totRc : null, atv: totRc > 0 ? totAmt / totRc : null };
   const totExp = bExp;
-  return { rows, active, leavers, locked, pool, daily, elapsed, today, wd, off, unmatched, totAmt, totQty, totRc, totExp, br };
+  return { rows, active, leavers, locked, pool, daily, elapsed, today, wd, off, unmatched, onl, rawAmt, totAmt, totQty, totRc, totExp, br };
 }
 function tgtShort(name){
   const t = String(name || '').trim().split(/\s+/);
@@ -8491,7 +8493,8 @@ function tgtRender(){
   const pct = tgt.branchTarget > 0 ? C.totAmt / tgt.branchTarget * 100 : null;
   const diff = C.totAmt - C.totExp;
   $('tgtKpis').innerHTML =
-    '<div class="tgt-kpi"><span>المحقق</span><b>' + tgtF(C.totAmt) + '</b></div>' +
+    '<div class="tgt-kpi"><span>المحقق' + (C.onl.net ? ' (شامل الأونلاين)' : '') + '</span><b>' + tgtF(C.totAmt) + '</b></div>' +
+    (C.onl.neg || C.onl.pos ? '<div class="tgt-kpi"><span>↩️ مرتجعات أونلاين</span><b>+' + tgtF(C.onl.net) + '</b><span>مرتجعات ' + tgtF(C.onl.neg) + (C.onl.pos ? ' − فروق أسعار ' + tgtF(C.onl.pos) : '') + ' • قبل الإضافة ' + tgtF(C.rawAmt) + '</span></div>' : '') +
     '<div class="tgt-kpi"><span>المتبقي</span><b>' + tgtF(Math.max(0, remaining)) + '</b></div>' +
     '<div class="tgt-kpi"><span>نسبة التحقيق الشهرية</span><b>' + (pct == null ? '—' : tgtF(pct, 1) + '%') + '</b></div>' +
     '<div class="tgt-kpi"><span>نسبة التحقيق اليومية</span><b>' + (C.br.dp == null ? '—' : tgtF(C.br.dp, 1) + '%') + '</b></div>' +
@@ -8599,7 +8602,7 @@ function tgtComputeWeek(){
   const elapsedW = Math.max(0, Math.min(wWork, passedW * wWork / R.len));   // أيام الإجازة المحسوبة بتتوزع على الفترة كلها، فالرقم بيتغيّر كل يوم لحد آخر يوم
   const noDates = !!(tgt.meta && !tgt.meta.hasDates);
   const inRange = (d, maxDay)=> d >= R.ws && d <= Math.min(R.we, maxDay);
-  const rows = tgt.sellers.map(s=>{
+  const rows = tgt.sellers.filter(s=> !tgtIsOnlineName(s.name)).map(s=>{
     const a = tgt.agg[tgtNorm(s.name)];
     const left = s.status === 'left';
     const maxDay = left ? (s.leftDay || today) : 99;
@@ -8633,12 +8636,14 @@ function tgtComputeWeek(){
   rows.sort((a, b)=> b.amt - a.amt);   // ترتيب البائعين من الأعلى للأقل
   let totAmt = 0, totQty = 0, totRc = 0;
   Object.keys(tgt.agg).forEach(k=> Object.keys(tgt.agg[k].d).forEach(d=>{ if(+d > 0 && inRange(+d, 99)){ const v = tgt.agg[k].d[d]; totAmt += v[0]; totQty += v[1]; totRc += v[2]; } }));
+  const onl = tgtCmOnline(true, R), rawAmt = totAmt;
+  totAmt += onl.net;
   const B = tgt.weekTarget || 0;
   const bDaily = B / wWork, bExp = bDaily * elapsedW;
   const br = { target: B, daily: bDaily, exp: bExp, amt: totAmt, qty: totQty, rc: totRc, remDays: Math.max(0, wWork - Math.max(0, passedW - wOff)),
     mp: B > 0 ? totAmt / B * 100 : null, dp: bExp > 0 ? totAmt / bExp * 100 : null,
     upt: totRc > 0 ? totQty / totRc : null, atv: totRc > 0 ? totAmt / totRc : null };
-  return { R, rows, active, leavers, locked, pool, daily, wWork, wOff, elapsedW, cur, noDates, totAmt, totQty, totRc, totExp: bExp, br };
+  return { R, rows, active, leavers, locked, pool, daily, wWork, wOff, elapsedW, cur, noDates, onl, rawAmt, totAmt, totQty, totRc, totExp: bExp, br };
 }
 function tgtWeekSales(R){
   return function(k){
@@ -8688,7 +8693,7 @@ function tgtComputeWeekPct(SH){
   const noDates = !!(tgt.meta && !tgt.meta.hasDates);
   const inRange = (d, maxDay)=> d >= R.ws && d <= Math.min(R.we, maxDay);
   const remDays = Math.max(0, R.we - cur);
-  const rows = tgt.sellers.map(s=>{
+  const rows = tgt.sellers.filter(s=> !tgtIsOnlineName(s.name)).map(s=>{
     const m = mById[s.id], a = tgt.agg[tgtNorm(s.name)];
     const left = s.status === 'left', maxDay = left ? (s.leftDay || today) : 99;
     let amt = 0, qty = 0, rc = 0; const dayAmt = {};
@@ -8714,11 +8719,13 @@ function tgtComputeWeekPct(SH){
   rows.sort((a, b)=> b.amt - a.amt);   // ترتيب البائعين من الأعلى للأقل
   const leavers = rows.filter(r=> r.left), active = rows.filter(r=> !r.left);
   let totAmt = 0, totQty = 0, totRc = 0; const dayAct = {};
-  Object.keys(tgt.agg).forEach(k=> Object.keys(tgt.agg[k].d).forEach(d=>{ if(+d > 0 && inRange(+d, 99)){ const v = tgt.agg[k].d[d]; totAmt += v[0]; totQty += v[1]; totRc += v[2]; dayAct[d] = (dayAct[d] || 0) + v[0]; } }));
+  Object.keys(tgt.agg).forEach(k=> Object.keys(tgt.agg[k].d).forEach(d=>{ if(+d > 0 && inRange(+d, 99)){ const v = tgt.agg[k].d[d]; totAmt += v[0]; totQty += v[1]; totRc += v[2]; if(!tgtIsOnlineName(tgt.agg[k].name)) dayAct[d] = (dayAct[d] || 0) + v[0]; } }));
+  const onl = tgtCmOnline(true, R), rawAmt = totAmt;
+  totAmt += onl.net;
   const MB = tgt.branchTarget || 0, B = MB * sumRange / 100, bExp = MB * sumToday / 100;
   const br = { target: B, monthTarget: MB, daily: R.len > 0 ? B / R.len : 0, exp: bExp, amt: totAmt, qty: totQty, rc: totRc, remDays,
     mp: B > 0 ? totAmt / B * 100 : null, dp: bExp > 0 ? totAmt / bExp * 100 : null, upt: totRc > 0 ? totQty / totRc : null, atv: totRc > 0 ? totAmt / totRc : null };
-  return { R, rows, active, leavers, locked: mc.locked, pool: mc.pool, daily: br.daily, wWork: R.len, wOff: 0, elapsedW: Math.max(0, cur - R.ws + 1), cur, noDates, totAmt, totQty, totRc, totExp: bExp, br,
+  return { R, rows, active, leavers, locked: mc.locked, pool: mc.pool, daily: br.daily, wWork: R.len, wOff: 0, elapsedW: Math.max(0, cur - R.ws + 1), cur, noDates, onl, rawAmt, totAmt, totQty, totRc, totExp: bExp, br,
     wk: { SH, sumRange, sumToday, dayAct } };
 }
 function tgtWkModeUi(on){
@@ -8767,7 +8774,7 @@ function tgtWkDaysHtml(C){
   });
   h += '</tbody></table></div><div class="tgt-note">كل خانة: الرقم الأعلى = المفروض (تارجت الشهر × نسبة اليوم من WEEKLY)، والأسفل = المحقق فعليًا في اليوم.</div>';
   const act = new Array(mi.dim + 1).fill(0), exp = new Array(mi.dim + 1).fill(0);
-  Object.keys(tgt.agg).forEach(k=> Object.keys(tgt.agg[k].d).forEach(d=>{ if(+d > 0) act[+d] += tgt.agg[k].d[d][0]; }));
+  Object.keys(tgt.agg).forEach(k=> Object.keys(tgt.agg[k].d).forEach(d=>{ if(+d > 0 && !tgtIsOnlineName(tgt.agg[k].name)) act[+d] += tgt.agg[k].d[d][0]; }));
   for(let d = 1; d <= mi.dim; d++) exp[d] = MB * (SH[d] || 0) / 100;
   h += '<div class="tgt-card wide" style="margin-top:12px;"><h4>📈 الفرع: المحقق يوميًا مقابل المفروض حسب WEEKLY (الشهر كله)</h4>' + btWkChart(act, exp, { dim: mi.dim, today: Math.min(tgtToday(), mi.dim) }) + '</div>';
   return h;
@@ -8798,7 +8805,8 @@ function tgtRenderWeek(){
   $('tgtWkKpis').innerHTML =
     '<div class="tgt-kpi"><span>الأسبوع</span><b>' + R.ws + ' → ' + R.we + '</b></div>' +
     (WKM ? '<div class="tgt-kpi"><span>نسبة الفترة من الشهر (WEEKLY)</span><b>' + tgtF(C.wk.sumRange, 2) + '%</b></div>' : '') +
-    '<div class="tgt-kpi"><span>المحقق</span><b>' + tgtF(C.totAmt) + '</b></div>' +
+    '<div class="tgt-kpi"><span>المحقق' + (C.onl.net ? ' (شامل الأونلاين)' : '') + '</span><b>' + tgtF(C.totAmt) + '</b></div>' +
+    (C.onl.neg || C.onl.pos ? '<div class="tgt-kpi"><span>↩️ مرتجعات أونلاين</span><b>+' + tgtF(C.onl.net) + '</b><span>مرتجعات ' + tgtF(C.onl.neg) + (C.onl.pos ? ' − فروق أسعار ' + tgtF(C.onl.pos) : '') + ' • قبل الإضافة ' + tgtF(C.rawAmt) + '</span></div>' : '') +
     '<div class="tgt-kpi"><span>المتبقي</span><b>' + tgtF(Math.max(0, remaining)) + '</b></div>' +
     '<div class="tgt-kpi"><span>نسبة التحقيق الأسبوعية</span><b>' + (pct == null ? '—' : tgtF(pct, 1) + '%') + '</b></div>' +
     '<div class="tgt-kpi"><span>نسبة التحقيق اليومية</span><b>' + (C.br.dp == null ? '—' : tgtF(C.br.dp, 1) + '%') + '</b></div>' +
@@ -9105,7 +9113,7 @@ function tgtRenderDash(C, opt){
   if(!o.weekly && tgt.meta && tgt.meta.hasDates){
     const perDay = {};
     let maxD = C.today;
-    Object.keys(tgt.agg).forEach(k=> Object.keys(tgt.agg[k].d).forEach(d=>{ const n = +d; if(n > 0){ perDay[n] = (perDay[n] || 0) + tgt.agg[k].d[d][0]; if(n > maxD) maxD = n; } }));
+    Object.keys(tgt.agg).forEach(k=> Object.keys(tgt.agg[k].d).forEach(d=>{ const n = +d; if(n > 0 && !tgtIsOnlineName(tgt.agg[k].name)){ perDay[n] = (perDay[n] || 0) + tgt.agg[k].d[d][0]; if(n > maxD) maxD = n; } }));
     const N = Math.max(28, maxD);
     const W = 640, H = 260, pl = 54, pr = 14, pt2 = 16, pb = 30;
     const wd = C.wd, off2 = C.off;
@@ -9567,6 +9575,7 @@ function tgtExportWeek(){
   const data = [['اسم البائع','الحالة','أيام العمل','أيام الإجازة','التارجت الأسبوعي','التارجت اليومي','المفروض لحد اليوم ' + C.cur,'المحقق','النسبة الأسبوعية %','النسبة اليومية %','UPT','ATV','الفواتير','القطع']];
   C.rows.forEach(r=> data.push([r.s.name, r.left ? 'ترك العمل (حتى يوم ' + (r.s.leftDay || C.cur) + ')' : 'مستمر', r.left ? '' : r.days, r.leave || '', Math.round(r.target), Math.round(r.daily), Math.round(r.exp), Math.round(r.amt), r.mp == null ? '' : Math.round(r.mp * 10) / 10, r.dp == null ? '' : Math.round(r.dp * 10) / 10, r.upt == null ? '' : Math.round(r.upt * 100) / 100, r.atv == null ? '' : Math.round(r.atv), r.rc, r.qty]));
   const BR = C.br; data.push([]); data.push(['الفرع (إجمالي الأسبوع ' + R.ws + '→' + R.we + ')', '', C.wWork, '', Math.round(BR.target), Math.round(BR.daily), Math.round(BR.exp), Math.round(BR.amt), BR.mp == null ? '' : Math.round(BR.mp * 10) / 10, BR.dp == null ? '' : Math.round(BR.dp * 10) / 10, BR.upt == null ? '' : Math.round(BR.upt * 100) / 100, BR.atv == null ? '' : Math.round(BR.atv), BR.rc, BR.qty]);
+  data.push(['مرتجعات أونلاين المضافة', Math.round(C.onl.net)], ['المحقق قبل الإضافة', Math.round(C.rawAmt)]);
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(data), 'Weekly Target');
   {
@@ -9611,6 +9620,7 @@ function tgtExport(){
   const data = [['اسم البائع','الحالة','أيام العمل','يبدأ من يوم','أيام الإجازة','التارجت الشهري','التارجت اليومي','المفروض لحد اليوم ' + C.today,'المحقق','النسبة الشهرية %','النسبة اليومية %','UPT','ATV','الفواتير','القطع']];
   C.rows.forEach(r=> data.push([r.s.name, r.left ? 'ترك العمل (حتى يوم ' + (r.s.leftDay || C.today) + ')' : 'مستمر', r.left ? '' : r.days, r.start || '', r.leave || '', Math.round(r.target), Math.round(r.daily), Math.round(r.exp), Math.round(r.amt), r.mp == null ? '' : Math.round(r.mp * 10) / 10, r.dp == null ? '' : Math.round(r.dp * 10) / 10, r.upt == null ? '' : Math.round(r.upt * 100) / 100, r.atv == null ? '' : Math.round(r.atv), r.rc, r.qty]));
   const BR = C.br; data.push([]); data.push(['الفرع (إجمالي الشيت)', '', BR.dim, '', '', Math.round(BR.target), Math.round(BR.daily), Math.round(BR.exp), Math.round(BR.amt), BR.mp == null ? '' : Math.round(BR.mp * 10) / 10, BR.dp == null ? '' : Math.round(BR.dp * 10) / 10, BR.upt == null ? '' : Math.round(BR.upt * 100) / 100, BR.atv == null ? '' : Math.round(BR.atv), BR.rc, BR.qty]);
+  data.push(['مرتجعات أونلاين المضافة', Math.round(C.onl.net)], ['المحقق قبل الإضافة', Math.round(C.rawAmt)]);
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(data), 'Target');
   {
@@ -9913,11 +9923,17 @@ function tgtCmCalc(gross, target, role){
   return { gross, net, pct, k, rate, comm: net * rate / 100 };
 }
 /* مرتجعات الأونلاين: أي اسم في عمود البائع مش بادئ برقم = اسم فرع (City Stars ...). السالب بيتحول لموجب ويتضاف، والموجب (تبديل بفروق أسعار) بيتحسب معاهم */
+function tgtIsOnlineName(name){
+  const nm = String(name || '').trim();
+  if(!nm || nm === '(بدون اسم)' || /^[0-9٠-٩]/.test(nm)) return false;
+  // القاعدة بتشتغل بس لو الشيت فيه بائعين أساميهم بتبدأ برقم
+  return Object.keys(tgt.agg).some(k=> /^\s*[0-9٠-٩]/.test(tgt.agg[k].name));
+}
 function tgtCmOnline(wk, R){
   let neg = 0, pos = 0;
   Object.keys(tgt.agg).forEach(k=>{
     const a = tgt.agg[k], nm = String(a.name || '').trim();
-    if(!nm || nm === '(بدون اسم)' || /^[0-9٠-٩]/.test(nm)) return;
+    if(!tgtIsOnlineName(nm)) return;
     Object.keys(a.d).forEach(d=>{
       const day = +d;
       if(wk && !(day >= R.ws && day <= R.we)) return;
@@ -9960,11 +9976,11 @@ function tgtRenderComm(){
     tb = tgtCmLockHtml();
     note = 'العمولة بتظهر بعد إدخال الكود.';
   } else if(role === 'MGR' || role === 'AST'){
-    const on = tgtCmOnline(wk, C.R);
-    const gross = C.totAmt + on.net;
+    const on = C.onl;
+    const gross = C.totAmt;
     const r = tgtCmCalc(gross, B, role);
     kp = tgtCmKpis(r, 'تارجت الفرع ' + pLbl, B, 'المحقق بعد إضافة المرتجعات', tgtCmKpi('مرتجعات الأونلاين المضافة', tgtF(on.net, 2)));
-    info = '<div class="tgt-note">إجمالي الشيت: ' + tgtF(C.totAmt, 2) + ' | مرتجعات أونلاين (سالب اتحول لموجب): ' + tgtF(on.neg, 2) + ' | تبديل بفروق أسعار (موجب): ' + tgtF(on.pos, 2) + ' | الصافي المضاف = ' + tgtF(on.net, 2) + '</div>';
+    info = '<div class="tgt-note">إجمالي الشيت: ' + tgtF(C.rawAmt, 2) + ' | مرتجعات أونلاين (سالب اتحول لموجب): ' + tgtF(on.neg, 2) + ' | تبديل بفروق أسعار (موجب): ' + tgtF(on.pos, 2) + ' | الصافي المضاف = ' + tgtF(on.net, 2) + '</div>';
     note = TGT_CM_NAMES[role] + ': العمولة على إجمالي تارجت الفرع. المحقق بعد إضافة المرتجعات بيتقارن بالتارجت قبل الضريبة عشان نحدد الشريحة (90 / 95 / 100 / 110 / 120)، وبعدها العمولة = (المحقق ÷ 1.14) × نسبة الصرف بتاعة الشريحة. النسبة بتتقرّب لأقرب رقم صحيح قبل تحديد الشريحة (99.5% = 100%، و94.5% = 95%). أقل من 90% مفيش عمولة. مرتجعات الأونلاين بتتعرف من الاسم في عمود البائع: أي اسم مش بادئ برقم هو اسم فرع.';
   } else if(role === 'COO'){
     const row = rows.filter(r=> r.s.name === tgtCm.who)[0];
