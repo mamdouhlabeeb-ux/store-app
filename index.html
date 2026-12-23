@@ -8031,7 +8031,7 @@ async function ordBuildWorkbook(d){
 
   /* cols: [{h, w, fmt, left, wrap, text}] ؛ rows: مصفوفة قيم ؛ o: {title, tab, rowStyle(rowIdx,row)->{fill,font}, sum:[colIdx], sumLabelCol, diffCol, note} */
   function sheet(name, cols, rows, o){
-    const ws = wb.addWorksheet(name, { properties: { tabColor: { argb: o.tab || BLUE } }, views: [{ rightToLeft: true, state: 'frozen', xSplit: o.freezeCols || 0, ySplit: 2, showGridLines: false }] });
+    const ws = wb.addWorksheet(name, { properties: { tabColor: { argb: o.tab || BLUE } }, views: [{ rightToLeft: false, state: 'frozen', xSplit: o.freezeCols || 0, ySplit: 2, showGridLines: false }] });
     const n = cols.length;
     ws.mergeCells(1, 1, 1, n);
     const t = ws.getCell(1, 1);
@@ -8105,7 +8105,7 @@ async function ordBuildWorkbook(d){
 
   /* ---------- الملخص ---------- */
   const st = d.stats;
-  const ws0 = wb.addWorksheet('الملخص', { properties: { tabColor: { argb: 'FFF59E0B' } }, views: [{ rightToLeft: true, showGridLines: false }] });
+  const ws0 = wb.addWorksheet('الملخص', { properties: { tabColor: { argb: 'FFF59E0B' } }, views: [{ rightToLeft: false, showGridLines: false }] });
   ws0.columns = [{ width: 36 }, { width: 22 }, { width: 30 }];
   ws0.mergeCells('A1:C1');
   const tt = ws0.getCell('A1');
