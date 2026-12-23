@@ -7561,6 +7561,7 @@ function ordFindCols(rows){
       else if(col.date == null && (x === 'date' || /\/date$/.test(x))) col.date = j;
       else if(col.notes == null && x === 'customer/notes') col.notes = j;
       else if(col.gnote == null && x.indexOf('general customer note') >= 0) col.gnote = j;
+      else if(col.pnote == null && x.indexOf('product note') >= 0) col.pnote = j;
     });
     if(col.ref != null && col.qty != null && col.total != null) return { row:i, col:col };
   }
@@ -7592,7 +7593,7 @@ function ordBuildOrders(rows){
     if(!cur.email) cur.email = ordStr(get(r, c.email));
     if(cur.total == null && hasTot) cur.total = ordNum(totRaw);
     if(hasDate && !cur.hasDate){ cur.dateRaw = dt; cur.hasDate = true; }
-    [get(r, c.notes), get(r, c.gnote)].forEach(n=>{
+    [get(r, c.notes), get(r, c.gnote), get(r, c.pnote)].forEach(n=>{
       const t = ordClean(n);
       if(t && cur.notes.indexOf(t) < 0) cur.notes.push(t);
     });
