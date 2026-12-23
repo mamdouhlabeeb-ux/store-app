@@ -5534,6 +5534,101 @@ function renderMapCheckReport(){
   body.innerHTML = html;
 }
 
+/* ---- تصدير احترافي (Map Check + Target): بيحوّل شيتات XLSX لملف ExcelJS منسّق ---- */
+async function rvProBuild(src, title){
+  const wb = new ExcelJS.Workbook();
+  wb.creator = 'RAVEN'; wb.created = new Date();
+  const NAVY = 'FF0F172A', BLUE = 'FF1E3A8A', WHITE = 'FFFFFFFF', ZEBRA = 'FFF6F8FB', TOTAL = 'FFFDE9C2';
+  const GOOD = ['FFD1FAE5','FF047857'], MID = ['FFFEF3C7','FFB45309'], BAD = ['FFFFE4E6','FFBE123C'];
+  const thin = { style:'thin', color:{ argb:'FFD8DEE8' } };
+  const border = { top:thin, left:thin, bottom:thin, right:thin };
+  const fillOf = (a)=> ({ type:'pattern', pattern:'solid', fgColor:{ argb:a } });
+  const filled = (r)=> (r || []).filter(v=> v !== '' && v != null).length;
+  const style = (cell, o)=>{
+    cell.font = { name:'Calibri', size:o.size || 11, bold:!!o.bold, color:{ argb:o.color || NAVY } };
+    if(o.fill) cell.fill = fillOf(o.fill);
+    cell.border = border;
+    cell.alignment = { horizontal:o.align || 'center', vertical:'middle', wrapText:true };
+  };
+  const put = (cell, v, head)=>{
+    if(typeof v === 'string' && /^-?\d+(\.\d+)?%$/.test(v)) v = parseFloat(v);
+    cell.value = (v === '' || v == null) ? null : v;
+    if(typeof v === 'number'){
+      const dec = Number.isInteger(v) ? '' : '.00';
+      cell.numFmt = /%|نسبة/.test(head) ? '0' + dec + '"%"' : '#,##0' + dec;
+    }
+    return v;
+  };
+  src.SheetNames.forEach((name, si)=>{
+    const aoa = XLSX.utils.sheet_to_json(src.Sheets[name], { header:1, defval:'', raw:true });
+    const hi = aoa.findIndex(r=> filled(r) >= 4);
+    const info = (hi < 0 ? aoa : aoa.slice(0, hi)).filter(r=> filled(r));
+    const head = hi < 0 ? [] : aoa[hi].map(String);
+    const n = Math.max(2, head.length);
+    const ws = wb.addWorksheet(name, { properties:{ tabColor:{ argb: si ? BLUE : 'FFF59E0B' } } });
+    ws.mergeCells(1, 1, 1, Math.max(n, 4));
+    ws.getCell(1, 1).value = title + '  |  ' + name;
+    style(ws.getCell(1, 1), { size:16, bold:true, color:WHITE, fill:BLUE });
+    ws.getRow(1).height = 34;
+    let at = 2;
+    info.forEach(r=>{
+      if(filled(r) === 1 && at === 2) return;   // عنوان قديم
+      const a = ws.getCell(at, 1), b = ws.getCell(at, 2);
+      put(a, r[0], ''); put(b, r[1], String(r[0]));
+      style(a, { bold:true, fill:ZEBRA }); style(b, { bold:true });
+      ws.getRow(at).height = 22; at++;
+    });
+    if(hi >= 0){
+      if(info.length) at++;
+      const hr = at;
+      head.forEach((h, i)=>{ const c = ws.getCell(hr, i + 1); c.value = h; style(c, { size:12, bold:true, color:WHITE, fill:NAVY }); });
+      ws.getRow(hr).height = 34;
+      let total = false, k = 0, last = hr;
+      aoa.slice(hi + 1).forEach(r=>{
+        if(!filled(r)){ total = true; return; }
+        at++; k++;
+        if(String(r[0]).indexOf('الإجمالي') === 0) total = true;
+        if(!total) last = at;
+        for(let i = 0; i < n; i++){
+          const c = ws.getCell(at, i + 1), h = head[i] || '';
+          const v = put(c, r[i], h);
+          let tone = null;
+          if(v === 'صح' || v === 'تحقق') tone = GOOD;
+          else if(v === 'خطأ') tone = BAD;
+          else if(typeof v === 'number' && /نسبة الصحة/.test(h)) tone = v >= 85 ? GOOD : v >= 70 ? MID : BAD;
+          else if(typeof v === 'number' && /النسبة (الشهرية|اليومية|الأسبوعية|الحالية)/.test(h)) tone = v >= 100 ? GOOD : v >= 90 ? MID : BAD;
+          style(c, { bold: total || !!tone || i === 0, color: tone && tone[1], fill: tone ? tone[0] : total ? TOTAL : (k % 2 ? null : ZEBRA) });
+        }
+        ws.getRow(at).height = 22;
+      });
+      if(last > hr) ws.autoFilter = { from:{ row:hr, column:1 }, to:{ row:last, column:head.length } };
+      ws.views = [{ state:'frozen', xSplit:1, ySplit:hr, showGridLines:false }];
+      ws.pageSetup.printTitlesRow = hr + ':' + hr;
+    } else ws.views = [{ showGridLines:false }];
+    for(let i = 0; i < Math.max(n, 4); i++){
+      let w = i === 0 ? 26 : 15;
+      aoa.forEach((r, ri)=>{ if(ri !== hi && filled(r) > 1) w = Math.max(w, Math.min(42, String(r[i] == null ? '' : r[i]).length + 4)); });
+      ws.getColumn(i + 1).width = w;
+    }
+    Object.assign(ws.pageSetup, { orientation:'landscape', paperSize:9, fitToPage:true, fitToWidth:1, fitToHeight:0, margins:{ left:0.3, right:0.3, top:0.5, bottom:0.5, header:0.2, footer:0.2 } });
+    ws.headerFooter = { oddFooter:'&C&P / &N' };
+  });
+  return await wb.xlsx.writeBuffer();
+}
+async function rvProSave(src, fname, title){
+  try{
+    const full = title + (currentBranch ? '  —  ' + currentBranch.name : '') + '  —  ' + new Date().toLocaleDateString('en-GB');
+    const buf = await rvProBuild(src, full);
+    const url = URL.createObjectURL(new Blob([buf], { type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
+    const a = document.createElement('a');
+    a.href = url; a.download = fname;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(()=> URL.revokeObjectURL(url), 4000);
+  }catch(err){
+    console.error('styled export failed, using plain:', err);
+    XLSX.writeFile(src, fname);
+  }
+}
 function mapCheckExport(){
   if(!mapCheckReport) return;
   const r = mapCheckReport;
@@ -5562,7 +5657,10 @@ function mapCheckExport(){
   r.groups.forEach(g=> g.missing.forEach(m=> missData.push([g.sel, m.raw])));
   if(missData.length === 1) missData.push(['—', 'كل أكواد اللوكيشنات اتملت']);
   XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(missData), 'لم يتم تمليتها');
-  XLSX.writeFile(wb, branchFname('ريبورت_Map_Check') + '.xlsx');
+  const wrongData = [['اللوكيشن المفحوص', 'الكود المكتوب', 'اللوكيشن الصح', 'الإجراء']];
+  r.groups.forEach(g=> g.entries.filter(en=> en.loc !== g.sel).forEach(en=> wrongData.push([g.sel, en.code, en.loc || 'مش موجود في الشيت', en.loc ? 'ينقل إلى ' + en.loc : 'يتراجع الكود'])));
+  if(wrongData.length > 1) XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(wrongData), 'أكواد محتاجة نقل');
+  rvProSave(wb, branchFname('ريبورت_Map_Check') + '.xlsx', 'ريبورت فحص اللوكيشن');
 }
 $('mapCheckExportBtn').addEventListener('click', mapCheckExport);
 
@@ -9028,8 +9126,8 @@ function tgtWkDaysHtml(C){
   const MB = tgt.branchTarget || 0;
   h += '<tr class="brrow"><td>🏢</td><td class="nm">الفرع</td><td class="num">' + tgtF(MB) + '</td>' + days.map(d=> cell(MB * (SH[d] || 0) / 100, C.wk.dayAct[d] || 0, d)).join('') +
     '<td class="c"><div class="oc-n">' + tgtF(C.br.target) + '</div><div class="oc-a">' + tgtF(C.br.amt) + '</div></td></tr>';
-  C.rows.filter(r=> !r.left).forEach((r, i)=>{
-    h += '<tr><td>' + (i + 1) + '</td><td class="nm">' + escapeHtml(r.s.name) + '</td><td class="num">' + tgtF(r.mTarget) + '</td>' + days.map(d=> cell(r.dayExp[d] || 0, r.dayAmt[d] || 0, d)).join('') +
+  C.rows.forEach((r, i)=>{
+    h += '<tr><td>' + (i + 1) + '</td><td class="nm">' + escapeHtml(r.s.name) + (r.left ? ' <small style="color:#b91c1c;">(ترك العمل)</small>' : '') + '</td><td class="num">' + tgtF(r.mTarget) + '</td>' + days.map(d=> r.left ? '<td class="c">' + (d > r.leftAt ? '—' : tgtF(r.dayAmt[d] || 0)) + '</td>' : cell(r.dayExp[d] || 0, r.dayAmt[d] || 0, d)).join('') +
       '<td class="c"><div class="oc-n">' + tgtF(r.target) + '</div><div class="oc-a">' + tgtF(r.amt) + '</div></td></tr>';
   });
   h += '</tbody></table></div><div class="tgt-note">كل خانة: الرقم الأعلى = المفروض (تارجت الشهر × نسبة اليوم من WEEKLY)، والأسفل = المحقق فعليًا في اليوم.</div>';
@@ -9133,9 +9231,9 @@ function tgtTierCalc(target, amt, remDays){
 }
 function tgtTierRows(C, brName){
   const rows = [];
-  C.rows.filter(r=> !r.left).forEach(r=>{
+  C.rows.forEach(r=>{
     const remDays = r.rem != null ? r.rem : Math.max(0, r.days - (r.el || 0));
-    rows.push(Object.assign({ name: r.s.name, target: r.target, amt: r.amt, branch: false }, tgtTierCalc(r.target, r.amt, remDays)));
+    rows.push(Object.assign({ name: r.s.name + (r.left ? ' (ترك العمل)' : ''), target: r.target, amt: r.amt, branch: false }, tgtTierCalc(r.target, r.amt, remDays)));
   });
   const br = C.br;
   rows.push(Object.assign({ name: brName || 'الفرع (إجمالي الشيت)', target: br.target, amt: br.amt, branch: true }, tgtTierCalc(br.target, br.amt, br.remDays != null ? br.remDays : Math.max(0, br.dim - br.today))));
@@ -9830,90 +9928,148 @@ async function tgtOpen(){
   setStatus($('uploadStatusTarget'), tgt.meta ? ('الشيت محفوظ ✓ ' + (tgt.meta.fileName ? '(' + tgt.meta.fileName + ')' : '')) : 'ارفع شيت المبيعات (التاب الأول مبيعات، التاني أسماء السيلز).', tgt.meta ? 'ok' : '');
   tgtRender();
 }
-function tgtExportWeek(){
-  const C = tgtComputeWeek(), R = C.R;
-  const data = [['اسم البائع','الحالة','أيام العمل','أيام الإجازة','التارجت الأسبوعي','التارجت اليومي','المفروض لحد اليوم ' + C.cur,'المحقق','النسبة الأسبوعية %','النسبة اليومية %','UPT','ATV','الفواتير','القطع']];
-  C.rows.forEach(r=> data.push([r.s.name, r.left ? 'ترك العمل (حتى يوم ' + (r.s.leftDay || C.cur) + ')' : 'مستمر', r.left ? '' : r.days, r.leave || '', Math.round(r.target), Math.round(r.daily), Math.round(r.exp), Math.round(r.amt), r.mp == null ? '' : Math.round(r.mp * 10) / 10, r.dp == null ? '' : Math.round(r.dp * 10) / 10, r.upt == null ? '' : Math.round(r.upt * 100) / 100, r.atv == null ? '' : Math.round(r.atv), r.rc, r.qty]));
-  const BR = C.br; data.push([]); data.push(['الفرع (إجمالي الأسبوع ' + R.ws + '→' + R.we + ')', '', C.wWork, '', Math.round(BR.target), Math.round(BR.daily), Math.round(BR.exp), Math.round(BR.amt), BR.mp == null ? '' : Math.round(BR.mp * 10) / 10, BR.dp == null ? '' : Math.round(BR.dp * 10) / 10, BR.upt == null ? '' : Math.round(BR.upt * 100) / 100, BR.atv == null ? '' : Math.round(BR.atv), BR.rc, BR.qty]);
-  data.push(['مرتجعات أونلاين المضافة', Math.round(C.onl.net)], ['المحقق قبل الإضافة', Math.round(C.rawAmt)]);
-  const wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(data), 'Weekly Target');
-  {
-    const th = ['اسم البائع', 'التارجت الأسبوعي', 'المحقق', 'النسبة الحالية %', 'أقرب نسبة %', 'الشريحة الحالية'];
-    TGT_TIERS.forEach(t=> th.push(t + '% (المطلوب)', t + '% (المتبقي)', t + '% (يومي مطلوب)'));
-    const td = [th];
-    tgtTierRows(C, 'الفرع (إجمالي الأسبوع)').forEach(x=>{
-      const line = [x.name, Math.round(x.target), Math.round(x.amt), x.pct == null ? '' : Math.round(x.pct * 10) / 10, x.near == null ? '' : x.near, x.reached == null ? 'أقل من 90%' : x.reached + '%'];
-      x.cells.forEach(c=> line.push(Math.round(c.need), c.ok ? 'تحقق' : Math.round(c.rem), c.ok ? '' : (c.daily == null ? '' : Math.round(c.daily))));
-      td.push(line);
-    });
-    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(td), 'Weekly Tiers');
+/* ---- تصدير التارجت (شهري / أسبوعي) — تصميم مختصر وواضح ---- */
+async function rvTgtBuild(week){
+  const C = week ? tgtComputeWeek() : tgtCompute(), R = week ? C.R : null;
+  const wb = new ExcelJS.Workbook(); wb.creator = 'RAVEN';
+  const NAVY='FF0F172A', WHITE='FFFFFFFF', MUTED='FF64748B', ZEBRA='FFF8FAFC', TOTAL='FFFEF3C7';
+  const GOOD=['FFD1FAE5','FF047857'], MID=['FFFEF3C7','FFB45309'], BAD=['FFFFE4E6','FFBE123C'];
+  const INT='#,##0', PCT='0%';
+  const line={ style:'thin', color:{ argb:'FFE2E8F0' } };
+  const paint=(c,o)=>{ o=o||{};
+    c.font={ name:'Calibri', size:o.size||11, bold:!!o.bold, color:{ argb:o.color||NAVY } };
+    if(o.fill) c.fill={ type:'pattern', pattern:'solid', fgColor:{ argb:o.fill } };
+    c.alignment={ horizontal:o.align||'center', vertical:'middle', wrapText:true };
+    c.border={ top:line, bottom:line, left:line, right:line };
+    if(o.fmt) c.numFmt=o.fmt;
+  };
+  const num=(v)=> v==null || !isFinite(v) ? null : Math.round(v);
+  const toneOf=(p)=> p==null ? null : p>=100 ? GOOD : p>=90 ? MID : BAD;
+  const status=(r)=> r.left ? 'ترك العمل (يوم ' + (r.s.leftDay || r.leftAt || '') + ')' : 'مستمر';
+  const period = week ? 'أسبوعي من يوم ' + R.ws + ' إلى ' + R.we : 'شهري';
+  const title = 'تارجت ' + period + (currentBranch ? '  —  ' + currentBranch.name : '') + '  —  ' + new Date().toLocaleDateString('en-GB');
+  function sheet(name, widths, tab){
+    const ws = wb.addWorksheet(name, { properties:{ tabColor:{ argb:tab } } });
+    widths.forEach((w,i)=> ws.getColumn(i+1).width=w);
+    ws.mergeCells(1,1,1,widths.length);
+    ws.getCell(1,1).value = name + '  |  ' + title;
+    paint(ws.getCell(1,1), { size:15, bold:true, color:WHITE, fill:NAVY }); ws.getRow(1).height=34;
+    ws.pageSetup={ orientation:'landscape', paperSize:9, fitToPage:true, fitToWidth:1, fitToHeight:0, margins:{ left:0.3,right:0.3,top:0.4,bottom:0.4,header:0.2,footer:0.2 } };
+    return ws;
   }
-  const src = tgtWeekOffersSrc(R);
-  const OM = src ? tgtOfferMatrix(src, tgtWeekSales(R)) : null;
+  const header=(ws,at,heads)=>{ heads.forEach((h,i)=>{ const c=ws.getCell(at,i+1); c.value=h; paint(c,{ bold:true, color:WHITE, fill:'FF1E3A8A' }); }); ws.getRow(at).height=30; };
+  const freeze=(ws,rows)=>{ ws.views=[{ state:'frozen', xSplit:1, ySplit:rows, showGridLines:false }]; };
+  /* cells: [{v, fmt, tone, bold, color}] */
+  const row=(ws,at,cells,o)=>{ cells.forEach((x,i)=>{ const c=ws.getCell(at,i+1); c.value = x.v===undefined ? null : x.v;
+      paint(c,{ fmt:x.fmt, bold:o.total || x.bold || !!x.tone || i===0, color:x.tone ? x.tone[1] : x.color || (o.left ? MUTED : NAVY), fill:x.tone ? x.tone[0] : o.total ? TOTAL : (o.k%2 ? ZEBRA : null) }); });
+    ws.getRow(at).height=22; };
+  const who=(r)=> [{ v:r.s.name }, r.left ? { v:status(r), color:BAD[1], bold:true } : { v:'مستمر' }];
+  const pc=(p)=> ({ v: p==null ? null : p/100, fmt:PCT, tone:toneOf(p) });
+  const rows = C.rows.slice().sort((a,b)=> (a.left - b.left) || ((b.mp||0) - (a.mp||0)));
+  const br = C.br;
+
+  /* 1) لوحة الأداء */
+  let ws = sheet('لوحة الأداء', [26,22,16,16,16,13,16], 'FFF59E0B');
+  const cards = [['التارجت', num(br.target), INT, 1,1], ['المحقق', num(br.amt), INT, 2,3], ['المتبقي', num(Math.max(0, br.target-br.amt)), INT, 4,5], ['نسبة التحقيق', br.mp==null ? null : br.mp/100, PCT, 6,7]];
+  cards.forEach(k=>{
+    const [label,v,fmt,a,b]=k, tone = fmt===PCT ? toneOf(br.mp) : null;
+    if(b>a){ ws.mergeCells(3,a,3,b); ws.mergeCells(4,a,4,b); }
+    ws.getCell(3,a).value=label; paint(ws.getCell(3,a),{ color:MUTED, bold:true, fill:ZEBRA });
+    ws.getCell(4,a).value=v; paint(ws.getCell(4,a),{ size:22, bold:true, fmt:fmt, color:tone ? tone[1] : NAVY, fill:tone ? tone[0] : ZEBRA });
+  });
+  ws.getRow(4).height=40;
+  header(ws,6,['البائع','الحالة','التارجت','المحقق','المتبقي','التحقيق','الشريحة']);
+  let at=6;
+  rows.forEach((r,k)=>{
+    let reached=null; TGT_TIERS.forEach(t=>{ if(r.mp!=null && r.mp>=t) reached=t; });
+    row(ws,++at,[...who(r), { v:num(r.target), fmt:INT }, { v:num(r.amt), fmt:INT }, { v:num(Math.max(0, r.target-r.amt)), fmt:INT }, pc(r.mp),
+      { v: reached==null ? 'أقل من 90' : reached, tone: reached==null ? BAD : reached>=100 ? GOOD : MID }], { k, left:r.left });
+  });
+  ws.autoFilter={ from:{ row:6, column:1 }, to:{ row:at, column:7 } };
+  row(ws,++at,[{ v:'إجمالي الفرع' }, { v:null }, { v:num(br.target), fmt:INT }, { v:num(br.amt), fmt:INT }, { v:num(Math.max(0, br.target-br.amt)), fmt:INT }, pc(br.mp), { v:null }], { total:true });
+  if(C.onl && C.onl.net){ at+=2; ws.mergeCells(at,1,at,7); ws.getCell(at,1).value='المحقق للفرع شامل مرتجعات أونلاين مضافة: ' + num(C.onl.net).toLocaleString('en-US'); paint(ws.getCell(at,1),{ color:MUTED }); }
+  if(C.unmatched && C.unmatched.length){ at+=2; ws.mergeCells(at,1,at,7); ws.getCell(at,1).value='أسماء ليها مبيعات ومش في قائمة السيلز: ' + C.unmatched.map(u=> u.name + ' (' + num(u.amt).toLocaleString('en-US') + ')').join('، '); paint(ws.getCell(at,1),{ color:BAD[1], fill:BAD[0] }); ws.getRow(at).height=40; }
+  freeze(ws,6);
+
+  /* 2) الشرائح: المتبقي بس */
+  ws = sheet('الشرائح', [26,22,13].concat(TGT_TIERS.map(()=> 18)), 'FF10B981');
+  header(ws,2,['البائع','الحالة','التحقيق'].concat(TGT_TIERS.map(t=> 'المتبقي لشريحة ' + t)));
+  at=2;
+  rows.concat([null]).forEach((r,k)=>{
+    const x = r || br, t = tgtTierCalc(x.target, x.amt, 0);
+    row(ws,++at,(r ? who(r) : [{ v:'إجمالي الفرع' }, { v:null }]).concat([pc(x.mp)], t.cells.map(c=> c.ok ? { v:'✓ تحقق', tone:GOOD } : { v:num(c.rem), fmt:INT })), { k, left:r && r.left, total:!r });
+  });
+  freeze(ws,2);
+
+  /* 3) الأوفرات: عدد وقيمة */
+  const src = week ? tgtWeekOffersSrc(R) : tgt.offers;
+  const OM = src ? (week ? tgtOfferMatrix(src, tgtWeekSales(R)) : tgtOfferMatrix()) : null;
   if(OM && OM.cols.length){
-    const hd = ['اسم البائع'];
-    OM.cols.forEach(c=>{ hd.push(c + ' (عدد)', c + ' (قيمة)', c + ' (% من المبيعات)'); });
-    hd.push('الإجمالي (عدد)', 'الإجمالي (قيمة)', 'الإجمالي (% من المبيعات)', 'مبيعات البائع');
-    const od = [hd];
-    OM.rowsDef.forEach(r=>{
-      const m = src[r.k] || {}; let tn = 0, ta = 0; const line = [r.name];
-      OM.cols.forEach(c=>{ const g = tgtOfferGet(m, c); tn += g.n; ta += g.a; line.push(g.n || '', g.n ? Math.round(g.a) : '', g.n && r.sales > 0 ? Math.round(g.a / r.sales * 1000) / 10 : ''); });
-      line.push(tn, Math.round(ta), r.sales > 0 ? Math.round(ta / r.sales * 1000) / 10 : '', Math.round(r.sales));
-      od.push(line);
+    const cols = OM.cols, n = 2 + (cols.length+1)*2;
+    ws = sheet('الأوفرات', [26,22].concat(Array(n-2).fill(13)), 'FF8B5CF6');
+    header(ws,2,Array(n).fill('')); header(ws,3,Array(n).fill(''));
+    ['البائع','الحالة'].forEach((h,i)=>{ ws.mergeCells(2,i+1,3,i+1); ws.getCell(2,i+1).value=h; });
+    cols.concat(['الإجمالي']).forEach((c,i)=>{ const a=3+i*2; ws.mergeCells(2,a,2,a+1); ws.getCell(2,a).value=c; ws.getCell(3,a).value='عدد'; ws.getCell(3,a+1).value='قيمة'; });
+    const leftOf = {}; rows.forEach(r=>{ leftOf[r.s.name]=r; });
+    const sum = cols.map(()=> [0,0]); at=3;
+    OM.rowsDef.forEach((d,k)=>{
+      const m = (week ? src : tgt.offers)[d.k] || {}, r = leftOf[d.name]; if(!r) return;
+      let tn=0, ta=0; const cells = who(r);
+      cols.forEach((c,i)=>{ const g=tgtOfferGet(m,c); tn+=g.n; ta+=g.a; sum[i][0]+=g.n; sum[i][1]+=g.a; cells.push({ v:g.n || null, fmt:INT }, { v:g.n ? num(g.a) : null, fmt:INT }); });
+      cells.push({ v:tn, fmt:INT, bold:true }, { v:num(ta), fmt:INT, bold:true });
+      row(ws,++at,cells,{ k, left:r.left });
     });
-    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(od), 'Weekly Offers');
+    const tot=[{ v:'الإجمالي' }, { v:null }];
+    sum.forEach(s=> tot.push({ v:s[0], fmt:INT }, { v:num(s[1]), fmt:INT }));
+    tot.push({ v:sum.reduce((t,s)=> t+s[0],0), fmt:INT }, { v:num(sum.reduce((t,s)=> t+s[1],0)), fmt:INT });
+    row(ws,++at,tot,{ total:true });
+    freeze(ws,3);
   }
-  if(C.wk){
-    const days = []; for(let d = R.ws; d <= R.we; d++) days.push(d);
-    const dd = [['اسم البائع', 'تارجت الشهر'].concat(days.map(d=> 'يوم ' + d + ' (المفروض)'), days.map(d=> 'يوم ' + d + ' (المحقق)'))];
+
+  /* 4) المؤشرات */
+  ws = sheet('المؤشرات', [26,22,13,13,16,18,11,13,12,12], 'FF0EA5E9');
+  header(ws,2,['البائع','الحالة','أيام العمل','أيام الإجازة','التارجت اليومي','المفروض لحد اليوم','UPT','ATV','الفواتير','القطع']);
+  at=2;
+  const d2=(v)=> ({ v:v==null ? null : Math.round(v*100)/100, fmt:'0.00' });
+  rows.forEach((r,k)=> row(ws,++at,[...who(r), { v:r.left ? null : r.days }, { v:r.leave || null }, { v:num(r.daily), fmt:INT }, { v:num(r.exp), fmt:INT }, d2(r.upt), { v:num(r.atv), fmt:INT }, { v:r.rc, fmt:INT }, { v:r.qty, fmt:INT }], { k, left:r.left }));
+  ws.autoFilter={ from:{ row:2, column:1 }, to:{ row:at, column:10 } };
+  freeze(ws,2);
+
+  /* 5) يوم بيوم (الأسبوعي) */
+  if(week && C.wk){
+    const days=[]; for(let d=R.ws; d<=R.we; d++) days.push(d);
+    ws = sheet('يوم بيوم', [26,22].concat(days.map(()=> 12), [15]), 'FFEF4444');
+    header(ws,2,['البائع','الحالة'].concat(days.map(d=> 'يوم ' + d), ['الإجمالي']));
+    at=2;
+    rows.forEach((r,k)=>{
+      const cells = who(r).concat(days.map(d=>{
+        if(r.left && d > r.leftAt) return { v:'—' };
+        if(d > C.cur) return { v:null };
+        const a=r.dayAmt[d] || 0, e=r.dayExp[d] || 0;
+        return { v:num(a), fmt:INT, tone: e>0 ? (a>=e ? GOOD : BAD) : null };
+      }), [{ v:num(r.amt), fmt:INT, bold:true }]);
+      row(ws,++at,cells,{ k, left:r.left });
+    });
     const MB = tgt.branchTarget || 0;
-    dd.push(['الفرع', Math.round(MB)].concat(days.map(d=> Math.round(MB * (C.wk.SH[d] || 0) / 100)), days.map(d=> Math.round(C.wk.dayAct[d] || 0))));
-    C.rows.filter(r=> !r.left).forEach(r=> dd.push([r.s.name, Math.round(r.mTarget)].concat(days.map(d=> Math.round(r.dayExp[d] || 0)), days.map(d=> Math.round(r.dayAmt[d] || 0)))));
-    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(dd), 'Weekly Days');
+    row(ws,++at,[{ v:'المطلوب من الفرع' }, { v:null }].concat(days.map(d=> ({ v:num(MB*(C.wk.SH[d] || 0)/100), fmt:INT })), [{ v:num(br.target), fmt:INT }]), { total:true });
+    row(ws,++at,[{ v:'محقق الفرع' }, { v:null }].concat(days.map(d=> ({ v:d > C.cur ? null : num(C.wk.dayAct[d] || 0), fmt:INT })), [{ v:num(days.reduce((t,d)=> t+(C.wk.dayAct[d] || 0),0)), fmt:INT }]), { total:true });
+    at+=2; ws.mergeCells(at,1,at,days.length+3); ws.getCell(at,1).value='أخضر = البائع حقق المطلوب في اليوم، أحمر = أقل من المطلوب'; paint(ws.getCell(at,1),{ color:MUTED });
+    freeze(ws,2);
   }
-  XLSX.writeFile(wb, branchFname('Target_Weekly') + '.xlsx');
+  return await wb.xlsx.writeBuffer();
 }
-function tgtExport(){
-  if(tgtTab === 'week'){ tgtExportWeek(); return; }
-  const C = tgtCompute();
-  const data = [['اسم البائع','الحالة','أيام العمل','يبدأ من يوم','أيام الإجازة','التارجت الشهري','التارجت اليومي','المفروض لحد اليوم ' + C.today,'المحقق','النسبة الشهرية %','النسبة اليومية %','UPT','ATV','الفواتير','القطع']];
-  C.rows.forEach(r=> data.push([r.s.name, r.left ? 'ترك العمل (حتى يوم ' + (r.s.leftDay || C.today) + ')' : 'مستمر', r.left ? '' : r.days, r.start || '', r.leave || '', Math.round(r.target), Math.round(r.daily), Math.round(r.exp), Math.round(r.amt), r.mp == null ? '' : Math.round(r.mp * 10) / 10, r.dp == null ? '' : Math.round(r.dp * 10) / 10, r.upt == null ? '' : Math.round(r.upt * 100) / 100, r.atv == null ? '' : Math.round(r.atv), r.rc, r.qty]));
-  const BR = C.br; data.push([]); data.push(['الفرع (إجمالي الشيت)', '', BR.dim, '', '', Math.round(BR.target), Math.round(BR.daily), Math.round(BR.exp), Math.round(BR.amt), BR.mp == null ? '' : Math.round(BR.mp * 10) / 10, BR.dp == null ? '' : Math.round(BR.dp * 10) / 10, BR.upt == null ? '' : Math.round(BR.upt * 100) / 100, BR.atv == null ? '' : Math.round(BR.atv), BR.rc, BR.qty]);
-  data.push(['مرتجعات أونلاين المضافة', Math.round(C.onl.net)], ['المحقق قبل الإضافة', Math.round(C.rawAmt)]);
-  const wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(data), 'Target');
-  {
-    const th = ['اسم البائع', 'التارجت الشهري', 'المحقق', 'النسبة الحالية %', 'أقرب نسبة %', 'الشريحة الحالية'];
-    TGT_TIERS.forEach(t=> th.push(t + '% (المطلوب)', t + '% (المتبقي)', t + '% (يومي مطلوب)'));
-    const td = [th];
-    tgtTierRows(C).forEach(x=>{
-      const line = [x.name, Math.round(x.target), Math.round(x.amt), x.pct == null ? '' : Math.round(x.pct * 10) / 10, x.near == null ? '' : x.near, x.reached == null ? 'أقل من 90%' : x.reached + '%'];
-      x.cells.forEach(c=> line.push(Math.round(c.need), c.ok ? 'تحقق' : Math.round(c.rem), c.ok ? '' : (c.daily == null ? '' : Math.round(c.daily))));
-      td.push(line);
-    });
-    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(td), 'Tiers');
-  }
-  const OM = tgtOfferMatrix();
-  if(OM && OM.cols.length){
-    const hd = ['اسم البائع'];
-    OM.cols.forEach(c=>{ hd.push(c + ' (عدد)', c + ' (قيمة)', c + ' (% من المبيعات)'); });
-    hd.push('الإجمالي (عدد)', 'الإجمالي (قيمة)', 'الإجمالي (% من المبيعات)', 'مبيعات البائع');
-    const od = [hd];
-    OM.rowsDef.forEach(r=>{
-      const m = tgt.offers[r.k] || {}; let tn = 0, ta = 0; const line = [r.name];
-      OM.cols.forEach(c=>{ const g = tgtOfferGet(m, c); tn += g.n; ta += g.a; line.push(g.n || '', g.n ? Math.round(g.a) : '', g.n && r.sales > 0 ? Math.round(g.a / r.sales * 1000) / 10 : ''); });
-      line.push(tn, Math.round(ta), r.sales > 0 ? Math.round(ta / r.sales * 1000) / 10 : '', Math.round(r.sales));
-      od.push(line);
-    });
-    let gn = 0, ga = 0; const tl = ['الإجمالي'];
-    OM.cols.forEach(c=>{ const t = OM.colTot[c]; gn += t.n; ga += t.a; tl.push(t.n, Math.round(t.a), OM.grandSales > 0 ? Math.round(t.a / OM.grandSales * 1000) / 10 : ''); });
-    tl.push(gn, Math.round(ga), OM.grandSales > 0 ? Math.round(ga / OM.grandSales * 1000) / 10 : '', Math.round(OM.grandSales));
-    od.push(tl);
-    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(od), 'Offers');
-  }
-  XLSX.writeFile(wb, branchFname('Target') + '.xlsx');
+async function rvTgtDownload(week){
+  try{
+    const buf = await rvTgtBuild(week);
+    const url = URL.createObjectURL(new Blob([buf], { type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
+    const a = document.createElement('a');
+    a.href = url; a.download = branchFname(week ? 'Target_Weekly' : 'Target') + '.xlsx';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(()=> URL.revokeObjectURL(url), 4000);
+  }catch(err){ console.error(err); showToast('تعذر عمل الريبورت — تأكد من الإنترنت وحدّث الصفحة.'); }
 }
+function tgtExportWeek(){ rvTgtDownload(true); }
+function tgtExport(){ rvTgtDownload(tgtTab === 'week'); }
 let tgtFontCssCache = null;
 async function tgtFontCss(){
   if(tgtFontCssCache !== null) return tgtFontCssCache;
