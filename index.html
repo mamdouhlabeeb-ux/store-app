@@ -8018,25 +8018,220 @@ function ordHandleFile(file){
   reader.onerror = ()=>{ setStatus(statusEl, 'تعذر قراءة الملف.', 'err'); $('fileInputOrders').value = ''; };
   reader.readAsArrayBuffer(file);
 }
-function ordExport(){
-  if(!ordData){ showToast('ارفع الشيت الأول.'); return; }
-  const ret = [['العميل','الاسم','الإيميل','الحالة','أوردر البيع الأصلي','إجمالي الأصلي','أوردر المرتجع','تاريخ المرتجع','قيمة المرتجع','قطع المرتجع','أوردر البيع الجديد','إجمالي الجديد','قطع الجديد','الفرق']];
-  ordData.results.forEach(r=>{
-    ret.push([r.label, r.name, r.email, r.kind === 'resold' ? 'مرتجع واضرب برقم أوردر جديد' : 'مرتجع فقط',
-      r.origRef + (r.origFound ? '' : ' (غير متواجد بالشيت)'), r.origTotal == null ? '' : r.origTotal,
-      r.retRef, r.retDate, r.retTotal, r.retPieces,
-      r.newOrders.map(n=> n.ref).join(' , '), r.newOrders.length ? r.newTotal : '', r.newOrders.length ? r.newPieces : '',
-      r.newOrders.length ? Math.round((r.newTotal - r.retTotal) * 100) / 100 : '']);
+/* ---- تصدير إكسيل احترافي لـ ORDERS (ExcelJS) ---- */
+async function ordBuildWorkbook(d){
+  const wb = new ExcelJS.Workbook();
+  wb.creator = 'RAVEN'; wb.created = new Date();
+  const NAVY = 'FF0F172A', BLUE = 'FF1E3A8A', GRID = 'FFD8DEE8', ZEBRA = 'FFF6F8FB', WHITE = 'FFFFFFFF';
+  const thin = { style: 'thin', color: { argb: GRID } };
+  const border = { top: thin, left: thin, bottom: thin, right: thin };
+  const fillOf = (argb)=> ({ type: 'pattern', pattern: 'solid', fgColor: { argb: argb } });
+  const nowTxt = ordFmtTs(Date.now());
+  const MONEY = '#,##0.00', INT = '#,##0';
+
+  /* cols: [{h, w, fmt, left, wrap, text}] ؛ rows: مصفوفة قيم ؛ o: {title, tab, rowStyle(rowIdx,row)->{fill,font}, sum:[colIdx], sumLabelCol, diffCol, note} */
+  function sheet(name, cols, rows, o){
+    const ws = wb.addWorksheet(name, { properties: { tabColor: { argb: o.tab || BLUE } }, views: [{ rightToLeft: true, state: 'frozen', xSplit: o.freezeCols || 0, ySplit: 2, showGridLines: false }] });
+    const n = cols.length;
+    ws.mergeCells(1, 1, 1, n);
+    const t = ws.getCell(1, 1);
+    t.value = o.title + '   |   ' + nowTxt;
+    t.font = { name: 'Calibri', size: 15, bold: true, color: { argb: WHITE } };
+    t.fill = fillOf(BLUE); t.alignment = { horizontal: 'center', vertical: 'middle', readingOrder: 'rtl' };
+    ws.getRow(1).height = 32;
+    const hr = ws.getRow(2); hr.height = 30;
+    cols.forEach((c, i)=>{
+      const cell = hr.getCell(i + 1);
+      cell.value = c.h;
+      cell.font = { name: 'Calibri', size: 12, bold: true, color: { argb: WHITE } };
+      cell.fill = fillOf(NAVY); cell.border = border;
+      cell.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true, readingOrder: 'rtl' };
+      ws.getColumn(i + 1).width = c.w || 16;
+    });
+    rows.forEach((r, ri)=>{
+      const row = ws.getRow(ri + 3);
+      const st = (o.rowStyle && o.rowStyle(ri, r)) || {};
+      let maxLines = 1;
+      cols.forEach((c, ci)=>{
+        const cell = row.getCell(ci + 1);
+        const v = r[ci];
+        cell.value = (v === '' || v == null) ? null : v;
+        if(c.fmt) cell.numFmt = c.fmt;
+        if(c.text) cell.numFmt = '@';
+        cell.font = Object.assign({ name: 'Calibri', size: 11 }, (st.fonts && st.fonts[ci]) || {});
+        cell.border = border;
+        cell.alignment = { horizontal: c.left ? 'left' : 'center', vertical: 'middle', wrapText: !!c.wrap, readingOrder: c.left ? 'ltr' : 'rtl' };
+        const f = (st.fills && st.fills[ci]) || (ri % 2 ? ZEBRA : null);
+        if(f) cell.fill = fillOf(f);
+        if(c.wrap && typeof v === 'string'){
+          const per = Math.max(10, Math.floor((c.w || 16) * 1.15));
+          maxLines = Math.max(maxLines, v.split('\n').reduce((s, ln)=> s + Math.max(1, Math.ceil(ln.length / per)), 0));
+        }
+      });
+      row.height = Math.min(160, Math.max(22, maxLines * 16 + 6));
+    });
+    const last = rows.length + 2;
+    if(rows.length){
+      ws.autoFilter = { from: { row: 2, column: 1 }, to: { row: last, column: n } };
+      if(o.sum && o.sum.length){
+        const tr = ws.getRow(last + 1); tr.height = 26;
+        for(let ci = 0; ci < n; ci++){
+          const cell = tr.getCell(ci + 1);
+          cell.font = { name: 'Calibri', size: 12, bold: true, color: { argb: WHITE } };
+          cell.fill = fillOf(NAVY); cell.border = border;
+          cell.alignment = { horizontal: 'center', vertical: 'middle' };
+        }
+        tr.getCell((o.sumLabelCol || 0) + 1).value = 'الإجمالي (حسب الفلتر)';
+        o.sum.forEach(ci=>{
+          const L = uxColLetter(ci);
+          const total = rows.reduce((s, r)=> s + (typeof r[ci] === 'number' ? r[ci] : 0), 0);
+          const cell = tr.getCell(ci + 1);
+          cell.value = { formula: 'SUBTOTAL(109,' + L + '3:' + L + last + ')', result: Math.round(total * 100) / 100 };
+          cell.numFmt = cols[ci].fmt || INT;
+        });
+      }
+      if(o.diffCol != null){
+        const L = uxColLetter(o.diffCol);
+        ws.addConditionalFormatting({ ref: L + '3:' + L + last, rules: [
+          { type: 'cellIs', operator: 'greaterThan', formulae: [0], style: { font: { color: { argb: 'FF047857' }, bold: true } } },
+          { type: 'cellIs', operator: 'lessThan', formulae: [0], style: { font: { color: { argb: 'FFBE123C' }, bold: true } } }
+        ] });
+      }
+    }
+    ws.pageSetup = { orientation: 'landscape', paperSize: 9, fitToPage: true, fitToWidth: 1, fitToHeight: 0, printTitlesRow: '2:2', margins: { left: 0.3, right: 0.3, top: 0.5, bottom: 0.5, header: 0.2, footer: 0.2 } };
+    ws.headerFooter = { oddFooter: '&C&P / &N' };
+    return ws;
+  }
+
+  /* ---------- الملخص ---------- */
+  const st = d.stats;
+  const ws0 = wb.addWorksheet('الملخص', { properties: { tabColor: { argb: 'FFF59E0B' } }, views: [{ rightToLeft: true, showGridLines: false }] });
+  ws0.columns = [{ width: 36 }, { width: 22 }, { width: 30 }];
+  ws0.mergeCells('A1:C1');
+  const tt = ws0.getCell('A1');
+  tt.value = 'تقرير ORDERS — الأوردرات والمرتجعات'; tt.font = { name: 'Calibri', size: 18, bold: true, color: { argb: WHITE } };
+  tt.fill = fillOf(BLUE); tt.alignment = { horizontal: 'center', vertical: 'middle', readingOrder: 'rtl' }; ws0.getRow(1).height = 38;
+  ws0.mergeCells('A2:C2');
+  const sb = ws0.getCell('A2'); sb.value = 'تاريخ التقرير: ' + nowTxt; sb.font = { name: 'Calibri', size: 11, color: { argb: 'FF475569' } };
+  sb.alignment = { horizontal: 'center', readingOrder: 'rtl' };
+  const kp = [
+    ['إجمالي الأوردرات في الشيت', st.orders, 'أوردر', INT, null],
+    ['عدد العملاء', st.customers, 'عميل', INT, null],
+    ['أوردرات المرتجع', st.returns, 'أوردر', INT, null],
+    ['مرتجعات فقط', st.returnOnly, st.roPieces + ' قطعة', INT, 'FFFEE2E2'],
+    ['قيمة مرتجعات فقط', Math.round(st.roValue * 100) / 100, 'EGP', MONEY, 'FFFEE2E2'],
+    ['مرتجع واضرب برقم أوردر جديد', st.resold, st.rsPieces + ' قطعة', INT, 'FFD1FAE5'],
+    ['قيمة المرتجعات (مرتجع واضرب تاني)', Math.round(st.rsValue * 100) / 100, 'EGP', MONEY, 'FFD1FAE5'],
+    ['قيمة الفواتير الجديدة', Math.round(st.newValue * 100) / 100, st.newPieces + ' قطعة', MONEY, 'FFD1FAE5'],
+    ['إجمالي قيمة المرتجعات', Math.round(st.retValue * 100) / 100, st.retPieces + ' قطعة', MONEY, null],
+    ['مرتجعات أصلها خارج الشيت', st.origMissing, 'أوردر', INT, null],
+    ['خصومات مشكوك فيها', st.suspicious, 'سطر', INT, 'FFFEF3C7'],
+    ['إيميلات مشبوهة', st.fakeEmails, 'من ' + d.emails.distinct + ' إيميل', INT, 'FFFEF3C7'],
+    ['أرقام أوردرات مربوطة بأكتر من عميل', d.conflicts.length, 'تعارض', INT, null],
+    ['أوردرات بدون أي بيانات عميل', d.noIdentity.length, 'أوردر', INT, null]
+  ];
+  const hdr = ws0.getRow(4); hdr.height = 26;
+  ['المؤشر', 'القيمة', 'ملاحظة'].forEach((h, i)=>{
+    const c = hdr.getCell(i + 1); c.value = h;
+    c.font = { name: 'Calibri', size: 12, bold: true, color: { argb: WHITE } }; c.fill = fillOf(NAVY); c.border = border;
+    c.alignment = { horizontal: 'center', vertical: 'middle', readingOrder: 'rtl' };
   });
-  const dsc = [['العميل','الأوردر','التاريخ','نسبة الخصم','الكمية','العرض','إجمالي الأوردر','الكومنت']];
-  ordData.disc.rows.forEach(r=> dsc.push([r.label, r.ref, r.date, r.pct, r.qty, r.offer, r.orderTotal == null ? '' : r.orderTotal, r.comment || 'بدون كومنت']));
-  const eml = [['الإيميل','السبب','الأسماء','الموبايلات','عدد الأوردرات','أمثلة أوردرات']];
-  ordData.emails.list.forEach(e=> eml.push([e.email, e.reasons.join(' | '), e.names.join(' , '), e.phones.join(' , '), e.orders, e.refs.join(' , ')]));
-  const wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(ret), 'المرتجعات');
-  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(dsc), 'خصومات مشكوك فيها');
-  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(eml), 'إيميلات مشبوهة');
-  XLSX.writeFile(wb, branchFname('ORDERS') + '.xlsx');
+  kp.forEach((k, i)=>{
+    const row = ws0.getRow(5 + i); row.height = 25;
+    for(let ci = 0; ci < 3; ci++){
+      const c = row.getCell(ci + 1);
+      c.value = k[ci]; c.border = border;
+      c.font = { name: 'Calibri', size: 12, bold: ci < 2 };
+      c.alignment = { horizontal: 'center', vertical: 'middle', readingOrder: 'rtl' };
+      if(ci === 1) c.numFmt = k[3];
+      if(k[4]) c.fill = fillOf(k[4]); else if(i % 2) c.fill = fillOf(ZEBRA);
+    }
+  });
+  ws0.pageSetup = { orientation: 'portrait', paperSize: 9, fitToPage: true, fitToWidth: 1, fitToHeight: 0 };
+
+  /* ---------- المرتجعات ---------- */
+  const retCols = [
+    { h: '#', w: 6, fmt: INT }, { h: 'العميل', w: 18, text: true }, { h: 'الاسم', w: 22 }, { h: 'الإيميل', w: 28, left: true },
+    { h: 'الحالة', w: 24 }, { h: 'أوردر البيع الأصلي', w: 24, left: true }, { h: 'إجمالي الأصلي', w: 15, fmt: MONEY },
+    { h: 'أوردر المرتجع', w: 26, left: true }, { h: 'تاريخ المرتجع', w: 18 }, { h: 'قيمة المرتجع', w: 15, fmt: MONEY }, { h: 'قطع المرتجع', w: 11, fmt: INT },
+    { h: 'أوردر البيع الجديد', w: 26, left: true, wrap: true }, { h: 'إجمالي الجديد', w: 15, fmt: MONEY }, { h: 'قطع الجديد', w: 11, fmt: INT }, { h: 'الفرق', w: 14, fmt: MONEY }
+  ];
+  const retRows = d.results.map((r, i)=> [
+    i + 1, r.label, r.name, r.email, r.kind === 'resold' ? 'مرتجع واضرب برقم أوردر جديد' : 'مرتجع فقط',
+    r.origRef + (r.origFound ? '' : ' (غير متواجد بالشيت)'), r.origTotal == null ? '' : r.origTotal,
+    r.retRef, r.retDate, r.retTotal, r.retPieces,
+    r.newOrders.map(x=> x.ref).join('\n'), r.newOrders.length ? r.newTotal : '', r.newOrders.length ? r.newPieces : '',
+    r.newOrders.length ? Math.round((r.newTotal - r.retTotal) * 100) / 100 : ''
+  ]);
+  sheet('المرتجعات', retCols, retRows, {
+    title: 'المرتجعات — كل أوردر مرتجع في سطر', tab: 'FFEF4444', freezeCols: 2, sum: [9, 10, 12, 13], sumLabelCol: 1, diffCol: 14,
+    rowStyle: (i)=>{
+      const resold = d.results[i].kind === 'resold';
+      return { fills: { 4: resold ? 'FFD1FAE5' : 'FFFEE2E2' }, fonts: { 4: { bold: true, color: { argb: resold ? 'FF065F46' : 'FF991B1B' } }, 9: { bold: true } } };
+    }
+  });
+
+  /* ---------- الخصومات ---------- */
+  const dcCols = [
+    { h: 'العميل', w: 18, text: true }, { h: 'الأوردر', w: 26, left: true }, { h: 'التاريخ', w: 18 }, { h: 'نسبة الخصم', w: 13, fmt: '0.##"%"' },
+    { h: 'الكمية', w: 9, fmt: INT }, { h: 'العرض', w: 24, wrap: true }, { h: 'إجمالي الأوردر', w: 15, fmt: MONEY },
+    { h: 'السبب', w: 20 }, { h: 'الكومنت', w: 70, wrap: true }
+  ];
+  const dcRows = d.disc.rows.map(r=> [
+    r.label, r.ref + (r.isRefund ? ' (مرتجع)' : ''), r.date, r.pct, r.qty, r.offer, r.orderTotal == null ? '' : r.orderTotal,
+    (r.rare ? 'نسبة نادرة' : '') + (r.rare && r.withNote ? ' + ' : '') + (r.withNote ? 'خصم عليه كومنت' : ''),
+    r.comment || 'بدون كومنت'
+  ]);
+  sheet('خصومات مشكوك فيها', dcCols, dcRows, {
+    title: 'الخصومات المشكوك فيها', tab: 'FFF59E0B', freezeCols: 2,
+    rowStyle: (i)=>{
+      const r = d.disc.rows[i];
+      return { fills: r.rare ? { 3: 'FFFDE68A', 7: 'FFFDE68A' } : {}, fonts: { 3: { bold: true }, 8: r.comment ? { color: { argb: 'FF78350F' } } : { color: { argb: 'FF94A3B8' } } } };
+    }
+  });
+
+  /* ---------- توزيع الخصومات ---------- */
+  const tot = d.disc.totalLines || 1;
+  const frCols = [{ h: 'نسبة الخصم', w: 14, fmt: '0.##"%"' }, { h: 'عدد السطور', w: 14, fmt: INT }, { h: 'نسبتها من السطور', w: 18, fmt: '0.00%' }, { h: 'التصنيف', w: 16 }];
+  const frRows = d.disc.table.map(t=> [t.pct, t.count, t.count / tot, t.rare ? 'نادرة' : 'معتادة']);
+  sheet('توزيع الخصومات', frCols, frRows, {
+    title: 'توزيع نسب الخصم', tab: 'FFFBBF24',
+    rowStyle: (i)=> d.disc.table[i].rare ? { fills: { 0: 'FFFDE68A', 3: 'FFFDE68A' }, fonts: { 3: { bold: true, color: { argb: 'FFB45309' } } } } : {}
+  });
+
+  /* ---------- الإيميلات ---------- */
+  const emCols = [
+    { h: 'الإيميل', w: 36, left: true }, { h: 'السبب', w: 46, wrap: true }, { h: 'الأسماء', w: 26, wrap: true },
+    { h: 'الموبايلات', w: 18, wrap: true, text: true }, { h: 'عدد الأوردرات', w: 13, fmt: INT }, { h: 'أمثلة أوردرات', w: 40, left: true, wrap: true }
+  ];
+  const emRows = d.emails.list.map(e=> [e.email, e.reasons.join('\n'), e.names.join('\n'), e.phones.join('\n'), e.orders, e.refs.join('\n')]);
+  sheet('إيميلات مشبوهة', emCols, emRows, {
+    title: 'الإيميلات المشبوهة / الوهمية', tab: 'FF8B5CF6', freezeCols: 1, sum: [4], sumLabelCol: 0,
+    rowStyle: ()=> ({ fonts: { 1: { color: { argb: 'FFBE123C' }, bold: true } } })
+  });
+
+  return await wb.xlsx.writeBuffer();
+}
+async function ordExport(){
+  if(!ordData){ showToast('ارفع الشيت الأول.'); return; }
+  const fname = branchFname('ORDERS') + '.xlsx';
+  try{
+    if(typeof ExcelJS === 'undefined') throw new Error('ExcelJS missing');
+    const buf = await ordBuildWorkbook(ordData);
+    const blob = new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = fname;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(()=> URL.revokeObjectURL(url), 4000);
+  }catch(err){
+    console.error('ORDERS styled export failed, using plain:', err);
+    const ret = [['العميل','الاسم','الإيميل','الحالة','أوردر البيع الأصلي','إجمالي الأصلي','أوردر المرتجع','تاريخ المرتجع','قيمة المرتجع','قطع المرتجع','أوردر البيع الجديد','إجمالي الجديد','قطع الجديد','الفرق']];
+    ordData.results.forEach(r=> ret.push([r.label, r.name, r.email, r.kind === 'resold' ? 'مرتجع واضرب برقم أوردر جديد' : 'مرتجع فقط', r.origRef, r.origTotal == null ? '' : r.origTotal, r.retRef, r.retDate, r.retTotal, r.retPieces, r.newOrders.map(n=> n.ref).join(' , '), r.newOrders.length ? r.newTotal : '', r.newOrders.length ? r.newPieces : '', r.newOrders.length ? Math.round((r.newTotal - r.retTotal) * 100) / 100 : '']));
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(ret), 'المرتجعات');
+    XLSX.writeFile(wb, fname);
+  }
 }
 $('openOrdersBtn') && $('openOrdersBtn').addEventListener('click', ()=>{
   if(!ordersAllowed()) return;
