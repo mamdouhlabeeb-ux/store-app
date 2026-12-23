@@ -13,6 +13,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="المخزون والمبيعات">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -2008,6 +2009,7 @@ service cloud.firestore {
     .rv-tbl td.rv-prc{font-size:13px;font-weight:700;color:#475569;white-space:nowrap;line-height:1.5;}
     .rv-tbl td.rv-prc b{font-size:15px;color:#1e293b;} .rv-tbl td.rv-prc b.sale{color:#047857;}
     .rv-tbl td.rv-mt{background:#f8fafc;}
+    .rv-tbl input.rv-loc{width:84px;text-align:center;font-weight:800;text-transform:uppercase;}
     html body .rv-tbl, html body .rv-tbl th, html body .rv-tbl td{border-color:#000 !important;}
     html body .rv-tbl th, html body .rv-tbl td{border:1px solid #000 !important;}
     .rv-tbl td.rv-has, .rv-tbl tr.rv-g1 td.rv-has{background:#1e3a8a !important;color:#fff !important;}
@@ -6709,11 +6711,81 @@ function cssEscape(str){
   return String(str).replace(/"/g,'\\"');
 }
 
+
+/* ===== شكل الإكسيل الموحد (هيدر أورانج + كود أورانج/كود أبيض + نتيجة أخضر/أحمر) ===== */
+function uxColLetter(n){ let r = ''; n++; while(n > 0){ const m = (n - 1) % 26; r = String.fromCharCode(65 + m) + r; n = Math.floor((n - 1) / 26); } return r; }
+async function uxStyledExport(o){
+  const header = o.header, rows = o.rows, keys = o.keys || [];
+  const plain = function(){
+    const ws = XLSX.utils.aoa_to_sheet([header].concat(rows));
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, o.sheet);
+    XLSX.writeFile(wb, o.filename + '.xlsx');
+  };
+  if(typeof ExcelJS === 'undefined'){ plain(); return; }
+  try{
+    const wb = new ExcelJS.Workbook();
+    const ws = wb.addWorksheet(String(o.sheet).slice(0, 31));
+    const thin = { style: 'thin', color: { argb: 'FF000000' } };
+    const border = { top: thin, left: thin, bottom: thin, right: thin };
+    const orange = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFFC000' } };
+    const font = { name: 'Calibri', size: 18, bold: true };
+    const al = { horizontal: 'center', vertical: 'middle' };
+    const styleRow = function(row, fill){
+      for(let c = 1; c <= header.length; c++){
+        const cell = row.getCell(c);
+        cell.font = font; cell.alignment = al; cell.border = border;
+        if(fill) cell.fill = orange;
+      }
+    };
+    const hr = ws.addRow(header); hr.height = 23.25; styleRow(hr, true);
+    let gi = -1, last = null;
+    rows.forEach(function(r, idx){
+      const rowNum = idx + 2;
+      const k = String(keys[idx]);
+      if(k !== last){ gi++; last = k; }
+      const vals = r.map(function(v, ci){
+        if(o.formulaCol === ci && o.formula) return { formula: o.formula(rowNum), result: v };
+        return (v === '' || v == null) ? null : v;
+      });
+      const xr = ws.addRow(vals); xr.height = 23.25;
+      styleRow(xr, gi % 2 === 1);
+    });
+    header.forEach(function(h, ci){
+      let mx = String(h).length;
+      rows.forEach(function(r){ const l = String(r[ci] == null ? '' : r[ci]).length; if(l > mx) mx = l; });
+      ws.getColumn(ci + 1).width = Math.min(45, Math.max(11, mx * 1.9 + 3));
+    });
+    if(o.formulaCol != null && rows.length){
+      const L = uxColLetter(o.formulaCol);
+      const mkFill = function(argb){ return { fill: { type: 'pattern', pattern: 'solid', bgColor: { argb: argb } } }; };
+      ws.addConditionalFormatting({
+        ref: L + '2:' + L + (rows.length + 1),
+        rules: [
+          { type: 'cellIs', operator: 'lessThan', formulae: [0], style: mkFill('FF00B050') },
+          { type: 'cellIs', operator: 'greaterThan', formulae: [0], style: mkFill('FFFF0000') }
+        ]
+      });
+    }
+    const buf = await wb.xlsx.writeBuffer();
+    const blob = new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = o.filename + '.xlsx';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function(){ URL.revokeObjectURL(url); }, 4000);
+  }catch(err){
+    console.error('styled export failed, using plain:', err);
+    plain();
+  }
+}
+
 function renderCountExport(){
   const depts = cntSelectedDepts();
   if(depts.length === 0){ showToast('اختار دبارتمنت واحد أو أكتر الأول.'); return; }
   const header = ['الكود', 'المقاس', 'توتال', 'Floor', 'Stock', 'النتيجة', 'العلامة', 'الدبارتمنت', 'اللوكيشن'];
   const rowsData = [header];
+  const gkeys = [];
   const qtyOf = (code, size)=>{
     const done = cntDoneRows.get(cntInputKey(code, size)) || {};
     return { floor: done.floor || 0, stock: done.stock || 0 };
@@ -6742,18 +6814,10 @@ function renderCountExport(){
         mark = 'زيادة';
       }
       rowsData.push([r.code, r.size, r.qty, floor === 0 ? '' : floor, stock === 0 ? '' : stock, result, result === 0 ? '' : mark, d, r.loc]);
+      gkeys.push(r.code);
     });
   });
-  const ws = XLSX.utils.aoa_to_sheet(rowsData);
-  rowsData.forEach((row, ri)=>{
-    if(ri === 0) return;
-    if(row[3] === '') delete ws[XLSX.utils.encode_cell({ r: ri, c: 3 })];
-    if(row[4] === '') delete ws[XLSX.utils.encode_cell({ r: ri, c: 4 })];
-    if(row[6] === '') delete ws[XLSX.utils.encode_cell({ r: ri, c: 6 })];
-  });
-  const wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, ws, 'الجرد');
-  XLSX.writeFile(wb, branchFname('جرد_و_ترصيد') + '.xlsx');
+  uxStyledExport({ sheet: 'الجرد', header: header, rows: rowsData.slice(1), keys: gkeys, formulaCol: 5, formula: function(n){ return 'C' + n + '-(D' + n + '+E' + n + ')'; }, filename: branchFname('جرد_و_ترصيد') });
 }
 
 function cntOpen(){
@@ -7408,18 +7472,18 @@ async function turnoverOpen(){
 function turnoverExport(){
   turnoverNormalizeSearchInputValue(true);
   turnoverRegisterCurrentLocation();
-  const rows = turnoverSortRows(turnoverRows);
+  const rows = turnoverSortRows(turnoverRows).sort((a, b)=> String(turnoverNormalizeCodePart(a.code)).localeCompare(String(turnoverNormalizeCodePart(b.code)), undefined, { numeric:true, sensitivity:'base' }));
   if(!rows.length){ showToast('لسه مفيش بيانات Turnover للتصدير.'); return; }
   const data = [['الكود-المقاس', 'العدد في الشيت', 'stock', 'اللوكيشن', 'الكود بعد تسجيل اللوكيشن', 'الدبارتمنت', 'النتيجة']];
+  const gkeys = [];
   rows.forEach(row=>{
     const location = turnoverLocationForRow(row);
     const code = turnoverRowCode(row);
     const recordedCode = location ? location + '-' + code : code;
     data.push([code, row.qty, row.stock, location, recordedCode, row.dept, turnoverResult(row)]);
+    gkeys.push(String(turnoverNormalizeCodePart(row.code)).toUpperCase());
   });
-  const workbook = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet(data), 'Turnover rate');
-  XLSX.writeFile(workbook, branchFname('Turnover_rate') + '.xlsx');
+  uxStyledExport({ sheet: 'Turnover rate', header: data[0], rows: data.slice(1), keys: gkeys, formulaCol: 6, formula: function(n){ return 'B' + n + '-C' + n; }, filename: branchFname('Turnover_rate') });
 }
 
 /* ===================== ORDERS (مرتجعات العملاء) ===================== */
@@ -10424,7 +10488,7 @@ try{ localStorage.removeItem(mapCheckDBKey()); }catch(e){}
     var oldRows = (old && old.rows) || [], oldDone = (old && old.done) || {};
     var m2 = new Map(), m3 = new Map();
     oldRows.forEach(function(r, i){
-      if(r.m || !oldDone[i]) return;
+      if(r.m || (!oldDone[i] && !r.loc)) return;
       var a = rvK2(r), b = rvK3(r);
       if(!m2.has(a)) m2.set(a, []); m2.get(a).push(i);
       if(!m3.has(b)) m3.set(b, []); m3.get(b).push(i);
@@ -10438,7 +10502,7 @@ try{ localStorage.removeItem(mapCheckDBKey()); }catch(e){}
       var o3 = m3.get(rvK3(r)), o2 = m2.get(rvK2(r)), pick = -1;
       if(o3 && o3.length === 1 && n3.get(rvK3(r)) === 1) pick = o3[0];
       else if(o2 && o2.length === 1 && n2.get(rvK2(r)) === 1) pick = o2[0];
-      if(pick >= 0 && !used[pick]){ used[pick] = 1; done[j] = oldDone[pick]; carried++; }
+      if(pick >= 0 && !used[pick]){ used[pick] = 1; if(oldDone[pick]){ done[j] = oldDone[pick]; carried++; } if(oldRows[pick].loc) r.loc = oldRows[pick].loc; }
     });
     // مقاسات اتضافت يدوي لنفس الأكواد: تفضل زي ما هي
     var codes = {};
@@ -10563,17 +10627,28 @@ try{ localStorage.removeItem(mapCheckDBKey()); }catch(e){}
     var box = $r('rvKpis');
     if(!box) return;
     var list = rvSummaryRows();
-    var qty = 0, got = 0, short = 0, extra = 0, pending = 0;
+    var qty = 0, got = 0, short = 0, extra = 0, bal = 0, pending = 0;
+    var codes = new Map();
     list.forEach(function(i){
       var d = rvDone(i), r = rv.rows[i];
       qty += r.q; got += d.f + d.k;
-      var df = r.q - d.f - d.k;
       if(d.f + d.k === 0) pending++;
-      if(df > 0) short += df; else if(df < 0) extra += -df;
+      var df = r.q - d.f - d.k;
+      var key = String(r.c).toUpperCase();
+      if(!codes.has(key)) codes.set(key, { total: 0, pos: 0 });
+      var c = codes.get(key);
+      c.total += df;
+      if(df > 0) c.pos += df;
+    });
+    // زي الجرد: لو مجموع الكود صفر يبقى ترصيد، موجب عجز، سالب زيادة
+    codes.forEach(function(c){
+      if(c.total > 0) short += c.total;
+      else if(c.total < 0) extra += -c.total;
+      else bal += c.pos;
     });
     function k(lbl, val, cls){ return '<div class="rv-kpi ' + (cls || '') + '"><span>' + lbl + '</span><b>' + rvFmt(val) + '</b></div>'; }
     box.innerHTML = k('سطور', list.length) + k('الكمية المطلوبة', qty) + k('المستلم', got)
-      + k('عجز', short, short > 0 ? 'bad' : '') + k('زيادة', extra, extra > 0 ? 'good' : '') + k('لسه ما اتسجلش', pending);
+      + k('عجز', short, short > 0 ? 'bad' : '') + k('زيادة', extra, extra > 0 ? 'good' : '') + k('ترصيد', bal) + k('لسه ما اتسجلش', pending);
   }
 
   /* ---------- الرسم ---------- */
@@ -10618,6 +10693,7 @@ try{ localStorage.removeItem(mapCheckDBKey()); }catch(e){}
       var r = rv.rows[i], d = rvDone(i), diff = r.q - d.f - d.k;
       if(r.src !== lastSrc){ grp++; lastSrc = r.src; }
       lines += '<tr class="rv-row' + (multiSrc && grp % 2 === 0 ? ' rv-g1' : '') + '" data-i="' + i + '">'
+        + '<td class="rv-locc"><input type="text" class="rv-loc" id="rvl_' + i + '" value="' + escapeAttr(r.loc || '') + '" placeholder="LOC" autocomplete="off"></td>'
         + '<td class="rv-src">' + escapeHtml(r.src || '—') + '</td>'
         + '<td class="rv-prc">' + rvPriceCell(r) + '</td>'
         + '<td class="' + rvSizeCls(r) + '" id="rvm_' + i + '">' + rvMyCell(r) + '</td>'
@@ -10645,7 +10721,7 @@ try{ localStorage.removeItem(mapCheckDBKey()); }catch(e){}
     return '<div class="cnt-code-card rv-card" data-code="' + escapeAttr(code) + '" style="margin-bottom:14px;">'
       + '<div class="cnt-head">' + mk(imgOld) + mk(imgNew)
       + '<div><div class="cnt-code">' + escapeHtml(code) + '</div></div></div>'
-      + '<div class="rv-tblwrap"><table class="cnt-sizes rv-tbl"><thead><tr><th>جاي من</th><th>السعر</th><th>عندي من المقاس</th><th>توتال الموديل</th><th>المقاس</th><th>الكمية</th><th>Floor</th><th>Stock</th><th>الدبارتمنت</th><th>النتيجة</th></tr></thead><tbody>'
+      + '<div class="rv-tblwrap"><table class="cnt-sizes rv-tbl"><thead><tr><th>LOC</th><th>جاي من</th><th>السعر</th><th>عندي من المقاس</th><th>توتال الموديل</th><th>المقاس</th><th>الكمية</th><th>Floor</th><th>Stock</th><th>الدبارتمنت</th><th>النتيجة</th></tr></thead><tbody>'
       + lines + '</tbody></table></div>'
       + '<div class="rv-addbar"><button type="button" class="rv-plus" title="مقاس غلط — أضف المقاس الصح">＋</button>'
       + '<span class="rv-addform" style="display:none;"><input type="text" class="cnt-qa-in rv-add-size" placeholder="المقاس الصح" autocomplete="off" style="width:110px;">'
@@ -10706,6 +10782,14 @@ try{ localStorage.removeItem(mapCheckDBKey()); }catch(e){}
   function rvWire(wrap){
     wrap.querySelectorAll('.rv-row').forEach(function(row){
       var i = row.getAttribute('data-i');
+      var lEl = $r('rvl_' + i);
+      if(lEl){
+        lEl.addEventListener('input', function(){ var rr = rv.rows[parseInt(i, 10)]; if(rr){ rr.loc = lEl.value.trim().toUpperCase(); rvPersist(); } });
+        lEl.addEventListener('keydown', function(e){
+          if(e.key === 'Enter' || e.key === 'ArrowDown'){ e.preventDefault(); rvMoveFocus(lEl, 1); }
+          else if(e.key === 'ArrowUp'){ e.preventDefault(); rvMoveFocus(lEl, -1); }
+        });
+      }
       ['rvf_', 'rvk_'].forEach(function(p){
         var el = $r(p + i);
         if(!el) return;
@@ -10764,7 +10848,7 @@ try{ localStorage.removeItem(mapCheckDBKey()); }catch(e){}
   function rvMoveFocus(el, dir){
     var row = el.closest('.rv-row');
     if(!row) return;
-    var prefix = el.id.indexOf('rvf_') === 0 ? 'rvf_' : 'rvk_';
+    var prefix = el.id.slice(0, 4);
     var all = Array.from($r('rvResults').querySelectorAll('.rv-row'));
     var pos = all.indexOf(row);
     var next = all[pos + dir];
@@ -10858,16 +10942,34 @@ try{ localStorage.removeItem(mapCheckDBKey()); }catch(e){}
   function rvExport(){
     if(!rv.rows.length){ showToast('مفيش شيت مرفوع.'); return; }
     var list = rvSummaryRows();
+    if(!list.length){ showToast('مفيش أسطر للتنزيل.'); return; }
     var bf = rvBranchFilter();
-    var aoa = [['الفرع', 'الكود', 'المقاس', 'الدبارتمنت', 'السعر قبل السيل', 'السعر بعد السيل', 'الكمية', 'Floor', 'Stock', 'الفرق', 'الحالة', 'ملاحظة']];
-    list.forEach(function(i){
-      var r = rv.rows[i], d = rvDone(i), diff = r.q - d.f - d.k;
-      aoa.push([r.src, r.c, r.s, r.dp, r.p1, r.p2, r.q, d.f, d.k, diff, diff === 0 ? 'ترصيد' : (diff > 0 ? 'عجز' : 'زيادة'), r.m ? 'مقاس مضاف' : '']);
+    var header = ['الكود', 'المقاس', 'توتال', 'Floor', 'Stock', 'النتيجة', 'العلامة', 'الدبارتمنت', 'اللوكيشن', 'جاي من'];
+    var rowsData = [header];
+    var gkeys = [];
+    var byCode = new Map();
+    list.slice().sort(function(a, b){
+      var ra = rv.rows[a], rb = rv.rows[b];
+      return ra.c.localeCompare(rb.c) || rvSizeCmp(ra.s, rb.s) || ra.src.localeCompare(rb.src);
+    }).forEach(function(i){
+      var r = rv.rows[i], d = rvDone(i), result = r.q - d.f - d.k;
+      var key = r.c.toUpperCase();
+      if(!byCode.has(key)) byCode.set(key, { rows: [], totalModel: 0 });
+      var rec = byCode.get(key);
+      rec.totalModel += result;
+      rec.rows.push({ r: r, floor: d.f, stock: d.k, result: result });
     });
-    var ws = XLSX.utils.aoa_to_sheet(aoa);
-    var wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, 'استلام تحويلات');
-    XLSX.writeFile(wb, 'receive_transfers' + (bf ? '_' + bf.replace(/[^\w\-]+/g, '_') : '') + '.xlsx');
+    byCode.forEach(function(rec){
+      rec.rows.forEach(function(x){
+        var mark;
+        if(rec.totalModel === 0) mark = x.result === 0 ? '' : 'ترصيد';
+        else if(rec.totalModel > 0) mark = 'عجز';
+        else mark = 'زيادة';
+        rowsData.push([x.r.c, x.r.s, x.r.q, x.floor === 0 ? '' : x.floor, x.stock === 0 ? '' : x.stock, x.result, x.result === 0 ? '' : mark, x.r.dp, x.r.loc || '', x.r.src || '']);
+        gkeys.push(x.r.c);
+      });
+    });
+    uxStyledExport({ sheet: 'استلام تحويلات', header: header, rows: rowsData.slice(1), keys: gkeys, formulaCol: 5, formula: function(n){ return 'C' + n + '-(D' + n + '+E' + n + ')'; }, filename: branchFname('استلام_تحويلات' + (bf ? '_' + String(bf).replace(/[\\/:*?"<>|\s]+/g, '_') : '')) });
   }
 
   /* ---------- ربط الأحداث ---------- */
