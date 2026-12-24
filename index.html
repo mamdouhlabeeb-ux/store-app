@@ -11608,7 +11608,7 @@ try{ localStorage.removeItem(mapCheckDBKey()); }catch(e){}
 <div id="slowOv"></div>
 <script>
 (function(){
-const ov=document.getElementById('slowOv'),S={raw:null,seasons:new Set(),allS:[],tab:'FAST',gen:'',zero:false,view:'model',dept:'',q:'',fast:50,slow:20,min:5};
+const ov=document.getElementById('slowOv'),S={raw:null,seasons:new Set(),allS:[],tab:'FAST',gen:'',view:'model',dept:'',q:'',fast:50,slow:20,min:5};
 const W={},E=v=>String(v).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const card=document.createElement('div');card.className='upload-card';card.id='uploadCardSlow';card.innerHTML='<div class="step-tag">9 - SLOW</div><h3>Slow / Fast Moving</h3><button class="upload-btn">فتح SLOW</button>';
 const ref=document.getElementById('uploadCardMoneyMap');if(ref)ref.parentNode.appendChild(card);
@@ -11665,13 +11665,13 @@ function widget(id,title,cols,data){
 function draw(){
  let h=`<div class="row"><button data-a="close">✕ رجوع</button><h2>SLOW / FAST MOVING ${S.raw?'— '+S.raw.branch.toUpperCase():''}</h2><input type="file" id="slowFile" accept=".xlsx,.xls"></div>`;
  if(S.raw){
-  const every=rows().filter(r=>r.cls==='FAST'||r.cls==='SLOW'||(r.cls==='DEAD'&&S.zero)).map(r=>(r.cls==='DEAD'&&(r.cls='SLOW'),r));
+  const every=rows().filter(r=>r.cls==='FAST'||r.cls==='SLOW'||r.cls==='DEAD');
   const all=every.filter(r=>!S.gen||r.gen===S.gen),base=all.filter(r=>!S.dept||r.dept===S.dept),sum=(a,k)=>a.reduce((t,r)=>t+r[k],0);
   h+='<div class="row">GENDER: '+['',...new Set(every.map(r=>r.gen))].map(d=>`<button data-a="gen" data-v="${E(d)}" class="${S.gen===d?'on':''}">${E(d||'الكل')}</button>`).join('')+'</div>';
   h+='<div class="row">الديبارتمنت: '+['',...new Set(all.map(r=>r.dept))].map(d=>`<button data-a="dept" data-v="${E(d)}" class="${S.dept===d?'on':''}">${E(d||'الكل')}</button>`).join('')+
   `<button data-a="view" data-v="model" class="${S.view==='model'?'on':''}">بالموديل</button><button data-a="view" data-v="size" class="${S.view==='size'?'on':''}">بالمقاس</button></div>
-  <div class="row"><label><input type="checkbox" data-n="zero" ${S.zero?'checked':''}> ضم للبطيء اللي متباعش منه خالص</label></div><div class="row">`;
-  const names={FAST:'🚀 سريع الحركة',SLOW:'🐢 بطئ الحركة'};
+  <div class="row">`;
+  const names={FAST:'🚀 سريع الحركة',SLOW:'🐢 بطئ الحركة',DEAD:'⛔ متباعش خالص'};
   Object.keys(names).forEach(k=>{const a=base.filter(r=>r.cls===k);h+=`<button class="k ${S.tab===k?'on':''}" data-a="tab" data-v="${k}">${names[k]}<b>${a.length}</b><small>استوك ${sum(a,'st')} · مبيعات ${sum(a,'sold')}</small></button>`});
   h+='</div>';
   const list=base.filter(r=>r.cls===S.tab&&r.c.toLowerCase().includes(S.q)).sort((a,b)=>S.tab==='FAST'?b.sold-a.sold:b.st-a.st);
@@ -11702,7 +11702,7 @@ ov.addEventListener('click',e=>{
 });
 ov.addEventListener('change',e=>{
  if(e.target.id==='slowFile'){const f=e.target.files[0];if(f)f.arrayBuffer().then(b=>{try{read(b);for(const k in W)delete W[k];S.dept='';draw()}catch(er){alert(er.message)}});return}
- const n=e.target.dataset.n;if(n){S[n]=n==='zero'?e.target.checked:n==='q'?e.target.value.trim().toLowerCase():+e.target.value;draw()}
+ const n=e.target.dataset.n;if(n){S[n]=n==='q'?e.target.value.trim().toLowerCase():+e.target.value;draw()}
 });
 window.__slow={read,rows,S};
 })();
