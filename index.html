@@ -8413,7 +8413,7 @@ function tgtNormalizeState(p){
   o.sellers = (Array.isArray(p.sellers) ? p.sellers : []).filter(s=> s && s.name && !tgtIsHeaderName(s.name)).map(s=>({
     id: s.id || tgtId(), name: String(s.name), days: s.days > 0 ? Math.round(s.days) : null,
     status: s.status === 'left' ? 'left' : 'active', leftDay: s.leftDay > 0 ? Math.round(s.leftDay) : 0,
-    startDay: s.startDay > 0 ? Math.round(s.startDay) : 0,
+    startDay: s.startDay > 0 ? Math.round(s.startDay) : 0, added: !!s.added,
     leave: s.leave > 0 ? Math.min(31, Math.round(s.leave)) : 0,
     wDays: s.wDays > 0 ? Math.min(31, Math.round(s.wDays)) : null,
     wLeave: s.wLeave > 0 ? Math.min(31, Math.round(s.wLeave)) : 0
@@ -8786,6 +8786,8 @@ async function tgtHandleFile(file){
 }
 
 /* ---------- الحسابات ---------- */
+// البائع المضاف بعدين مبيأثرش على تارجت تاركي العمل
+function tgtIsNewSeller(s){ return !!s.added || s.startDay > 0; }
 function tgtCompute(){
   const today = tgtToday();
   const wd = Math.max(1, tgt.workDays || 26);
@@ -8803,11 +8805,11 @@ function tgtCompute(){
   // تارجت التارك بيتحسب بالتناسب مع يوم خروجه من الشهر (أيام الشهر الفعلية) ومالوش علاقة بأيام الإجازة
   const _ym0 = tgt.meta && tgt.meta.ym, _now0 = new Date();
   const _dim0 = new Date(_ym0 ? Math.floor(_ym0 / 100) : _now0.getFullYear(), _ym0 ? (_ym0 % 100) : (_now0.getMonth() + 1), 0).getDate();
-  const _sumAll = rows.reduce((t,r)=> t + r.days, 0);
-  const _baseDaily = _sumAll > 0 ? (tgt.branchTarget || 0) / _sumAll : 0;
+  const _orig = rows.filter(r=> !tgtIsNewSeller(r.s)).reduce((t,r)=> t + r.days, 0);
   leavers.forEach(r=>{
     const ld = Math.max(1, Math.min(_dim0, r.s.leftDay || today));
-    r.leftAt = ld; r.dim = _dim0; r.baseTarget = _baseDaily * r.days;
+    r.leftAt = ld; r.dim = _dim0; const den = _orig + (tgtIsNewSeller(r.s) ? r.days : 0);
+    r.baseTarget = den > 0 ? (tgt.branchTarget || 0) / den * r.days : 0;
     r.target = r.baseTarget * ld / _dim0;
   });
   const locked = leavers.reduce((t,r)=> t + r.target, 0);
@@ -8994,12 +8996,12 @@ function tgtComputeWeek(){
     return { s, left, days: s.wDays > 0 ? s.wDays : wWork, leave: s.wLeave > 0 ? s.wLeave : 0, amt, qty, rc };
   });
   const leavers = rows.filter(r=> r.left), active = rows.filter(r=> !r.left);
-  const _sumAllW = rows.reduce((t,r)=> t + r.days, 0);
-  const _baseDailyW = _sumAllW > 0 ? (tgt.weekTarget || 0) / _sumAllW : 0;
+  const _origW = rows.filter(r=> !tgtIsNewSeller(r.s)).reduce((t,r)=> t + r.days, 0);
   leavers.forEach(r=>{
     const ld = r.s.leftDay || today;
     const wdl = Math.max(0, Math.min(R.len, ld - R.ws + 1));
-    r.leftAt = ld; r.baseTarget = _baseDailyW * r.days;
+    const den = _origW + (tgtIsNewSeller(r.s) ? r.days : 0);
+    r.leftAt = ld; r.baseTarget = den > 0 ? (tgt.weekTarget || 0) / den * r.days : 0;
     r.target = r.baseTarget * wdl / R.len;
   });
   const locked = leavers.reduce((t,r)=> t + r.target, 0);
@@ -10251,7 +10253,7 @@ function tgtAddSeller(name, days, startDay){
   name = String(name || '').trim();
   if(!name){ showToast('اكتب اسم البائع.'); return false; }
   if(tgt.sellers.some(s=> tgtNorm(s.name) === tgtNorm(name))){ showToast('البائع ده موجود بالفعل.'); return false; }
-  tgt.sellers.push({ id:tgtId(), name, days: days > 0 ? Math.round(days) : null, status:'active', leftDay:0, leave:0, startDay: startDay >= 1 && startDay <= 31 ? Math.round(startDay) : 0 });
+  tgt.sellers.push({ id:tgtId(), added:true, name, days: days > 0 ? Math.round(days) : null, status:'active', leftDay:0, leave:0, startDay: startDay >= 1 && startDay <= 31 ? Math.round(startDay) : 0 });
   tgtPersist(); tgtRender();
   return true;
 }
