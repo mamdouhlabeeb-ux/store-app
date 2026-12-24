@@ -1765,6 +1765,7 @@ service cloud.firestore {
         </div>
         <input class="search-input cnt-search" id="cntSearchInput" placeholder="اكتب الكود..." inputmode="numeric" enterkeyhint="search" autocomplete="off">
         <select class="cnt-pending-dd" id="cntPendingDD" title="اختار كود من الأكواد اللي لسه متجردتش — يظهر فوراً للجرد"><option value="">⬜ أكواد لسه متجردتش</option></select>
+        <select class="cnt-pending-dd" id="cntOpenDD" title="أكواد اتجردت ولسه النتيجة مش صفر"><option value="">🔓 أكواد لسه متقفلتش</option></select>
       </div>
       <div class="upload-status" id="cntStatus" style="margin-top:8px;"></div>
     </div>
@@ -6392,7 +6393,31 @@ function cntPendingList(){
   return list;
 }
 
+function populateCntOpenDD(){
+  const sel = $('cntOpenDD');
+  if(!sel) return;
+  const counted = new Set();
+  cntDoneRows.forEach((v, key)=> counted.add(key.slice(0, key.lastIndexOf('|'))));
+  const list = [];
+  counted.forEach(code=>{
+    const info = cntSizesForCode(code);
+    if(!info || !info.sizes.size) return;
+    let rest = 0;
+    info.sizes.forEach((s, size)=>{
+      const d = cntDoneRows.get(cntInputKey(code, size)) || {};
+      rest += (s.total || 0) - (d.floor || 0) - (d.stock || 0);
+    });
+    if(rest !== 0) list.push({ code, rest });
+  });
+  list.sort((a,b)=> String(a.code).localeCompare(String(b.code), 'ar', { numeric:true }));
+  sel.innerHTML = '';
+  const add = (value, text)=>{ const o = document.createElement('option'); o.value = value; o.textContent = text; sel.appendChild(o); };
+  add('', '🔓 أكواد لسه متقفلتش (' + list.length + ')');
+  list.forEach(x=> add(x.code, x.code + (x.rest > 0 ? ' — متبقي ' + x.rest : ' — زيادة ' + (-x.rest))));
+}
+
 function populateCntPendingDD(){
+  populateCntOpenDD();
   const sel = $('cntPendingDD');
   if(!sel) return;
   const cur = sel.value;
@@ -8791,7 +8816,7 @@ function tgtCompute(){
   const daily = sumDays > 0 ? pool / sumDays : 0;
   rows.forEach(r=>{
     if(r.left){ r.daily = r.target / r.leftAt; r.exp = r.target; r.el = r.leftAt; }
-    else { r.daily = daily; r.target = daily * r.days; const el = r.start > 0 ? Math.max(0, Math.min(r.days, today - r.start - r.leave)) : Math.max(0, Math.min(r.days, wd, today - off - r.leave)); r.el = el; r.exp = daily * el; }
+    else { r.daily = daily; r.target = daily * r.days; const el = r.start > 0 ? Math.max(0, Math.min(r.days, today - r.start + 1 - r.leave)) : Math.max(0, Math.min(r.days, wd, today - off - r.leave)); r.el = el; r.exp = daily * el; }
     r.mp = r.target > 0 ? r.amt / r.target * 100 : null;
     r.dp = r.exp > 0 ? r.amt / r.exp * 100 : null;
     r.upt = r.rc > 0 ? r.qty / r.rc : null;
@@ -10583,6 +10608,13 @@ $('cntSearchInput') && $('cntSearchInput').addEventListener('keydown', (e)=>{
     }
   });
 $('cntPendingDD') && $('cntPendingDD').addEventListener('change', (e)=>{
+  const code = e.target.value;
+  if(!code) return;
+  $('cntSearchInput').value = code;
+  renderCountResults();
+  e.target.value = '';
+});
+$('cntOpenDD') && $('cntOpenDD').addEventListener('change', (e)=>{
   const code = e.target.value;
   if(!code) return;
   $('cntSearchInput').value = code;
