@@ -2096,7 +2096,7 @@ service cloud.firestore {
     .tgt-table th,.tgt-table td{padding:9px 8px;border-bottom:1px solid #d5dae1;border-left:1px solid #e3e7ec;text-align:center;vertical-align:middle;background:#fff;font-size:13px;font-weight:600;color:#1b2231;}
     .tgt-table thead th{position:sticky;top:0;z-index:5;background:#e8f5f0;color:#064e3b;font-weight:800;white-space:nowrap;border-bottom:2px solid #6ee7b7;}
     .tgt-table td.nm{font-weight:800;text-align:right;white-space:normal;min-width:190px;unicode-bidi:plaintext;}
-    .tgt-table tr.left td{background:#fff5f5;color:#7f1d1d;}
+    .tgt-table tr.left td{background:#fecaca !important;color:#991b1b !important;}
     .tgt-table tfoot td{background:#ecfdf5;font-weight:900;border-top:2px solid #6ee7b7;}
     .tgt-table .num{direction:ltr;}
     .tgt-in{width:62px;padding:5px 4px;border:1px solid #cdd3db;border-radius:8px;font-family:inherit;font-size:16px;font-weight:800;text-align:center;box-sizing:border-box;}
@@ -8802,11 +8802,11 @@ function tgtCompute(){
   const elapsed = Math.max(0, Math.min(wd, today - off));
   const rows = tgt.sellers.filter(s=> !tgtIsOnlineName(s.name)).map(s=>{
     const a = tgt.agg[tgtNorm(s.name)];
-    const left = s.status === 'left';
+    const quit = s.status === 'left', left = false;
     const maxDay = left ? (s.leftDay || today) : 99;
     let amt = 0, qty = 0, rc = 0;
     if(a) Object.keys(a.d).forEach(k=>{ const d = +k; if(d === 0 || d <= maxDay){ const v = a.d[k]; amt += v[0]; qty += v[1]; rc += v[2]; } });
-    return { s, left, days: s.days > 0 ? s.days : wd, start: s.startDay > 0 ? s.startDay : 0, leave: s.leave > 0 ? s.leave : 0, amt, qty, rc };
+    return { s, left, quit, days: s.days > 0 ? s.days : wd, start: s.startDay > 0 ? s.startDay : 0, leave: s.leave > 0 ? s.leave : 0, amt, qty, rc };
   });
   const leavers = rows.filter(r=> r.left), active = rows.filter(r=> !r.left);
   // تارجت التارك بيتحسب بالتناسب مع يوم خروجه من الشهر (أيام الشهر الفعلية) ومالوش علاقة بأيام الإجازة
@@ -8926,10 +8926,10 @@ function tgtRender(){
   const T = C.rows;
   let html = '<table class="tgt-table"><thead><tr><th>#</th><th>اسم البائع</th><th>الحالة</th><th>أيام العمل</th><th>التارجت الشهري</th><th>التارجت اليومي</th><th>المفروض لحد ' + C.today + '</th><th>المحقق</th><th>النسبة الشهرية %</th><th>النسبة اليومية %</th><th>UPT</th><th>ATV</th><th>الفواتير</th><th>القطع</th><th>يبدأ من يوم</th><th>أيام الإجازة</th><th></th></tr></thead><tbody>';
   T.forEach((r,i)=>{
-    html += '<tr class="' + (r.left ? 'left' : '') + '" data-id="' + r.s.id + '">' +
+    html += '<tr class="' + (r.quit ? 'left' : '') + '" data-id="' + r.s.id + '">' +
       '<td>' + (i+1) + '</td>' +
       '<td class="nm">' + escapeHtml(r.s.name) + '</td>' +
-      '<td><div class="tgt-seg"><button type="button" data-act="active" class="' + (r.left ? '' : 'on') + '">مستمر</button><button type="button" data-act="left" class="' + (r.left ? 'on off' : '') + '">ترك العمل</button></div>' +
+      '<td><div class="tgt-seg"><button type="button" data-act="active" class="' + (r.quit ? '' : 'on') + '">مستمر</button><button type="button" data-act="left" class="' + (r.quit ? 'on off' : '') + '">ترك العمل</button></div>' +
         (r.left ? '<div class="tgt-leftday">حتى يوم <input data-role="leftDay" inputmode="numeric" value="' + (r.s.leftDay || '') + '"></div>' : '') + '</td>' +
       '<td>' + (r.left ? (r.leftAt + ' يوم') : '<input class="tgt-in" data-role="days" inputmode="numeric" value="' + r.days + '">') + '</td>' +
       '<td class="num"><b>' + tgtF(r.target) + '</b>' + (r.left ? '<div style="font-size:10.5px;">(' + tgtF(r.baseTarget) + ' × ' + r.leftAt + ' ÷ ' + r.dim + ' يوم)</div>' : '') + '</td>' +
@@ -8996,11 +8996,11 @@ function tgtComputeWeek(){
   const inRange = (d, maxDay)=> d >= R.ws && d <= Math.min(R.we, maxDay);
   const rows = tgt.sellers.filter(s=> !tgtIsOnlineName(s.name)).map(s=>{
     const a = tgt.agg[tgtNorm(s.name)];
-    const left = s.status === 'left';
+    const quit = s.status === 'left', left = false;
     const maxDay = left ? (s.leftDay || today) : 99;
     let amt = 0, qty = 0, rc = 0;
     if(a) Object.keys(a.d).forEach(k=>{ const d = +k; if(d > 0 && inRange(d, maxDay)){ const v = a.d[k]; amt += v[0]; qty += v[1]; rc += v[2]; } });
-    return { s, left, days: s.wDays > 0 ? s.wDays : wWork, leave: s.wLeave > 0 ? s.wLeave : 0, amt, qty, rc };
+    return { s, left, quit, days: s.wDays > 0 ? s.wDays : wWork, leave: s.wLeave > 0 ? s.wLeave : 0, amt, qty, rc };
   });
   const leavers = rows.filter(r=> r.left), active = rows.filter(r=> !r.left);
   const _origW = rows.filter(r=> !tgtIsNewSeller(r.s)).reduce((t,r)=> t + r.days, 0);
@@ -9087,11 +9087,11 @@ function tgtComputeWeekPct(SH){
   const remDays = Math.max(0, R.we - cur);
   const rows = tgt.sellers.filter(s=> !tgtIsOnlineName(s.name)).map(s=>{
     const m = mById[s.id], a = tgt.agg[tgtNorm(s.name)];
-    const left = s.status === 'left', maxDay = left ? (s.leftDay || today) : 99;
+    const quit = s.status === 'left', left = false, maxDay = left ? (s.leftDay || today) : 99;
     let amt = 0, qty = 0, rc = 0; const dayAmt = {};
     if(a) Object.keys(a.d).forEach(k=>{ const d = +k; if(d > 0 && inRange(d, maxDay)){ const v = a.d[k]; amt += v[0]; qty += v[1]; rc += v[2]; dayAmt[d] = (dayAmt[d] || 0) + v[0]; } });
     const mT = m ? m.target : 0;
-    const r = { s, left, mTarget: mT, amt, qty, rc, dayAmt, dayExp:{}, days: R.len, leave: 0 };
+    const r = { s, left, quit, mTarget: mT, amt, qty, rc, dayAmt, dayExp:{}, days: R.len, leave: 0 };
     if(left){
       const ld = Math.max(1, Math.min(mi.dim, s.leftDay || today)); let sTot = 0, sRng = 0;
       for(let d = 1; d <= ld; d++){ sTot += SH[d] || 0; if(d >= R.ws && d <= R.we) sRng += SH[d] || 0; }
@@ -9140,8 +9140,8 @@ function tgtWkTableHtml(C){
   const R = C.R, W = C.wk;
   let h = '<table class="tgt-table" style="min-width:1100px;"><thead><tr><th>#</th><th>اسم البائع</th><th>الحالة</th><th>تارجت الشهر</th><th>نسبة الفترة من الشهر %</th><th>التارجت الأسبوعي</th><th>المفروض لحد ' + C.cur + '</th><th>المحقق</th><th>النسبة الأسبوعية %</th><th>النسبة اليومية %</th><th>UPT</th><th>ATV</th><th>الفواتير</th><th>القطع</th></tr></thead><tbody>';
   C.rows.forEach((r, i)=>{
-    h += '<tr class="' + (r.left ? 'left' : '') + '" data-id="' + r.s.id + '"><td>' + (i + 1) + '</td><td class="nm">' + escapeHtml(r.s.name) + '</td>' +
-      '<td>' + (r.left ? '🚪 ترك العمل (حتى يوم ' + (r.s.leftDay || C.cur) + ')' : 'مستمر') + '</td>' +
+    h += '<tr class="' + (r.quit ? 'left' : '') + '" data-id="' + r.s.id + '"><td>' + (i + 1) + '</td><td class="nm">' + escapeHtml(r.s.name) + '</td>' +
+      '<td>' + (r.quit ? '🚪 ترك العمل' : 'مستمر') + '</td>' +
       '<td class="num">' + tgtF(r.mTarget) + '</td><td class="num">' + (r.left ? '—' : tgtF(W.sumRange, 2) + '%') + '</td>' +
       '<td class="num"><b>' + tgtF(r.target) + '</b>' + (r.left ? '<div style="font-size:10.5px;">(ثابت لحد يوم ' + r.leftAt + ')</div>' : '') + '</td>' +
       '<td class="num">' + tgtF(r.exp) + '</td><td class="num"><b>' + tgtF(r.amt) + '</b></td>' +
@@ -9170,7 +9170,7 @@ function tgtWkDaysHtml(C){
   h += '<tr class="brrow"><td>🏢</td><td class="nm">الفرع</td><td class="num">' + tgtF(MB) + '</td>' + days.map(d=> cell(MB * (SH[d] || 0) / 100, C.wk.dayAct[d] || 0, d)).join('') +
     '<td class="c"><div class="oc-n">' + tgtF(C.br.target) + '</div><div class="oc-a">' + tgtF(C.br.amt) + '</div></td></tr>';
   C.rows.forEach((r, i)=>{
-    h += '<tr><td>' + (i + 1) + '</td><td class="nm">' + escapeHtml(r.s.name) + (r.left ? ' <small style="color:#b91c1c;">(ترك العمل)</small>' : '') + '</td><td class="num">' + tgtF(r.mTarget) + '</td>' + days.map(d=> r.left ? '<td class="c">' + (d > r.leftAt ? '—' : tgtF(r.dayAmt[d] || 0)) + '</td>' : cell(r.dayExp[d] || 0, r.dayAmt[d] || 0, d)).join('') +
+    h += '<tr><td>' + (i + 1) + '</td><td class="nm">' + escapeHtml(r.s.name) + (r.quit ? ' <small style="color:#b91c1c;">(ترك العمل)</small>' : '') + '</td><td class="num">' + tgtF(r.mTarget) + '</td>' + days.map(d=> r.left ? '<td class="c">' + (d > r.leftAt ? '—' : tgtF(r.dayAmt[d] || 0)) + '</td>' : cell(r.dayExp[d] || 0, r.dayAmt[d] || 0, d)).join('') +
       '<td class="c"><div class="oc-n">' + tgtF(r.target) + '</div><div class="oc-a">' + tgtF(r.amt) + '</div></td></tr>';
   });
   h += '</tbody></table></div><div class="tgt-note">كل خانة: الرقم الأعلى = المفروض (تارجت الشهر × نسبة اليوم من WEEKLY)، والأسفل = المحقق فعليًا في اليوم.</div>';
@@ -9223,10 +9223,10 @@ function tgtRenderWeek(){
 
   let html = '<table class="tgt-table" style="min-width:1000px;"><thead><tr><th>#</th><th>اسم البائع</th><th>الحالة</th><th>أيام العمل</th><th>أيام الإجازة</th><th>التارجت الأسبوعي</th><th>التارجت اليومي</th><th>المفروض لحد ' + C.cur + (today0 > R.we ? ' (نهاية الفترة)' : '') + '</th><th>المحقق</th><th>النسبة الأسبوعية %</th><th>النسبة اليومية %</th><th>UPT</th><th>ATV</th><th>الفواتير</th><th>القطع</th></tr></thead><tbody>';
   C.rows.forEach((r,i)=>{
-    html += '<tr class="' + (r.left ? 'left' : '') + '" data-id="' + r.s.id + '">' +
+    html += '<tr class="' + (r.quit ? 'left' : '') + '" data-id="' + r.s.id + '">' +
       '<td>' + (i+1) + '</td>' +
       '<td class="nm">' + escapeHtml(r.s.name) + '</td>' +
-      '<td>' + (r.left ? '🚪 ترك العمل (حتى يوم ' + (r.s.leftDay || C.cur) + ')' : 'مستمر') + '</td>' +
+      '<td>' + (r.quit ? '🚪 ترك العمل' : 'مستمر') + '</td>' +
       '<td>' + (r.left ? '—' : '<input class="tgt-in" data-wrole="wDays" inputmode="numeric" placeholder="' + C.wWork + '" value="' + (r.s.wDays || '') + '">') + '</td>' +
       '<td>' + (r.left ? '—' : '<input class="tgt-in" data-wrole="wLeave" inputmode="numeric" placeholder="0" value="' + (r.leave || '') + '">') + '</td>' +
       '<td class="num"><b>' + tgtF(r.target) + '</b>' + (r.left ? '<div style="font-size:10.5px;">(ثابت لحد يوم ' + r.leftAt + ')</div>' : '') + '</td>' +
@@ -9276,7 +9276,7 @@ function tgtTierRows(C, brName){
   const rows = [];
   C.rows.forEach(r=>{
     const remDays = r.rem != null ? r.rem : Math.max(0, r.days - (r.el || 0));
-    rows.push(Object.assign({ name: r.s.name + (r.left ? ' (ترك العمل)' : ''), target: r.target, amt: r.amt, branch: false }, tgtTierCalc(r.target, r.amt, remDays)));
+    rows.push(Object.assign({ name: r.s.name + (r.quit ? ' (ترك العمل)' : ''), target: r.target, amt: r.amt, branch: false }, tgtTierCalc(r.target, r.amt, remDays)));
   });
   const br = C.br;
   rows.push(Object.assign({ name: brName || 'الفرع (إجمالي الشيت)', target: br.target, amt: br.amt, branch: true }, tgtTierCalc(br.target, br.amt, br.remDays != null ? br.remDays : Math.max(0, br.dim - br.today))));
@@ -9502,7 +9502,7 @@ function tgtRenderDash(C, opt){
     sorted.map(x=>{
       const w = Math.min(100, x.amt / scale * 100);
       const cls = (x.dp == null ? '' : (x.dp >= 100 ? '' : (x.dp >= 80 ? 'y' : 'r')));
-      return '<div class="tgt-bar-row"><div class="nm" title="' + escapeAttr(x.s.name) + '">' + escapeHtml(x.s.name) + (x.left ? ' 🚪' : '') + '</div>' +
+      return '<div class="tgt-bar-row"><div class="nm" title="' + escapeAttr(x.s.name) + '">' + escapeHtml(x.s.name) + (x.quit || x.s && x.s.status === 'left' ? ' 🚪' : '') + '</div>' +
         '<div class="tgt-track"><div class="tgt-fill ' + cls + '" style="width:' + w.toFixed(1) + '%"></div>' +
         ('<div class="tgt-tick ex" style="left:' + Math.min(100, x.exp / scale * 100).toFixed(1) + '%"></div>') +
         '<div class="tgt-tick" style="left:calc(' + Math.min(100, x.target / scale * 100).toFixed(1) + '% - 1px)"></div></div>' +
@@ -9988,7 +9988,7 @@ async function rvTgtBuild(week){
   };
   const num=(v)=> v==null || !isFinite(v) ? null : Math.round(v);
   const toneOf=(p)=> p==null ? null : p>=100 ? GOOD : p>=90 ? MID : BAD;
-  const status=(r)=> r.left ? 'ترك العمل (يوم ' + (r.s.leftDay || r.leftAt || '') + ')' : 'مستمر';
+  const status=(r)=> r.quit ? 'ترك العمل' : 'مستمر';
   const period = week ? 'أسبوعي من يوم ' + R.ws + ' إلى ' + R.we : 'شهري';
   const title = 'تارجت ' + period + (currentBranch ? '  —  ' + currentBranch.name : '') + '  —  ' + new Date().toLocaleDateString('en-GB');
   function sheet(name, widths, tab){
@@ -10006,9 +10006,9 @@ async function rvTgtBuild(week){
   const row=(ws,at,cells,o)=>{ cells.forEach((x,i)=>{ const c=ws.getCell(at,i+1); c.value = x.v===undefined ? null : x.v;
       paint(c,{ fmt:x.fmt, bold:o.total || x.bold || !!x.tone || i===0, color:x.tone ? x.tone[1] : x.color || (o.left ? MUTED : NAVY), fill:x.tone ? x.tone[0] : o.total ? TOTAL : (o.k%2 ? ZEBRA : null) }); });
     ws.getRow(at).height=22; };
-  const who=(r)=> [{ v:r.s.name }, r.left ? { v:status(r), color:BAD[1], bold:true } : { v:'مستمر' }];
+  const who=(r)=> [{ v:r.s.name }, r.quit ? { v:status(r), color:BAD[1], bold:true } : { v:'مستمر' }];
   const pc=(p)=> ({ v: p==null ? null : p/100, fmt:PCT, tone:toneOf(p) });
-  const rows = C.rows.slice().sort((a,b)=> (a.left - b.left) || ((b.mp||0) - (a.mp||0)));
+  const rows = C.rows.slice().sort((a,b)=> (a.quit - b.quit) || ((b.mp||0) - (a.mp||0)));
   const br = C.br;
 
   /* 1) لوحة الأداء */
@@ -10026,7 +10026,7 @@ async function rvTgtBuild(week){
   rows.forEach((r,k)=>{
     let reached=null; TGT_TIERS.forEach(t=>{ if(r.mp!=null && r.mp>=t) reached=t; });
     row(ws,++at,[...who(r), { v:num(r.target), fmt:INT }, { v:num(r.amt), fmt:INT }, { v:num(Math.max(0, r.target-r.amt)), fmt:INT }, pc(r.mp),
-      { v: reached==null ? 'أقل من 90' : reached, tone: reached==null ? BAD : reached>=100 ? GOOD : MID }], { k, left:r.left });
+      { v: reached==null ? 'أقل من 90' : reached, tone: reached==null ? BAD : reached>=100 ? GOOD : MID }], { k, left:r.quit });
   });
   ws.autoFilter={ from:{ row:6, column:1 }, to:{ row:at, column:7 } };
   row(ws,++at,[{ v:'إجمالي الفرع' }, { v:null }, { v:num(br.target), fmt:INT }, { v:num(br.amt), fmt:INT }, { v:num(Math.max(0, br.target-br.amt)), fmt:INT }, pc(br.mp), { v:null }], { total:true });
@@ -10040,7 +10040,7 @@ async function rvTgtBuild(week){
   at=2;
   rows.concat([null]).forEach((r,k)=>{
     const x = r || br, t = tgtTierCalc(x.target, x.amt, 0);
-    row(ws,++at,(r ? who(r) : [{ v:'إجمالي الفرع' }, { v:null }]).concat([pc(x.mp)], t.cells.map(c=> c.ok ? { v:'✓ تحقق', tone:GOOD } : { v:num(c.rem), fmt:INT })), { k, left:r && r.left, total:!r });
+    row(ws,++at,(r ? who(r) : [{ v:'إجمالي الفرع' }, { v:null }]).concat([pc(x.mp)], t.cells.map(c=> c.ok ? { v:'✓ تحقق', tone:GOOD } : { v:num(c.rem), fmt:INT })), { k, left:r && r.quit, total:!r });
   });
   freeze(ws,2);
 
@@ -10060,7 +10060,7 @@ async function rvTgtBuild(week){
       let tn=0, ta=0; const cells = who(r);
       cols.forEach((c,i)=>{ const g=tgtOfferGet(m,c); tn+=g.n; ta+=g.a; sum[i][0]+=g.n; sum[i][1]+=g.a; cells.push({ v:g.n || null, fmt:INT }, { v:g.n ? num(g.a) : null, fmt:INT }); });
       cells.push({ v:tn, fmt:INT, bold:true }, { v:num(ta), fmt:INT, bold:true });
-      row(ws,++at,cells,{ k, left:r.left });
+      row(ws,++at,cells,{ k, left:r.quit });
     });
     const tot=[{ v:'الإجمالي' }, { v:null }];
     sum.forEach(s=> tot.push({ v:s[0], fmt:INT }, { v:num(s[1]), fmt:INT }));
@@ -10074,7 +10074,7 @@ async function rvTgtBuild(week){
   header(ws,2,['البائع','الحالة','أيام العمل','أيام الإجازة','التارجت اليومي','المفروض لحد اليوم','UPT','ATV','الفواتير','القطع']);
   at=2;
   const d2=(v)=> ({ v:v==null ? null : Math.round(v*100)/100, fmt:'0.00' });
-  rows.forEach((r,k)=> row(ws,++at,[...who(r), { v:r.left ? null : r.days }, { v:r.leave || null }, { v:num(r.daily), fmt:INT }, { v:num(r.exp), fmt:INT }, d2(r.upt), { v:num(r.atv), fmt:INT }, { v:r.rc, fmt:INT }, { v:r.qty, fmt:INT }], { k, left:r.left }));
+  rows.forEach((r,k)=> row(ws,++at,[...who(r), { v:r.left ? null : r.days }, { v:r.leave || null }, { v:num(r.daily), fmt:INT }, { v:num(r.exp), fmt:INT }, d2(r.upt), { v:num(r.atv), fmt:INT }, { v:r.rc, fmt:INT }, { v:r.qty, fmt:INT }], { k, left:r.quit }));
   ws.autoFilter={ from:{ row:2, column:1 }, to:{ row:at, column:10 } };
   freeze(ws,2);
 
@@ -10091,7 +10091,7 @@ async function rvTgtBuild(week){
         const a=r.dayAmt[d] || 0, e=r.dayExp[d] || 0;
         return { v:num(a), fmt:INT, tone: e>0 ? (a>=e ? GOOD : BAD) : null };
       }), [{ v:num(r.amt), fmt:INT, bold:true }]);
-      row(ws,++at,cells,{ k, left:r.left });
+      row(ws,++at,cells,{ k, left:r.quit });
     });
     const MB = tgt.branchTarget || 0;
     row(ws,++at,[{ v:'المطلوب من الفرع' }, { v:null }].concat(days.map(d=> ({ v:num(MB*(C.wk.SH[d] || 0)/100), fmt:INT })), [{ v:num(br.target), fmt:INT }]), { total:true });
@@ -10316,14 +10316,7 @@ $('tgtTable') && $('tgtTable').addEventListener('click', (event)=>{
   const s = tgt.sellers.find(x=> x.id === tr.getAttribute('data-id')); if(!s) return;
   const act = btn.getAttribute('data-act');
   if(act === 'active'){ s.status = 'active'; }
-  else if(act === 'left'){
-    if(s.status === 'left') return;
-    const _mi = tgtMonthInfo(), _def = s.leftDay || Math.min(tgtToday(), _mi.dim);
-    const _ans = prompt('آخر يوم اشتغل فيه ' + s.name + ' (رقم اليوم من الشهر 1 - ' + _mi.dim + '):', String(_def));
-    if(_ans === null) return;
-    const _n = Math.round(tgtNum(_ans));
-    if(!(_n >= 1 && _n <= _mi.dim)){ showToast('اكتب يوم صحيح من 1 لـ ' + _mi.dim); return; }
-    s.status = 'left'; s.leftDay = _n; }
+  else if(act === 'left'){ if(s.status === 'left') return; s.status = 'left'; s.leftDay = 0; }
   else if(act === 'del'){ if(!confirm('حذف ' + s.name + ' من القائمة؟')) return; tgt.sellers = tgt.sellers.filter(x=> x.id !== s.id); }
   tgtPersist(); tgtRender();
 });
@@ -11583,5 +11576,136 @@ try{ localStorage.removeItem(mapCheckDBKey()); }catch(e){}
 })();
 </script>
 
+<style>
+#slowOv{position:fixed;inset:0;z-index:99999;background:#f4f6fb;color:#1e1b4b;overflow:auto;padding:0 16px 24px;display:none;direction:ltr}
+#slowOv>.row:first-child{margin:0 -16px 14px;padding:14px 18px;background:linear-gradient(120deg,#0f766e,#4338ca);color:#fff;border-radius:0 0 22px 22px;box-shadow:0 8px 24px #4338ca40}
+#slowOv h2{margin:0;flex:1;color:#fff;font-size:21px}
+#slowOv button,#slowOv input,#slowPop button{font:inherit;padding:7px 14px;border-radius:999px;border:1px solid #d5d9ee;background:#fff;color:#3730a3;cursor:pointer}
+#slowOv button.on{background:#4338ca;border-color:#4338ca;color:#fff;font-weight:700}
+#slowOv .row{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0;align-items:center}
+#slowOv .k{flex:1;min-width:180px;border-radius:20px;padding:14px;text-align:start;border-width:2px}#slowOv .k b{display:block;font-size:34px}
+#slowOv .k.on{background:linear-gradient(135deg,#0f766e,#14b8a6);border-color:#0f766e}
+#slowOv .w{background:#fff;border-radius:22px;padding:14px;margin:12px 0;overflow-x:auto;box-shadow:0 10px 30px #1e1b4b14}
+#slowOv table{width:100%;border-collapse:separate;border-spacing:0;font-size:13px}
+#slowOv th{background:#eef2ff;color:#3730a3;padding:11px 8px;cursor:pointer;white-space:nowrap}
+#slowOv td{padding:9px 8px;text-align:center;border-bottom:1px solid #eceef6;font-weight:600}
+#slowOv tr:nth-child(odd) td{background:#fafbff}#slowOv tr:hover td{background:#ecfdf5}
+#slowOv .sz{display:inline-block;margin:2px;padding:3px 9px;border-radius:8px;background:#ffe4e6;color:#be123c;font-weight:700;direction:ltr}
+@media(min-width:900px){#slowOv .w{overflow:visible}}
+#slowPop{position:fixed;z-index:100000;background:#fff;color:#1e1b4b;border:1px solid #d5d9ee;border-radius:14px;padding:12px;max-height:60vh;overflow:auto;direction:ltr;box-shadow:0 18px 44px #1e1b4b40}
+#slowPop label{display:block}
+#slowOv,#slowOv button,#slowOv input{font-size:16px}
+#slowOv>*{flex:none}#slowOv>.row{margin-top:4px;margin-bottom:4px}
+#slowOv .k{padding:8px 14px}#slowOv .k b{display:inline-block;font-size:28px;margin:0 12px}
+#slowOv>.w{flex:1 0 55vh;height:55vh;min-height:0;overflow:auto;padding:0 8px 8px;margin:6px 0}
+#slowOv table{font-size:17px;border-collapse:separate;border-spacing:0}
+#slowOv th,#slowOv td{border:0;border-bottom:1px solid #000;border-right:1px solid #000;color:#000}
+#slowOv th:first-child,#slowOv td:first-child{border-left:1px solid #000}
+#slowOv th{position:sticky;top:0;z-index:5;border-top:1px solid #000;font-size:17px;font-weight:800}
+#slowOv td{font-weight:700}#slowOv .sz{font-size:16px}
+@media(min-width:900px) and (min-height:850px){#slowOv>.w{flex:1 1 0;height:auto;min-height:300px;overflow:auto}}
+</style>
+<div id="slowOv"></div>
+<script>
+(function(){
+const ov=document.getElementById('slowOv'),S={raw:null,seasons:new Set(),allS:[],tab:'FAST',gen:'',zero:false,view:'model',dept:'',q:'',fast:50,slow:20,min:5};
+const W={},E=v=>String(v).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const card=document.createElement('div');card.className='upload-card';card.id='uploadCardSlow';card.innerHTML='<div class="step-tag">9 - SLOW</div><h3>Slow / Fast Moving</h3><button class="upload-btn">فتح SLOW</button>';
+const ref=document.getElementById('uploadCardMoneyMap');if(ref)ref.parentNode.appendChild(card);
+(function skin(list){for(const r of list){if(r.cssRules&&r.cssRules.length)skin(r.cssRules);const s=r.selectorText;if(s&&s.includes('#uploadCardMoneyMap'))r.selectorText=s+','+s.replace(/#uploadCardMoneyMap/g,'#uploadCardSlow')}})([...document.styleSheets].flatMap(x=>{try{return[...x.cssRules]}catch(e){return[]}}));
+const st=document.createElement('style');st.textContent="html body #uploadCardSlow{--c:#f472b6;--c2:#fbcfe8;--emoji:'🐢'}";document.head.appendChild(st);
+card.querySelector('button').onclick=()=>{ov.style.display='flex';ov.style.flexDirection='column';draw()};
+const txt=v=>String(v==null?'':v).trim();
+function split(b){b=txt(b);const i=b.lastIndexOf('-');let c=i>0?b.slice(0,i):b,s=i>0?b.slice(i+1):'-';return[c.replace(/^0+/,z=>'O'.repeat(z.length)),s]}
+function dep(name,size){const g=[...txt(name).matchAll(/\(([^()]*)\)/g)].map(m=>m[1].trim().toUpperCase()).filter(v=>v!==size.toUpperCase());const v=g.pop();return v?v.slice(0,3):''}
+function col(rows,re){return rows[0].findIndex(h=>re.test(txt(h).replace(/\s+/g,' ')))}
+function read(buf){
+ const wb=XLSX.read(buf,{type:'array'}),g=i=>XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[i]],{header:1,defval:''});
+ const a=g(0),se=g(1),m=g(2);
+ const sn=wb.SheetNames.findIndex(n=>/^\s*sales\s*$/i.test(n));if(sn<0)throw Error('مفيش تاب SALES في الشيت');const sl=g(sn);
+ const L={b:col(sl,/barcode/i),q:col(sl,/quantity/i),d:col(sl,/product\/name/i)};
+ const A={b:col(a,/barcode/i),q:col(a,/^quantity$/i),l:col(a,/location/i),s:col(a,/season/i),d:col(a,/product\/name/i),g:col(a,/gender/i)};
+ const M={b:col(m,/barcode/i),q:col(m,/\/quantity$|^quantity$/i),n:col(m,/source note/i),d:col(m,/display name/i)};
+ if(Object.values(A).includes(-1)||Object.values(M).includes(-1)||Object.values(L).includes(-1))throw Error('أسماء الأعمدة مش مطابقة للشيت');
+ const items=new Map(),info=new Map(),br=new Set();
+ const get=b=>{const[c,s]=split(b),k=c+'|'+s;if(!items.has(k))items.set(k,{c,s,st:0,out:0,in:0,sold:0});return items.get(k)};
+ a.slice(1).forEach(r=>{if(!txt(r[A.b]))return;const c=split(r[A.b])[0];info.set(c,{season:txt(r[A.s]).toUpperCase()||'غير محدد',dept:dep(r[A.d],split(r[A.b])[1]),gen:txt(r[A.g]).toUpperCase()||'غير محدد'});
+  const x=txt(r[A.l]).match(/^([^\/]+)\/stock$/i);if(x){br.add(x[1].toLowerCase());get(r[A.b]).st+=+r[A.q]||0}});
+ if(br.size!==1)throw Error('لازم فرع واحد بالظبط في أول تاب، لقيت: '+[...br].join(', '));
+ const branch=[...br][0];
+ sl.slice(1).forEach(r=>{if(!txt(r[L.b]))return;const it=get(r[L.b]);it.sold+=+r[L.q]||0;it.md=it.md||dep(r[L.d],it.s);it.ws=it.ws||/-W\d{1,2}[A-Z]\d/i.test(txt(r[L.d]))});
+ m.slice(1).forEach(r=>{if(!txt(r[M.b]))return;const it=get(r[M.b]);it.md=it.md||dep(r[M.d],it.s);it[txt(r[M.n]).toLowerCase()===branch?'out':'in']+=+r[M.q]||0});
+ const list=[...items.values()].map(x=>Object.assign(x,info.get(x.c)||{season:'غير محدد',dept:'غير محدد',gen:'غير محدد'}));
+ list.forEach(x=>{x.dept=x.dept&&x.dept!=='غير محدد'?x.dept:x.md||'غير محدد'});const dg={};info.forEach(v=>{const o=dg[v.dept]=dg[v.dept]||{};o[v.gen]=(o[v.gen]||0)+1});
+ const win=new Set(list.filter(x=>x.ws).map(x=>x.c));
+ list.forEach(x=>{if(info.has(x.c))return;if(win.has(x.c))x.season='WINTER';const o=dg[x.dept];if(o)x.gen=Object.keys(o).sort((p,q)=>o[q]-o[p])[0]});S.raw={branch,list};S.allS=[...new Set(list.map(x=>x.season))];
+ const want=se.flat().map(v=>txt(v).toUpperCase()).filter(Boolean);
+ S.seasons=new Set(S.allS.filter(s=>want.includes(s)));
+}
+function rows(){
+ const m=new Map();
+ S.raw.list.filter(x=>S.seasons.has(x.season)).forEach(x=>{const k=S.view==='model'?x.c:x.c+'|'+x.s;
+  let r=m.get(k);if(!r)m.set(k,r={c:x.c,s:S.view==='model'?'':x.s,dept:x.dept,gen:x.gen,season:x.season,st:0,out:0,sold:0,in:0,sz:[]});
+  r.st+=x.st;r.out+=x.out;r.sold+=x.sold;r.in+=x.in;if(x.st<=0&&x.sold>0)r.sz.push(x.s)});
+ return [...m.values()].filter(r=>r.st>0||r.sold>0).map(r=>{r.tr=r.out;const n=Math.max(r.sold,0);r.pct=Math.round(100*n/(n+Math.max(r.st,0)||1));
+  r.cls=r.sold<=0?'DEAD':(r.pct>=S.fast&&r.sold>=S.min)?'FAST':r.pct<S.slow?'SLOW':'NORMAL';return r});
+}
+function pics(c){let n=c.replace(/\s+/g,'');if(/^[Rr]/.test(n))n='r'+n.slice(1);else if(/^[Oo0]/.test(n))n='o'+n.slice(1);
+ const one=(u,l)=>`<div><img class="prod-thumb" loading="lazy" src="${u}" onerror="this.outerHTML='<div class=prod-thumb-missing>لا توجد صورة</div>'"><a href="${u}" target="_blank" style="font-size:10px;color:#6366f1">${l}</a></div>`;
+ return '<div style="display:flex;gap:6px;justify-content:center">'+one('https://www.ravinjeans.com/collection/small/'+encodeURIComponent(c)+'a.jpg','قديمة')+one('https://www.ravinjeans.com/collection/large/'+encodeURIComponent(n)+'a.jpeg','جديدة')+'</div>'}
+function widget(id,title,cols,data){
+ const w=W[id]=W[id]||{f:{},h:new Set()};w.title=title;w.cols=cols;w.data=data;
+ w.shown=data.filter(r=>cols.every((c,i)=>!w.f[i]||w.f[i].has(String(r[i]))));
+ const vis=cols.map((c,i)=>i).filter(i=>!w.h.has(i));
+ return `<div class="w" id="w_${id}"><div class="row"><b>${title} (${w.shown.length})</b><button data-a="png" data-w="${id}">📷 صورة</button><button data-a="xl" data-w="${id}">📊 Excel</button><button data-a="cols" data-w="${id}">👁 الأعمدة</button></div>
+ <table><tr>${vis.map(i=>`<th data-a="f" data-w="${id}" data-i="${i}">${cols[i]} ${w.f[i]?'🔶':'▾'}</th>`).join('')}</tr>
+ ${w.shown.slice(0,200).map(r=>'<tr>'+vis.map(i=>cols[i]==='صورة'?`<td>${pics(r[i])}</td>`:i===2&&S.view==='model'?`<td>${(r[i]==='مطلوب كل المقاسات'?[r[i]]:String(r[i]).split(' ')).filter(Boolean).map(z=>`<span class="sz">${E(z)}</span>`).join('')||'—'}</td>`:`<td>${E(r[i])}</td>`).join('')+'</tr>').join('')}</table>
+ ${w.shown.length>200?'<small>معروض أول 200 — الـ Excel فيه الكل</small>':''}</div>`;
+}
+function draw(){
+ let h=`<div class="row"><button data-a="close">✕ رجوع</button><h2>SLOW / FAST MOVING ${S.raw?'— '+S.raw.branch.toUpperCase():''}</h2><input type="file" id="slowFile" accept=".xlsx,.xls"></div>`;
+ if(S.raw){
+  const every=rows().filter(r=>r.cls==='FAST'||r.cls==='SLOW'||(r.cls==='DEAD'&&S.zero)).map(r=>(r.cls==='DEAD'&&(r.cls='SLOW'),r));
+  const all=every.filter(r=>!S.gen||r.gen===S.gen),base=all.filter(r=>!S.dept||r.dept===S.dept),sum=(a,k)=>a.reduce((t,r)=>t+r[k],0);
+  h+='<div class="row">GENDER: '+['',...new Set(every.map(r=>r.gen))].map(d=>`<button data-a="gen" data-v="${E(d)}" class="${S.gen===d?'on':''}">${E(d||'الكل')}</button>`).join('')+'</div>';
+  h+='<div class="row">الديبارتمنت: '+['',...new Set(all.map(r=>r.dept))].map(d=>`<button data-a="dept" data-v="${E(d)}" class="${S.dept===d?'on':''}">${E(d||'الكل')}</button>`).join('')+
+  `<button data-a="view" data-v="model" class="${S.view==='model'?'on':''}">بالموديل</button><button data-a="view" data-v="size" class="${S.view==='size'?'on':''}">بالمقاس</button></div>
+  <div class="row"><label><input type="checkbox" data-n="zero" ${S.zero?'checked':''}> ضم للبطيء اللي متباعش منه خالص</label></div><div class="row">`;
+  const names={FAST:'🚀 سريع الحركة',SLOW:'🐢 بطئ الحركة'};
+  Object.keys(names).forEach(k=>{const a=base.filter(r=>r.cls===k);h+=`<button class="k ${S.tab===k?'on':''}" data-a="tab" data-v="${k}">${names[k]}<b>${a.length}</b><small>استوك ${sum(a,'st')} · مبيعات ${sum(a,'sold')}</small></button>`});
+  h+='</div>';
+  const list=base.filter(r=>r.cls===S.tab&&r.c.toLowerCase().includes(S.q)).sort((a,b)=>S.tab==='FAST'?b.sold-a.sold:b.st-a.st);
+  h+=`<input data-n="q" placeholder="بحث بالكود" value="${E(S.q)}">`;
+  h+=widget('main',names[S.tab],['صورة','الكود',S.view==='model'?'المقاسات المطلوبة (خلصت)':'المقاس','الديبارتمنت','GENDER','السيزون','استوك','مبيعات','داخل','تحويلات خارجة','تصريف %'],list.map(r=>[r.c,r.c,S.view==='model'?(r.st<=0?'مطلوب كل المقاسات':r.sz.join(' ')):r.s,r.dept,r.gen,r.season,r.st,r.sold,r.in,r.tr,r.pct]));
+ }else h+='<p>ارفع شيت SLOW (استوك / Seasonality / الأذون / SALES).</p>';
+ ov.innerHTML=h;
+}
+function pop(e,html,apply){
+ document.getElementById('slowPop')?.remove();const p=document.createElement('div');p.id='slowPop';
+ p.style.top=Math.min(e.clientY,innerHeight*.35)+'px';p.style.left=Math.max(8,Math.min(e.clientX,innerWidth-240))+'px';
+ p.innerHTML='<label><input type="checkbox" id="spAll" checked> تحديد الكل</label>'+html+'<button>تطبيق</button>';document.body.appendChild(p);
+ p.querySelector('#spAll').onchange=ev=>p.querySelectorAll('[data-v]').forEach(c=>c.checked=ev.target.checked);
+ p.querySelector('button').onclick=()=>{apply([...p.querySelectorAll('[data-v]')]);p.remove();draw()};
+}
+ov.addEventListener('click',e=>{
+ const t=e.target.closest('[data-a]');if(!t)return;const{a,v,w,i}=t.dataset,x=W[w];
+ if(a==='close'){ov.style.display='none';document.getElementById('slowPop')?.remove();return}
+ if(a==='tab')S.tab=v;else if(a==='view'){S.view=v;delete W.main}else if(a==='dept')S.dept=v;else if(a==='gen'){S.gen=v;S.dept=''}
+ else if(a==='season')S.seasons.has(v)?S.seasons.delete(v):S.seasons.add(v);
+ else if(a==='f'){const vals=[...new Set(x.data.map(r=>String(r[i])))].sort((p,q)=>p.localeCompare(q,'en',{numeric:true}));
+  return pop(e,vals.map(s=>`<label><input type="checkbox" data-v="${E(s)}" ${!x.f[i]||x.f[i].has(s)?'checked':''}> ${E(s)}</label>`).join(''),cs=>{if(cs.every(c=>c.checked))delete x.f[i];else x.f[i]=new Set(cs.filter(c=>c.checked).map(c=>c.dataset.v))})}
+ else if(a==='cols')return pop(e,x.cols.map((c,j)=>`<label><input type="checkbox" data-v="${j}" ${x.h.has(j)?'':'checked'}> ${c}</label>`).join(''),cs=>x.h=new Set(cs.filter(c=>!c.checked).map(c=>+c.dataset.v)));
+ else if(a==='xl'){const vis=x.cols.map((c,j)=>j).filter(j=>!x.h.has(j)&&x.cols[j]!=='صورة'),b=XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(b,XLSX.utils.aoa_to_sheet([vis.map(j=>x.cols[j]),...x.shown.map(r=>vis.map(j=>r[j]))]),'SLOW');XLSX.writeFile(b,'SLOW_'+w+'_'+S.tab+'.xlsx');return}
+ else if(a==='png'){html2canvas(document.getElementById('w_'+w),{backgroundColor:'#ffffff',useCORS:true,ignoreElements:n=>n.tagName==='BUTTON',onclone:d=>{const x=d.getElementById('w_'+w);x.style.cssText='height:auto;flex:none;overflow:visible';d.getElementById('slowOv').style.overflow='visible';x.querySelectorAll('th').forEach(t=>t.style.position='static')}}).then(c=>{const l=document.createElement('a');l.download='SLOW_'+w+'.png';l.href=c.toDataURL();l.click()});return}
+ draw();
+});
+ov.addEventListener('change',e=>{
+ if(e.target.id==='slowFile'){const f=e.target.files[0];if(f)f.arrayBuffer().then(b=>{try{read(b);for(const k in W)delete W[k];S.dept='';draw()}catch(er){alert(er.message)}});return}
+ const n=e.target.dataset.n;if(n){S[n]=n==='zero'?e.target.checked:n==='q'?e.target.value.trim().toLowerCase():+e.target.value;draw()}
+});
+window.__slow={read,rows,S};
+})();
+</script>
 </body>
 </html>
