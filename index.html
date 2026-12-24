@@ -9090,6 +9090,15 @@ function tgtComputeWeekPct(SH){
       for(let d = 1; d <= ld; d++){ sTot += SH[d] || 0; if(d >= R.ws && d <= R.we) sRng += SH[d] || 0; }
       r.leftAt = ld; r.target = sTot > 0 ? mT * sRng / sTot : 0; r.exp = r.target; r.daily = R.len > 0 ? r.target / R.len : 0; r.el = 0;
     }
+    else if(s.startDay > 0){
+      // البائع الجديد: تارجت شهره بيتوزع على نسب الأيام من يوم دخوله لآخر الشهر
+      const st = s.startDay; let sTot = 0, sRng = 0, sNow = 0;
+      for(let d = st; d <= mi.dim; d++){ const v = SH[d] || 0; sTot += v; if(d >= R.ws && d <= R.we){ sRng += v; if(d <= cur) sNow += v; } }
+      r.target = sTot > 0 ? mT * sRng / sTot : 0; r.exp = sTot > 0 ? mT * sNow / sTot : 0;
+      for(let d = Math.max(R.ws, st); d <= R.we; d++) r.dayExp[d] = sTot > 0 ? mT * (SH[d] || 0) / sTot : 0;
+      const n = Math.max(0, R.we - Math.max(R.ws, st) + 1);
+      r.daily = n > 0 ? r.target / n : 0; r.el = Math.max(0, cur - Math.max(R.ws, st) + 1); r.rem = remDays;
+    }
     else {
       r.target = mT * sumRange / 100; r.exp = mT * sumToday / 100;
       for(let d = R.ws; d <= R.we; d++) r.dayExp[d] = mT * (SH[d] || 0) / 100;
