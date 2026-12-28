@@ -10796,6 +10796,13 @@ try{ localStorage.removeItem(mapCheckDBKey()); }catch(e){}
     for(var i = all.length - 1; i >= 0; i--){
       if(!rvIsSizeTxt(all[i])){ found = all[i]; break; }
     }
+    // من غير أقواس: آخر كلمة حروف كابيتال (3 حروف أو أكتر) أو الخانة كلها لو كلمة واحدة
+    if(!found){
+      var clean = rvTxt(s.replace(/\([^)]*\)|\[[^\]]*\]/g, ' '));
+      var words = clean.split(/[\s,;|\/\\_-]+/).filter(function(w){ return /^[A-Z]{3,}$/.test(w) && !rvIsSizeTxt(w); });
+      if(words.length) found = words[words.length - 1];
+      else if(/^[A-Za-z]{2,}$/.test(clean) && !rvIsSizeTxt(clean)) found = clean;
+    }
     if(!found) return '-';
     return found.replace(/\s+/g, '').toUpperCase().slice(0, 3) || '-';
   }
@@ -11128,6 +11135,11 @@ try{ localStorage.removeItem(mapCheckDBKey()); }catch(e){}
     var t = rvStockTotal(code), ap = rvCodeApplied(code);
     return rvFmt(t === null ? 0 : t) + (ap ? '<small>+' + rvFmt(ap) + ' ✓</small>' : '');
   }
+  function rvHeadTotal(idx){
+    var sheet = 0;
+    idx.forEach(function(i){ sheet += rv.rows[i].q; });
+    return 'توتال : <span style="font-size:32px;font-weight:900;">' + rvFmt(sheet) + '</span>';
+  }
   function rvCardHtml(entry){
     var code = entry.code;
     var byBranch = (rvBranchFilter() === null);
@@ -11170,7 +11182,10 @@ try{ localStorage.removeItem(mapCheckDBKey()); }catch(e){}
     });
     return '<div class="cnt-code-card rv-card" data-code="' + escapeAttr(code) + '" style="margin-bottom:14px;">'
       + '<div class="cnt-head">' + mk(imgOld) + mk(imgNew)
-      + '<div><div class="cnt-code">' + escapeHtml(code) + '</div></div></div>'
+      + '<div><div class="cnt-code">' + escapeHtml(code) + '</div></div>'
+      + '<div style="margin-inline-start:auto;display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:flex-end;">'
+      + '<div class="rv-htot" style="background:#ecfdf5;border:2px solid #6ee7b7;border-radius:12px;padding:4px 18px;color:#064e3b;font-weight:800;font-size:18px;white-space:nowrap;">' + rvHeadTotal(idx) + '</div>'
+      + '<button type="button" class="btn-primary rv-print" title="طباعة ليبل السعر" style="white-space:nowrap;">🖨️ طباعة السعر</button></div></div>'
       + '<div class="rv-tblwrap"><table class="cnt-sizes rv-tbl"><thead><tr><th>LOC</th><th>جاي من</th><th>السعر</th><th>عندي من المقاس</th><th>توتال الموديل</th><th>المقاس</th><th>الكمية</th><th>Floor</th><th>Stock</th><th>الدبارتمنت</th><th>النتيجة</th></tr></thead><tbody>'
       + lines + '</tbody></table></div>'
       + '<div class="rv-addbar"><button type="button" class="rv-plus" title="مقاس غلط — أضف المقاس الصح">＋</button>'
@@ -11198,6 +11213,8 @@ try{ localStorage.removeItem(mapCheckDBKey()); }catch(e){}
       if(m){ m.innerHTML = rvMyCell(r); m.className = rvSizeCls(r); }
       if(t){ t.innerHTML = rvModelCell(r.c); t.className = rvModelCls(r.c); }
     });
+    var head = card.querySelector('.rv-htot');
+    if(head && idx.length) head.innerHTML = rvHeadTotal(idx);
     var foot = card.querySelector('.rv-foot');
     if(foot) foot.innerHTML = rvFootHtml(idx);
   }
@@ -11234,7 +11251,20 @@ try{ localStorage.removeItem(mapCheckDBKey()); }catch(e){}
       var i = row.getAttribute('data-i');
       var lEl = $r('rvl_' + i);
       if(lEl){
-        lEl.addEventListener('input', function(){ var rr = rv.rows[parseInt(i, 10)]; if(rr){ rr.loc = lEl.value.trim().toUpperCase(); rvPersist(); } });
+        lEl.addEventListener('input', function(){
+          var rr = rv.rows[parseInt(i, 10)];
+          if(!rr) return;
+          var val = lEl.value.trim().toUpperCase();
+          rr.loc = val;
+          // أول خانة لوكيشن في الكارت بتتطبق على كل مقاسات الكود
+          var card = row.closest('.rv-card');
+          if(card && card.querySelector('.rv-row') === row){
+            var cu = String(rr.c).toUpperCase();
+            rv.rows.forEach(function(x){ if(String(x.c).toUpperCase() === cu) x.loc = val; });
+            card.querySelectorAll('input.rv-loc').forEach(function(inp){ if(inp !== lEl) inp.value = val; });
+          }
+          rvPersist();
+        });
         lEl.addEventListener('keydown', function(e){
           if(e.key === 'Enter' || e.key === 'ArrowDown'){ e.preventDefault(); rvMoveFocus(lEl, 1); }
           else if(e.key === 'ArrowUp'){ e.preventDefault(); rvMoveFocus(lEl, -1); }
@@ -11259,6 +11289,12 @@ try{ localStorage.removeItem(mapCheckDBKey()); }catch(e){}
   }
   function rvWireAdd(wrap){
     wrap.querySelectorAll('.rv-card').forEach(function(card){
+      var pBtn = card.querySelector('.rv-print');
+      if(pBtn) pBtn.addEventListener('click', function(){
+        var ids = Array.from(card.querySelectorAll('.rv-row')).map(function(x){ return parseInt(x.getAttribute('data-i'), 10); });
+        var priced = ids.filter(function(n){ return rv.rows[n].p1 || rv.rows[n].p2; });
+        rvPrintPrice(priced.length ? priced[0] : ids[0]);
+      });
       var plus = card.querySelector('.rv-plus'), form = card.querySelector('.rv-addform');
       var sz = card.querySelector('.rv-add-size'), br = card.querySelector('.rv-add-br'), go = card.querySelector('.rv-add-go');
       if(!plus || !form) return;
@@ -11284,7 +11320,7 @@ try{ localStorage.removeItem(mapCheckDBKey()); }catch(e){}
       if(rvNormSize(r.s) === sz && r.src === src) found = i;
     });
     if(found < 0){
-      rv.rows.push({ c: tpl ? tpl.c : code, s: sz, p1: tpl ? tpl.p1 : 0, p2: tpl ? tpl.p2 : 0, q: 0, src: src, dp: tpl ? tpl.dp : '-', m: 1 });
+      rv.rows.push({ c: tpl ? tpl.c : code, s: sz, p1: tpl ? tpl.p1 : 0, p2: tpl ? tpl.p2 : 0, q: 0, src: src, dp: tpl ? tpl.dp : '-', loc: (tpl && tpl.loc) || '', m: 1 });
       found = rv.rows.length - 1;
       rvPersist();
     }
@@ -11295,6 +11331,31 @@ try{ localStorage.removeItem(mapCheckDBKey()); }catch(e){}
     if(f){ f.focus(); f.select(); }
     setStatus($r('rvStatus'), 'اتضاف المقاس ' + sz + ' للكود ' + code + ' من ' + (src || 'بدون فرع') + ' — اكتب العدد في Floor أو Stock.', 'ok');
   }
+  /* ---------- طباعة السعر: نفس ليبل التسعير (SALE) ---------- */
+  var rvLabelCache = null;   // { bid, rows }
+  async function rvPrintPrice(i){
+    var r = rv.rows[i];
+    if(!r) return;
+    var bid = currentBranch ? currentBranch.id : null;
+    if(bid && (!rvLabelCache || rvLabelCache.bid !== bid)){
+      try{
+        var doc = await loadBranchData(bid);
+        var stored = doc && doc.sticker && doc.sticker.sheet;
+        if(Array.isArray(stored) && stored.length) rvLabelCache = { bid: bid, rows: stored };
+      }catch(e){ console.error(e); }
+    }
+    var code = normalizeLabelSearchCode(r.c);
+    var rows = (rvLabelCache && rvLabelCache.bid === bid ? rvLabelCache.rows : []).filter(function(x){
+      return normalizeLabelSearchCode(x.code) === code || normalizeLabelSearchCode(x.codeSize) === code;
+    });
+    if(!rows.length){
+      if(!r.p1 && !r.p2){ showToast('مفيش سعر للكود ' + r.c); return; }
+      rows = [{ code: r.c, codeSize: r.c + '-' + r.s, priceBefore: r.p1 || r.p2, priceAfter: r.p2 || 0 }];
+      showToast('الكود مش في شيت الاستوك بتاع الليبل — اتطبع بسعر شيت التحويلات.');
+    }
+    openLabelPrint(rows, r.c);
+  }
+
   function rvMoveFocus(el, dir){
     var row = el.closest('.rv-row');
     if(!row) return;
@@ -11357,6 +11418,7 @@ try{ localStorage.removeItem(mapCheckDBKey()); }catch(e){}
     rv = rvNormalize(local);
     rvBranchSelValue = 'all';
     rvLimit = 40;
+    rvLabelCache = null;
     $r('rvSearch').value = '';
     rvShowBody();
     rvFillBranches();
