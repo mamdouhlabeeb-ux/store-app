@@ -4846,14 +4846,27 @@ function handleLastPriceStockFile(file){
       // حساب عمود الكود-المقاس: لو العمود الأول بس موجود، القيمة فيه؛ لو في عمود كود منفصل ناخده (فيه كود-ومقاس في عمود أو عمودين)
       let colSize = 0, colPrice = 1, colQty = 2;
       // لاكتشاف لو الشيت فيه عمود كود منفصل (الكود في عمود، والمقاس في عمود) — نبقّي البسيط: 3 أعمدة (كود-مقاس، سعر، عدد)
+      // الشيت الجديد 4 أعمدة: باركود، السعر قبل السيل، السعر بعد السيل، العدد
+      const head = (rows[0] || []).map(h=> String(h || '').trim());
+      let colBefore = head.findIndex(h=> /msrp|original.*price/i.test(h));
+      let colAfter = head.findIndex(h=> /sales.{0,3}price/i.test(h) && !/original|msrp/i.test(h));
+      if(colBefore < 0 && colAfter < 0 && head.length >= 4){ colBefore = 1; colAfter = 2; }
+      if(colBefore >= 0 && colAfter >= 0){
+        colPrice = colAfter;
+        const q = head.findIndex(h=> /quantity|qty|العدد|الكمية/i.test(h));
+        colQty = q >= 0 ? q : 3;
+      }
+      const startRow = /barcode|product|msrp|price|كود/i.test(head.join(' ')) ? 1 : 0;
       lpRows = [];
-      rows.forEach(row=>{
+      rows.slice(startRow).forEach(row=>{
         if(!row || !row.length) return;
         const codeSize = String(row[colSize] === null || row[colSize] === undefined ? '' : row[colSize]).trim();
-        const price = numVal(row[colPrice]);
+        const after = numVal(row[colPrice]);
+        const before = colBefore >= 0 ? numVal(row[colBefore]) : after;
+        const price = after || before;
         const qty = numVal(row[colQty]);
         if(!codeSize) return;
-        lpRows.push({ codeSize: normalizeLastPriceUploadCode(codeSize), origCode: codeSize, price, qty });
+        lpRows.push({ codeSize: normalizeLastPriceUploadCode(codeSize), origCode: codeSize, price, priceBefore: before || after, priceAfter: colBefore >= 0 ? after : 0, qty });
       });
       if(lpRows.length === 0){ setLastPriceStockStatus('مفيش بيانات صالحة اتقرت.', 'err'); return; }
       if(currentBranch && currentBranch.id) await saveLastPriceRows(currentBranch.id);
@@ -4873,6 +4886,13 @@ function lastPriceFind(q){
   const code = normalizeLastPriceCode(q);
   const matched = lpRows.filter(r=> normalizeLastPriceCode(r.codeSize) === code || normalizeLastPriceCode(r.origCode) === code);
   return matched.length ? { code, matched } : null;
+}
+
+function printLastPrice(matched){
+  const r = matched.find(x=> x.priceBefore || x.priceAfter);
+  if(!r){ showToast('مفيش سعر للكود ده — ارفع الشيت تاني.'); return; }
+  const code = fixLeadingZero(String(splitCodeSize(String(r.origCode || '')).code || '').trim());
+  openLabelPrint([{ code: code, codeSize: r.origCode, priceBefore: r.priceBefore, priceAfter: r.priceAfter }], code);
 }
 
 function lastPriceLimitValue(){
@@ -4931,12 +4951,15 @@ function addLastPriceRow(){
       });
       res.innerHTML = ''
         + '<div class="' + totalClass + '"><div class="lp-val">' + totalQty.toLocaleString('en-US') + '</div><div class="lp-lbl">توتال الموديل</div></div>'
-        + '<div class="lp-item teal"><div class="lp-val">' + priceEGP(price) + '</div><div class="lp-lbl">سعر القطعة</div></div>'
+        + '<div class="lp-item teal"><div class="lp-val">' + priceEGP(found.matched[0].priceBefore) + '</div><div class="lp-lbl">قبل السيل</div></div>'
+        + '<div class="lp-item teal"><div class="lp-val">' + priceEGP(price) + '</div><div class="lp-lbl">بعد السيل</div></div>'
+        + '<button type="button" class="btn-primary lp-print" style="white-space:nowrap;">🖨️ طباعة السعر</button>'
         + '<div class="lp-item teal"><div class="lp-val">' + (mapLocTxt === '—' ? '—' : '<span class="loc-badge">' + escapeHtml(mapLocTxt) + '</span>') + '</div><div class="lp-lbl">Map Loc</div></div>'
         + '<div style="display:flex;gap:6px;">'
         + '<img class="prod-thumb" title="قديمة" src="' + lastPriceImgUrl(found.matched[0].origCode) + '" alt="' + escapeHtml(fixLeadingZero(splitCodeSize(String(found.matched[0].origCode || '')).code)) + '" onerror="this.outerHTML=\'<div class=&quot;prod-thumb-missing&quot;>لا توجد صورة</div>\'">'
         + '<img class="prod-thumb" title="جديدة" src="' + lastPriceImgUrlNew(found.matched[0].origCode) + '" alt="' + escapeHtml(fixLeadingZero(splitCodeSize(String(found.matched[0].origCode || '')).code)) + '" onerror="this.outerHTML=\'<div class=&quot;prod-thumb-missing&quot;>لا توجد صورة</div>\'">'
         + '</div>';;
+      res.querySelector('.lp-print').addEventListener('click', ()=> printLastPrice(found.matched));
       if(over){
         showLastPriceWarn('تحذير: الكود "' + q + '" توتاله (' + totalQty + ') أزيد من العدد المحدد (' + limit + ') — مش من اللاست بيس!');
       }
@@ -10999,6 +11022,11 @@ try{ localStorage.removeItem(mapCheckDBKey()); }catch(e){}
     if(opsCol < 0) opsCol = 4;
     // ملء البلانك زي الخانة اللي فوقها (ما عدا الكود والأسعار والعدد)
     out.filled = fillSheetBlanksDown(rows, hi, { 0: true, 1: true, 2: true, 3: true });
+    // أعمدة الأسعار من اسم الهيدر (ولو مش موجودة: التاني = قبل، التالت = بعد)
+    var p1Col = headers.findIndex(function(h){ return /msrp|original.*price/i.test(h); });
+    var p2Col = headers.findIndex(function(h){ return /sales.{0,3}price/i.test(h) && !/original|msrp/i.test(h); });
+    if(p1Col < 0) p1Col = 1;
+    if(p2Col < 0) p2Col = 2;
     var agg = new Map();
     for(var r = hi + 1; r < rows.length; r++){
       var row = rows[r];
@@ -11010,7 +11038,7 @@ try{ localStorage.removeItem(mapCheckDBKey()); }catch(e){}
       if(!code) continue;
       var size = String(cs.size || '').trim() || '-';
       var qty = rvNum(row[3]);
-      var p1 = rvNum(row[1]), p2 = rvNum(row[2]);
+      var p1 = rvNum(row[p1Col]), p2 = rvNum(row[p2Col]);
       var dp = rvParenDept(row[opsCol]);
       var src = rvSrcName(row[srcCol]);
       var key = code.toUpperCase() + '|' + rvNormSize(size) + '|' + src.toUpperCase() + '|' + dp;
@@ -11332,28 +11360,11 @@ try{ localStorage.removeItem(mapCheckDBKey()); }catch(e){}
     setStatus($r('rvStatus'), 'اتضاف المقاس ' + sz + ' للكود ' + code + ' من ' + (src || 'بدون فرع') + ' — اكتب العدد في Floor أو Stock.', 'ok');
   }
   /* ---------- طباعة السعر: نفس ليبل التسعير (SALE) ---------- */
-  var rvLabelCache = null;   // { bid, rows }
-  async function rvPrintPrice(i){
+  function rvPrintPrice(i){
     var r = rv.rows[i];
     if(!r) return;
-    var bid = currentBranch ? currentBranch.id : null;
-    if(bid && (!rvLabelCache || rvLabelCache.bid !== bid)){
-      try{
-        var doc = await loadBranchData(bid);
-        var stored = doc && doc.sticker && doc.sticker.sheet;
-        if(Array.isArray(stored) && stored.length) rvLabelCache = { bid: bid, rows: stored };
-      }catch(e){ console.error(e); }
-    }
-    var code = normalizeLabelSearchCode(r.c);
-    var rows = (rvLabelCache && rvLabelCache.bid === bid ? rvLabelCache.rows : []).filter(function(x){
-      return normalizeLabelSearchCode(x.code) === code || normalizeLabelSearchCode(x.codeSize) === code;
-    });
-    if(!rows.length){
-      if(!r.p1 && !r.p2){ showToast('مفيش سعر للكود ' + r.c); return; }
-      rows = [{ code: r.c, codeSize: r.c + '-' + r.s, priceBefore: r.p1 || r.p2, priceAfter: r.p2 || 0 }];
-      showToast('الكود مش في شيت الاستوك بتاع الليبل — اتطبع بسعر شيت التحويلات.');
-    }
-    openLabelPrint(rows, r.c);
+    if(!r.p1 && !r.p2){ showToast('مفيش سعر للكود ' + r.c + ' في شيت التحويلات.'); return; }
+    openLabelPrint([{ code: r.c, codeSize: r.c + '-' + r.s, priceBefore: r.p1 || r.p2, priceAfter: r.p2 || 0 }], r.c);
   }
 
   function rvMoveFocus(el, dir){
@@ -11418,7 +11429,6 @@ try{ localStorage.removeItem(mapCheckDBKey()); }catch(e){}
     rv = rvNormalize(local);
     rvBranchSelValue = 'all';
     rvLimit = 40;
-    rvLabelCache = null;
     $r('rvSearch').value = '';
     rvShowBody();
     rvFillBranches();
