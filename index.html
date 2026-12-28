@@ -4730,11 +4730,14 @@ function openLabelPrint(rows, code, totalQty){
     fr.style.border = '0';
     document.body.appendChild(fr);
   }
+  const prev = document.activeElement;
   fr.onload = function(){
     try{
       const win = fr.contentWindow;
       win.focus();
       win.print();
+      // نرجّع المؤشر للصفحة عشان Ctrl+P يشتغل تاني
+      window.focus(); if(prev && prev.focus) prev.focus();
     }catch(e){ console.error(e); }
   };
   fr.srcdoc = '<!DOCTYPE html><html lang="ar"><head><meta charset="UTF-8">' + printCss + '</head><body>' + labels + '</body></html>';
@@ -11948,6 +11951,43 @@ new MutationObserver(function(l){l.forEach(function(m){m.addedNodes.forEach(func
 if(window.html2canvas){var h=window.html2canvas;window.html2canvas=function(el,o){o=o||{};var prev=o.onclone;o.onclone=function(d){var st=d.createElement('style');st.textContent='*,*::before,*::after{box-shadow:none!important;text-shadow:none!important;animation:none!important;transition:none!important}';(d.head||d.documentElement).appendChild(st);d.documentElement.classList.remove('dk');if(prev)return prev.apply(this,arguments);};return h(el,o);};}
 setup(document);
 })();
+</script>
+<script>
+/* Ctrl+P = طباعة ليبل السعر للكود المكتوب */
+document.addEventListener('keydown', function(e){
+  if(!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey) return;
+  if(e.code !== 'KeyP' && String(e.key).toLowerCase() !== 'p') return;
+  var active = function(id){ var el = document.getElementById(id); return el && el.classList.contains('active'); };
+  var focused = document.activeElement, btn = null;
+  if(active('screen-label')){
+    btn = document.getElementById('labelPrintBtn');
+  } else if(active('screen-lastprice')){
+    var row = focused && focused.closest ? focused.closest('.lp-row') : null;
+    var inp = row && row.querySelector('input');
+    if(inp && inp.value.trim()){
+      btn = row.querySelector('.lp-print');
+    } else {
+      var all = document.querySelectorAll('#lastPriceStream .lp-print');
+      btn = all[all.length - 1] || null;
+    }
+  } else if(active('screen-recv')){
+    var card = focused && focused.closest ? focused.closest('.rv-card') : null;
+    if(!card){
+      var cards = Array.prototype.slice.call(document.querySelectorAll('#rvResults .rv-card'));
+      var q = String(document.getElementById('rvSearch').value || '').trim().toUpperCase().replace(/-[^-]*$/, '');
+      var exact = cards.filter(function(c){ return String(c.getAttribute('data-code')).toUpperCase() === q; });
+      card = exact[0] || (cards.length === 1 ? cards[0] : null);
+    }
+    btn = card && card.querySelector('.rv-print');
+  } else {
+    return;
+  }
+  e.preventDefault();
+  if(e.repeat) return;
+  if(btn) btn.click();
+  else if(typeof window.showToast === 'function') window.showToast('اكتب الكود الأول.');
+  else alert('اكتب الكود كامل الأول.');
+}, true);
 </script>
 </body>
 </html>
