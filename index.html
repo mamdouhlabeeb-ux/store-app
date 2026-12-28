@@ -4942,6 +4942,7 @@ function addLastPriceRow(){
     } else {
       const totalQty = found.matched.reduce((s,r)=> s + r.qty, 0);
       const price = found.matched[0].price;
+      const onSale = found.matched[0].priceAfter > 0 && found.matched[0].priceAfter !== found.matched[0].priceBefore;
       const over = (limit !== null && totalQty > limit);
       const totalClass = over ? 'lp-item danger' : 'lp-item amber';
       const locNorm = normalizeLastPriceCode(found.matched[0].codeSize);
@@ -4952,7 +4953,7 @@ function addLastPriceRow(){
       res.innerHTML = ''
         + '<div class="' + totalClass + '"><div class="lp-val">' + totalQty.toLocaleString('en-US') + '</div><div class="lp-lbl">توتال الموديل</div></div>'
         + '<div class="lp-item teal"><div class="lp-val">' + priceEGP(found.matched[0].priceBefore) + '</div><div class="lp-lbl">قبل السيل</div></div>'
-        + '<div class="lp-item teal"><div class="lp-val">' + priceEGP(price) + '</div><div class="lp-lbl">بعد السيل</div></div>'
+        + '<div class="lp-item teal"' + (onSale ? ' style="border-color:#f87171;background:#fee2e2;"' : '') + '><div class="lp-val"' + (onSale ? ' style="color:#ef4444;"' : '') + '>' + priceEGP(price) + '</div><div class="lp-lbl">بعد السيل</div></div>'
         + '<button type="button" class="btn-primary lp-print" style="white-space:nowrap;">🖨️ طباعة السعر</button>'
         + '<div class="lp-item teal"><div class="lp-val">' + (mapLocTxt === '—' ? '—' : '<span class="loc-badge">' + escapeHtml(mapLocTxt) + '</span>') + '</div><div class="lp-lbl">Map Loc</div></div>'
         + '<div style="display:flex;gap:6px;">'
