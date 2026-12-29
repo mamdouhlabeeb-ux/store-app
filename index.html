@@ -12117,7 +12117,12 @@ document.addEventListener('keydown', function(e){
   }
 
   function key(e, r){ return e.name + '|' + r.date; }
-  function finalDed(e, r){ return deduct(permits[key(e,r)] ? Math.max(0, r.late - 120) : r.late); }
+  /* الغياب = يوم (ماعدا الإجازة المتسجلة Leave والتبديل) | التأخير والمشي بدري نفس الشرايح، وأقصى خصم لليوم الواحد يوم */
+  function isAbsent(r){ return r.type === 'absent' && r.swap === undefined && !/^leave$/i.test(r.status); }
+  function finalDed(e, r){
+    if(isAbsent(r)) return 1;
+    return Math.min(1, deduct(permits[key(e,r)] ? Math.max(0, r.late - 120) : r.late) + deduct(r.early));
+  }
   function summary(e){
     var s = { present:0, late:0, lateN:0, early:0, earlyN:0, ded:0, hints:0, offWork:0, swaps:0, shifts:0, absent:0, review:0 };
     e.days.forEach(function(r){
@@ -12137,8 +12142,8 @@ document.addEventListener('keydown', function(e){
     var n = [];
     if(r.shift) n.push('🔁 تبديل شيفت: من ' + clock(r.shift[0]) + ' إلى ' + clock(r.shift[1]));
     if(r.late) n.push('متأخر ' + dur(r.late));
-    if(r.late >= 60) n.push(permits[key(e,r)] ? 'محسوب بإذن ساعتين' : 'هينت: اعمل له إذن ساعتين، الخصم يبقى ' + deduct(Math.max(0, r.late-120)) + ' يوم بدل ' + deduct(r.late));
-    if(r.early) n.push('مشي بدري ' + dur(r.early));
+    if(r.late >= 60) n.push(permits[key(e,r)] ? 'محسوب بإذن ساعتين' : 'هينت: اعمل له إذن ساعتين، خصم التأخير يبقى ' + deduct(Math.max(0, r.late-120)) + ' يوم بدل ' + deduct(r.late));
+    if(r.early) n.push('مشي بدري ' + dur(r.early) + ' (خصم ' + deduct(r.early) + ' يوم)');
     if(r.type === 'offWork') n.push(r.swap === undefined ? 'اشتغل في يوم إجازته' : 'تبديل إجازة ' + r.pair + ': اشتغل النهارده بدل يوم ' + dayLabel(r.swap));
     if(r.type === 'absent') n.push(r.swap === undefined ? 'ما بصمش في يوم شغل' + (r.status ? ' (' + r.status + ')' : '') : 'تبديل إجازة ' + r.pair + ': أجاز النهارده مكان يوم ' + dayLabel(r.swap));
     if(r.type === 'single') n.push('بصمة واحدة بس (' + clock(r.aIn || r.aOut) + ') — راجعها');
@@ -12250,7 +12255,7 @@ document.addEventListener('keydown', function(e){
   function fill(c){ return { type:'pattern', pattern:'solid', fgColor:{ argb:c } }; }
   /* نفس شكل جدول التارجت: هيدر أخضر فاتح وحدود */
   function sheet(wb, name, head, widths){
-    var ws = wb.addWorksheet(name, { views:[{ rightToLeft:true, state:'frozen', ySplit:1 }] });
+    var ws = wb.addWorksheet(name, { views:[{ rightToLeft:false, state:'frozen', ySplit:1 }] });
     ws.columns = widths.map(function(w){ return { width:w }; });
     ws.addRow(head);
     return ws;
@@ -12259,7 +12264,7 @@ document.addEventListener('keydown', function(e){
     var line = { style:'thin', color:{ argb:'FFD5DAE1' } };
     ws.eachRow(function(row, n){ row.eachCell({ includeEmpty:true }, function(c){
       c.border = { top:line, bottom:line, left:line, right:line };
-      c.alignment = { horizontal:'center', vertical:'middle', wrapText:true };
+      c.alignment = { horizontal:'center', vertical:'middle', wrapText:true, readingOrder:'rtl' };
       c.font = { bold:true, color:{ argb: n === 1 ? 'FF064E3B' : 'FF1B2231' } };
       if(n === 1) c.fill = fill('FFE8F5F0');
     }); });
