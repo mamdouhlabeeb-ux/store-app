@@ -690,7 +690,7 @@ html body :is(#uploadCardReports,#uploadCardTransfers,#uploadCardLabel,#uploadCa
 @keyframes pRowIn{ from{ opacity:0; transform:translateY(8px); } to{ opacity:1; transform:none; } }
 @keyframes pHeroSweep{ 0%{ transform:translateX(-120%); } 60%,100%{ transform:translateX(280%); } }
 
-div:is(#screen-salespanel,#screen-label,#screen-lastprice,#screen-mapcheck,#screen-moneymap,#screen-count,#screen-turnover,#screen-orders,#screen-target,#screen-recv,#screen-attend) > .panel-head{
+div:is(#screen-salespanel,#screen-transfers,#screen-label,#screen-lastprice,#screen-mapcheck,#screen-moneymap,#screen-count,#screen-turnover,#screen-orders,#screen-target,#screen-recv,#screen-attend) > .panel-head{
   position:relative; overflow:hidden;
   padding:16px 20px; margin-bottom:14px; border-radius:18px;
   border:1px solid rgba(148,163,184,.20);
@@ -701,32 +701,32 @@ div:is(#screen-salespanel,#screen-label,#screen-lastprice,#screen-mapcheck,#scre
   box-shadow:0 24px 56px -30px rgba(2,6,23,.95), 0 0 0 1px rgba(255,255,255,.04), inset 0 1px 0 rgba(255,255,255,.07);
   animation:pReportIn .5s cubic-bezier(.2,.8,.2,1) both;
 }
-div:is(#screen-salespanel,#screen-label,#screen-lastprice,#screen-mapcheck,#screen-moneymap,#screen-count,#screen-turnover,#screen-orders,#screen-target,#screen-recv,#screen-attend) > .panel-head::after{
+div:is(#screen-salespanel,#screen-transfers,#screen-label,#screen-lastprice,#screen-mapcheck,#screen-moneymap,#screen-count,#screen-turnover,#screen-orders,#screen-target,#screen-recv,#screen-attend) > .panel-head::after{
   content:""; position:absolute; top:0; bottom:0; width:26%; pointer-events:none;
   background:linear-gradient(100deg,transparent,rgba(255,255,255,.10),transparent);
   transform:translateX(-120%); animation:pHeroSweep 7s ease-in-out 1.5s infinite;
 }
-div:is(#screen-salespanel,#screen-label,#screen-lastprice,#screen-mapcheck,#screen-moneymap,#screen-count,#screen-turnover,#screen-orders,#screen-target,#screen-recv,#screen-attend) > .panel-head h2{
+div:is(#screen-salespanel,#screen-transfers,#screen-label,#screen-lastprice,#screen-mapcheck,#screen-moneymap,#screen-count,#screen-turnover,#screen-orders,#screen-target,#screen-recv,#screen-attend) > .panel-head h2{
   position:relative; color:#F8FAFF; letter-spacing:.2px; text-shadow:0 2px 18px rgba(56,189,248,.25);
   padding-inline-start:16px;
 }
-div:is(#screen-salespanel,#screen-label,#screen-lastprice,#screen-mapcheck,#screen-moneymap,#screen-count,#screen-turnover,#screen-orders,#screen-target,#screen-recv,#screen-attend) > .panel-head h2::before{
+div:is(#screen-salespanel,#screen-transfers,#screen-label,#screen-lastprice,#screen-mapcheck,#screen-moneymap,#screen-count,#screen-turnover,#screen-orders,#screen-target,#screen-recv,#screen-attend) > .panel-head h2::before{
   content:""; position:absolute; inset-inline-start:0; top:3px; bottom:3px; width:5px; border-radius:6px;
   background:linear-gradient(180deg,#38BDF8,#F59E0B); box-shadow:0 0 16px -2px rgba(56,189,248,.8);
 }
-div:is(#screen-salespanel,#screen-label,#screen-lastprice,#screen-mapcheck,#screen-moneymap,#screen-count,#screen-turnover,#screen-orders,#screen-target,#screen-recv,#screen-attend) > .panel-head .export-btn,
-div:is(#screen-salespanel,#screen-label,#screen-lastprice,#screen-mapcheck,#screen-moneymap,#screen-count,#screen-turnover,#screen-orders,#screen-target,#screen-recv,#screen-attend) > .panel-head .link-btn{
+div:is(#screen-salespanel,#screen-transfers,#screen-label,#screen-lastprice,#screen-mapcheck,#screen-moneymap,#screen-count,#screen-turnover,#screen-orders,#screen-target,#screen-recv,#screen-attend) > .panel-head .export-btn,
+div:is(#screen-salespanel,#screen-transfers,#screen-label,#screen-lastprice,#screen-mapcheck,#screen-moneymap,#screen-count,#screen-turnover,#screen-orders,#screen-target,#screen-recv,#screen-attend) > .panel-head .link-btn{
   position:relative; z-index:2;
 }
-div:is(#screen-salespanel,#screen-label,#screen-lastprice,#screen-mapcheck,#screen-moneymap,#screen-count,#screen-turnover,#screen-orders,#screen-target,#screen-recv,#screen-attend) > .panel-head .export-btn{
+div:is(#screen-salespanel,#screen-transfers,#screen-label,#screen-lastprice,#screen-mapcheck,#screen-moneymap,#screen-count,#screen-turnover,#screen-orders,#screen-target,#screen-recv,#screen-attend) > .panel-head .export-btn{
   background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.20); color:#E2E8F0;
   backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px);
 }
-div:is(#screen-salespanel,#screen-label,#screen-lastprice,#screen-mapcheck,#screen-moneymap,#screen-count,#screen-turnover,#screen-orders,#screen-target,#screen-recv,#screen-attend) > .panel-head .export-btn:hover{
+div:is(#screen-salespanel,#screen-transfers,#screen-label,#screen-lastprice,#screen-mapcheck,#screen-moneymap,#screen-count,#screen-turnover,#screen-orders,#screen-target,#screen-recv,#screen-attend) > .panel-head .export-btn:hover{
   background:#fff; color:#0B1230; border-color:#fff; transform:translateY(-2px);
 }
-div:is(#screen-salespanel,#screen-label,#screen-lastprice,#screen-mapcheck,#screen-moneymap,#screen-count,#screen-turnover,#screen-orders,#screen-target,#screen-recv,#screen-attend) > .panel-head .link-btn{ color:#CBD5E1; }
-div:is(#screen-salespanel,#screen-label,#screen-lastprice,#screen-mapcheck,#screen-moneymap,#screen-count,#screen-turnover,#screen-orders,#screen-target,#screen-recv,#screen-attend) > .panel-head .link-btn:hover{ color:#fff; }
+div:is(#screen-salespanel,#screen-transfers,#screen-label,#screen-lastprice,#screen-mapcheck,#screen-moneymap,#screen-count,#screen-turnover,#screen-orders,#screen-target,#screen-recv,#screen-attend) > .panel-head .link-btn{ color:#CBD5E1; }
+div:is(#screen-salespanel,#screen-transfers,#screen-label,#screen-lastprice,#screen-mapcheck,#screen-moneymap,#screen-count,#screen-turnover,#screen-orders,#screen-target,#screen-recv,#screen-attend) > .panel-head .link-btn:hover{ color:#fff; }
 
 /* panels + stats */
 html body .panel{
@@ -1281,11 +1281,49 @@ service cloud.firestore {
       <div id="driveStatus" style="color:var(--muted);font-size:12.5px;line-height:1.8;"><span class="upload-status">جاري التحميل...</span></div>
     </div>
 
-    <div id="resultsArea" style="display:none;">
+    </div>
+
+<div class="footer-note">البيانات بتتحفظ على سحابة Firebase ومتاحة لأي حد معاه باسورد الفرع أو الملف نفسه — متشاركش الملف أو بيانات الإعداد إلا مع فريقك.</div>
+</div>
+
+<!-- ================= SALES REPORT PANEL (رفع شيتات تقرير المبيعات) ================= -->
+<div class="screen" id="screen-salespanel" style="padding:28px 20px 60px;max-width:1180px;margin:0 auto;">
+  <div class="panel-head" style="margin-bottom:6px;">
+    <h2 style="font-family:'Cairo',sans-serif;">📊 تقرير المبيعات — رفع الشيتات</h2>
+    <button class="link-btn" id="salesPanelBackBtn">رجوع</button>
+  </div>
+  <div class="panel" style="padding:18px;margin-bottom:22px;">
+    <div style="margin-bottom:12px;">
+    </div>
+    <div class="upload-row" style="grid-template-columns:1fr 1fr 1fr;margin-bottom:0;">
+      <div class="upload-card" id="uploadCardStock" style="margin:0;">
+        <div class="step-tag">1 - شيت المخزون</div>
+        <h3>شيت المخزون (السورس)</h3>
+        <label class="upload-btn" for="fileInputStock">اختيار ملف</label>
+        <input type="file" id="fileInputStock" accept=".xlsx,.xls,.csv">
+        <div class="upload-status" id="uploadStatusStock"></div>
+      </div>
+      <div class="upload-card" id="uploadCardSales" style="margin:0;">
+        <div class="step-tag">2 - شيت المبيعات</div>
+        <h3>شيت المبيعات</h3>
+        <label class="upload-btn" for="fileInputSales">اختيار ملف</label>
+        <input type="file" id="fileInputSales" accept=".xlsx,.xls,.csv">
+        <div class="upload-status" id="uploadStatusSales"></div>
+      </div>
+      <div class="upload-card" id="uploadCardLoc" style="margin:0;">
+        <div class="step-tag">3 - شيت اللوكيشن</div>
+        <h3>شيت اللوكيشن</h3>
+        <label class="upload-btn" for="fileInputLoc">اختيار ملف</label>
+        <input type="file" id="fileInputLoc" accept=".xlsx,.xls,.csv">
+        <div class="upload-status" id="uploadStatusLoc"></div>
+      </div>
+    </div>
+  </div>
+<div id="resultsArea" style="display:none;">
       <div class="tabs">
         <button class="tab-btn active" id="tabSalesBtn">تقرير المبيعات</button>
         <button class="tab-btn" id="tabStockBtn">ملخص المخزون</button>
-        <button class="tab-btn" id="tabTransfersBtn" style="display:none;">تحضير التحويلات</button>
+        
       </div>
 
       <!-- ===== SALES TAB ===== -->
@@ -1332,73 +1370,14 @@ service cloud.firestore {
         </div>
       </div>
 
-      <!-- ===== TRANSFERS TAB ===== -->
-      <div class="tab-panel" id="panelTransfers">
-        <div class="stats-row">
-          <div class="stat-card"><div class="num" id="transStatLines">0</div><div class="lbl">عدد أصناف التحويلات</div></div>
-          <div class="stat-card amber"><div class="num" id="transStatQty">0</div><div class="lbl">إجمالي القطع</div></div>
-          <div class="stat-card teal"><div class="num" id="transStatDests">0</div><div class="lbl">عدد الفروع المستهدفة</div></div>
-          <div class="stat-card"><div class="num" id="transStatMissing">0</div><div class="lbl">أصناف مش موجودة بالمخزون</div></div>
-        </div>
-        <div class="panel">
-          <div class="panel-head">
-            <h2>تقرير التحويلات</h2>
-            <div class="panel-tools">
-              <select class="search-input" id="transfersDestFilter" style="width:auto;min-width:170px;" title="فلتر الفرع المستهدف">
-                <option value="all">كل الفروع المستهدفة</option>
-              </select>
-              <button class="export-btn" id="exportTransfersBtn">إكسل</button>
-              <button class="export-btn" id="clearTransMarksBtn" style="background:var(--brick);border-color:var(--brick);">مسح التأشيرات</button>
-            </div>
-          </div>
-          <div id="transfersTableWrap"></div>
-        </div>
       </div>
-    </div>
 
-    <div id="emptyState" class="empty-state">
+<div id="emptyState" class="empty-state">
       <div class="big">📦</div>
       <div>لسه معملتش رفع لأي شيت. ارفع شيت المخزون وشيت المبيعات فوق عشان يبان التقرير هنا.</div>
     </div>
   </div>
 
-  <div class="footer-note">البيانات بتتحفظ على سحابة Firebase ومتاحة لأي حد معاه باسورد الفرع أو الملف نفسه — متشاركش الملف أو بيانات الإعداد إلا مع فريقك.</div>
-</div>
-
-<!-- ================= SALES REPORT PANEL (رفع شيتات تقرير المبيعات) ================= -->
-<div class="screen" id="screen-salespanel" style="padding:28px 20px 60px;max-width:980px;margin:0 auto;">
-  <div class="panel-head" style="margin-bottom:6px;">
-    <h2 style="font-family:'Cairo',sans-serif;">📊 تقرير المبيعات — رفع الشيتات</h2>
-    <button class="link-btn" id="salesPanelBackBtn">رجوع</button>
-  </div>
-  <div class="panel" style="padding:18px;margin-bottom:22px;">
-    <div style="margin-bottom:12px;">
-    </div>
-    <div class="upload-row" style="grid-template-columns:1fr 1fr 1fr;margin-bottom:0;">
-      <div class="upload-card" id="uploadCardStock" style="margin:0;">
-        <div class="step-tag">1 - شيت المخزون</div>
-        <h3>شيت المخزون (السورس)</h3>
-        <label class="upload-btn" for="fileInputStock">اختيار ملف</label>
-        <input type="file" id="fileInputStock" accept=".xlsx,.xls,.csv">
-        <div class="upload-status" id="uploadStatusStock"></div>
-      </div>
-      <div class="upload-card" id="uploadCardSales" style="margin:0;">
-        <div class="step-tag">2 - شيت المبيعات</div>
-        <h3>شيت المبيعات</h3>
-        <label class="upload-btn" for="fileInputSales">اختيار ملف</label>
-        <input type="file" id="fileInputSales" accept=".xlsx,.xls,.csv">
-        <div class="upload-status" id="uploadStatusSales"></div>
-      </div>
-      <div class="upload-card" id="uploadCardLoc" style="margin:0;">
-        <div class="step-tag">3 - شيت اللوكيشن</div>
-        <h3>شيت اللوكيشن</h3>
-        <label class="upload-btn" for="fileInputLoc">اختيار ملف</label>
-        <input type="file" id="fileInputLoc" accept=".xlsx,.xls,.csv">
-        <div class="upload-status" id="uploadStatusLoc"></div>
-      </div>
-    </div>
-  </div>
-</div>
 
 <!-- ================= LABEL PRICING (استيكر/ليبل تسعير) - standalone ================= -->
 <div class="screen" id="screen-label" style="padding:28px 20px 60px;max-width:980px;margin:0 auto;">
@@ -1663,11 +1642,14 @@ service cloud.firestore {
   </div>
 </div>
 
-<!-- ===== TRANSFERS MODAL ===== -->
-<div class="modal-overlay" id="transferModal">
-  <div class="modal-card" style="max-width:540px;">
-    <h3>تحضير التحويلات</h3>
-    <div style="display:grid;gap:12px;margin-top:10px;">
+<!-- ===== TRANSFERS SCREEN ===== -->
+<div class="screen" id="screen-transfers" style="padding:28px 20px 60px;max-width:1180px;margin:0 auto;">
+<div class="panel-head" style="margin-bottom:6px;">
+<h2 style="font-family:'Cairo',sans-serif;">تحضير التحويلات</h2>
+<button class="link-btn" id="closeTransfersBtn">رجوع</button>
+</div>
+<div class="panel" style="padding:18px;">
+<div style="display:grid;gap:12px;margin-top:10px;">
       <div class="upload-card" id="dropTransfers">
         <div class="step-tag">شيت التحويلات</div>
         <label class="upload-btn" for="fileInputTransfers">اختيار ملف التحويلات</label>
@@ -1689,11 +1671,32 @@ service cloud.firestore {
       </div>
       <div class="upload-status" id="transferDriveStatus"></div>
     </div>
-    <div class="modal-actions">
-      <button class="btn-ghost" id="closeTransfersBtn">إغلاق</button>
     </div>
-  </div>
+<!-- ===== TRANSFERS TAB ===== -->
+      <div class="tab-panel active" id="panelTransfers" style="margin-top:20px;">
+        <div class="stats-row">
+          <div class="stat-card"><div class="num" id="transStatLines">0</div><div class="lbl">عدد أصناف التحويلات</div></div>
+          <div class="stat-card amber"><div class="num" id="transStatQty">0</div><div class="lbl">إجمالي القطع</div></div>
+          <div class="stat-card teal"><div class="num" id="transStatDests">0</div><div class="lbl">عدد الفروع المستهدفة</div></div>
+          <div class="stat-card"><div class="num" id="transStatMissing">0</div><div class="lbl">أصناف مش موجودة بالمخزون</div></div>
+        </div>
+        <div class="panel">
+          <div class="panel-head">
+            <h2>تقرير التحويلات</h2>
+            <div class="panel-tools">
+              <select class="search-input" id="transfersDestFilter" style="width:auto;min-width:170px;" title="فلتر الفرع المستهدف">
+                <option value="all">كل الفروع المستهدفة</option>
+              </select>
+              <button class="export-btn" id="exportTransfersBtn">إكسل</button>
+              <button class="export-btn" id="clearTransMarksBtn" style="background:var(--brick);border-color:var(--brick);">مسح التأشيرات</button>
+            </div>
+          </div>
+          <div id="transfersTableWrap"></div>
+        </div>
+      </div>
+    
 </div>
+
 
 <!-- ================= جرد / ترصيد (COUNT) ================= -->
 <div class="screen" id="screen-count" style="padding:28px 20px 60px;max-width:1040px;margin:0 auto;">
@@ -2942,29 +2945,25 @@ function rebuildStockTotalsMap(){
 
 // ---------------- tabs ----------------
 function switchDashTab(tab){
-  const panels = { sales:'panelSales', stock:'panelStock', transfers:'panelTransfers' };
-  const btns = { sales:'tabSalesBtn', stock:'tabStockBtn', transfers:'tabTransfersBtn' };
-  ['sales','stock','transfers'].forEach(t=>{
+  const panels = { sales:'panelSales', stock:'panelStock' };
+  const btns = { sales:'tabSalesBtn', stock:'tabStockBtn' };
+  ['sales','stock'].forEach(t=>{
     $(btns[t]).classList.toggle('active', t === tab);
     $(panels[t]).classList.toggle('active', t === tab);
   });
-  if(tab === 'transfers'){ renderTransfersFilters(); renderTransfersStats(); renderTransfersTable(); }
 }
 $('tabSalesBtn').addEventListener('click', ()=> switchDashTab('sales'));
 $('tabStockBtn').addEventListener('click', ()=> switchDashTab('stock'));
-$('tabTransfersBtn').addEventListener('click', ()=> switchDashTab('transfers'));
 
 // ---------------- تحضير التحويلات ----------------
-const transferModalEl = $('transferModal');
 let transferRows = [];
 let transferMapLoc = new Map();
 let transfersDest = 'all';
 let transferChkFilter = 'all';
 let transferMarkMem = new Set();
 
-$('openTransfersBtn').addEventListener('click', ()=>{ transferModalEl.classList.add('show'); });
-$('closeTransfersBtn').addEventListener('click', ()=>{ transferModalEl.classList.remove('show'); });
-transferModalEl.addEventListener('click', (e)=>{ if(e.target === transferModalEl) transferModalEl.classList.remove('show'); });
+$('openTransfersBtn').addEventListener('click', ()=>{ switchScreen('screen-transfers'); renderTransfersFilters(); renderTransfersStats(); renderTransfersTable(); });
+$('closeTransfersBtn').addEventListener('click', ()=>{ switchScreen('screen-dashboard'); });
 
 const dropTransfers = $('dropTransfers');
 ['dragover','dragenter'].forEach(evt=> dropTransfers.addEventListener(evt, (e)=>{ e.preventDefault(); dropTransfers.classList.add('dragover'); }));
@@ -3020,7 +3019,6 @@ function handleTransfersFile(file){
       renderTransfersFilters();
       renderTransfersStats(); renderTransfersTable();
       setStatus(statusEl, 'تم قراءة شيت التحويلات ✓ (' + parsed.length + ' صنف)', 'ok');
-      $('tabTransfersBtn').style.display = '';
       const saved = await saveTransfersToCloud();
       $('uploadStatusTransfersCard').textContent = saved ? ('آخر تحديث تحويلات: ' + formatDate(new Date().toISOString())) : 'حصلت مشكلة في الحفظ آخر مرة.';
     }catch(err){ console.error(err); setStatus(statusEl, 'تعذر قراءة الملف (' + ((err && err.message) || '').slice(0, 90) + '). تأكد إنه xlsx/xls/csv وغير محمي بكلمة مرور.', 'err'); }
@@ -3045,7 +3043,6 @@ function handleMapLocFile(file){
       renderTransfersTable();
       setStatus(statusEl, 'تم قراءة شيت MAP LOC ✓ (' + parsed.length + ' كود)', 'ok');
       await saveTransfersToCloud();
-      $('tabTransfersBtn').style.display = '';
     }catch(err){ console.error(err); setStatus(statusEl, 'تعذر قراءة الملف (' + ((err && err.message) || '').slice(0, 90) + '). تأكد إنه xlsx/xls/csv وغير محمي بكلمة مرور.', 'err'); }
     $('fileInputMapLoc').value = '';
   };
@@ -3345,7 +3342,6 @@ if(locImgModalEl){
 loadDriveConfig();
 function renderTransfersVisibility(){
   const has = transferRows.length > 0 || transferMapLoc.size > 0;
-  $('tabTransfersBtn').style.display = has ? '' : 'none';
   if(has){ renderTransfersFilters(); renderTransfersStats(); renderTransfersTable(); }
 }
 function transferVisibleRows(){
@@ -3434,7 +3430,7 @@ function renderTransfersTable(){
   else if(transferChkFilter === 'out') rows = rows.filter(r=> transferIsMarked(r));
   const wrap = $('transfersTableWrap');
   if(rows.length === 0){
-    wrap.innerHTML = '<div class="empty-state"><div class="big">📦</div>' + (transferRows.length === 0 ? 'ارفع شيت التحويلات وشيت MAP LOC من كارت "تحضير التحويلات".' : 'مفيش نتائج مطابقة للفرع المستهدف ده.') + '</div>';
+    wrap.innerHTML = '<div class="empty-state"><div class="big">📦</div>' + (transferRows.length === 0 ? 'ارفع شيت التحويلات وشيت MAP LOC من فوق.' : 'مفيش نتائج مطابقة للفرع المستهدف ده.') + '</div>';
     return;
   }
   const transTh = (col, label, suffix) =>
@@ -4376,7 +4372,7 @@ $('langBtn') && $('langBtn').addEventListener('click', toggleAppLang);
 function findScreenSearchInput(act){
   if(!act) return null;
   switch(act.id){
-    case 'screen-dashboard': {
+    case 'screen-salespanel': {
       const tab = act.querySelector('.tab-panel.active');   // تقرير المبيعات / ملخص المخزون
       return tab ? (tab.querySelector('#salesSearchInput') || tab.querySelector('#searchInput')) : null;
     }
