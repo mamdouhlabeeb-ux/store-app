@@ -452,27 +452,27 @@ html body .upload-row:has(#uploadCardReports){ position:relative; padding:22px; 
 html body .upload-row:has(#uploadCardReports)::before{ content:""; position:absolute; inset:0; z-index:-1; pointer-events:none; opacity:.55;
   background-image:linear-gradient(rgba(255,255,255,.045) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.045) 1px, transparent 1px); background-size:38px 38px;
   -webkit-mask-image:radial-gradient(ellipse at 50% 40%, #000 30%, transparent 78%); mask-image:radial-gradient(ellipse at 50% 40%, #000 30%, transparent 78%); }
-html body :is(#uploadCardReports,#uploadCardTransfers,#uploadCardLabel,#uploadCardLastPrice,#uploadCardMapCheck,#uploadCardMoneyMap,#uploadCardCount,#uploadCardTurnover,#uploadCardOrders,#uploadCardTarget,#uploadCardRecv,#uploadCardAnalysis){ position:relative; overflow:hidden; display:flex; flex-direction:column; align-items:flex-start; gap:6px; min-height:200px; padding:22px 22px 20px; border-radius:24px; text-align:start;
+html body :is(#uploadCardReports,#uploadCardTransfers,#uploadCardLabel,#uploadCardLastPrice,#uploadCardMapCheck,#uploadCardMoneyMap,#uploadCardCount,#uploadCardTurnover,#uploadCardOrders,#uploadCardTarget,#uploadCardRecv,#uploadCardAttend,#uploadCardAnalysis){ position:relative; overflow:hidden; display:flex; flex-direction:column; align-items:flex-start; gap:6px; min-height:200px; padding:22px 22px 20px; border-radius:24px; text-align:start;
   background:radial-gradient(260px 200px at 100% 0%, color-mix(in srgb,var(--c) 22%, transparent), transparent 70%), linear-gradient(160deg, rgba(255,255,255,.075), rgba(255,255,255,.02));
   border:1px solid color-mix(in srgb,var(--c) 42%, transparent); backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px);
   box-shadow:0 0 0 1px color-mix(in srgb,var(--c) 38%, transparent), 0 0 24px -8px color-mix(in srgb,var(--c) 55%, transparent), inset 0 1px 0 rgba(255,255,255,.10);
   animation:uxUp .6s cubic-bezier(.2,.8,.2,1) both, uxBreath 4.6s ease-in-out 1s infinite; }
-html body :is(#uploadCardReports,#uploadCardTransfers,#uploadCardLabel,#uploadCardLastPrice,#uploadCardMapCheck,#uploadCardMoneyMap,#uploadCardCount,#uploadCardTurnover,#uploadCardOrders,#uploadCardTarget,#uploadCardRecv,#uploadCardAnalysis)::before{ content:var(--emoji); position:static; inset:auto; flex:none; width:62px; height:62px; margin-bottom:10px; border-radius:20px; display:grid; place-items:center; font-size:30px; line-height:1; opacity:1; height:62px;
+html body :is(#uploadCardReports,#uploadCardTransfers,#uploadCardLabel,#uploadCardLastPrice,#uploadCardMapCheck,#uploadCardMoneyMap,#uploadCardCount,#uploadCardTurnover,#uploadCardOrders,#uploadCardTarget,#uploadCardRecv,#uploadCardAttend,#uploadCardAnalysis)::before{ content:var(--emoji); position:static; inset:auto; flex:none; width:62px; height:62px; margin-bottom:10px; border-radius:20px; display:grid; place-items:center; font-size:30px; line-height:1; opacity:1; height:62px;
   background:radial-gradient(circle at 30% 25%, color-mix(in srgb,var(--c) 38%, #0B1230), color-mix(in srgb,var(--c) 10%, #070B1A));
   border:1px solid color-mix(in srgb,var(--c) 75%, transparent);
   box-shadow:0 0 26px -2px color-mix(in srgb,var(--c) 70%, transparent), inset 0 0 14px color-mix(in srgb,var(--c) 35%, transparent);
   filter:drop-shadow(0 0 8px color-mix(in srgb,var(--c) 70%, transparent)); animation:uxBob 4.5s ease-in-out infinite; }
-html body :is(#uploadCardReports,#uploadCardTransfers,#uploadCardLabel,#uploadCardLastPrice,#uploadCardMapCheck,#uploadCardMoneyMap,#uploadCardCount,#uploadCardTurnover,#uploadCardOrders,#uploadCardTarget,#uploadCardRecv,#uploadCardAnalysis)::after{ content:var(--emoji); position:absolute; inset:auto; inset-inline-end:-16px; bottom:-36px; width:auto; height:auto; font-size:150px; line-height:1; opacity:.06; transform:rotate(-14deg); pointer-events:none; filter:grayscale(1) brightness(2); transition:transform .5s cubic-bezier(.2,.8,.2,1), opacity .4s; background:none; }
-html body :is(#uploadCardReports,#uploadCardTransfers,#uploadCardLabel,#uploadCardLastPrice,#uploadCardMapCheck,#uploadCardMoneyMap,#uploadCardCount,#uploadCardTurnover,#uploadCardOrders,#uploadCardTarget,#uploadCardRecv,#uploadCardAnalysis):hover::after{ transform:rotate(-4deg) scale(1.12); opacity:.11; }
-html body :is(#uploadCardReports,#uploadCardTransfers,#uploadCardLabel,#uploadCardLastPrice,#uploadCardMapCheck,#uploadCardMoneyMap,#uploadCardCount,#uploadCardTurnover,#uploadCardOrders,#uploadCardTarget,#uploadCardRecv,#uploadCardAnalysis):hover{ border-color:var(--c); box-shadow:0 0 0 1px var(--c), 0 0 52px -4px color-mix(in srgb,var(--c) 75%, transparent), 0 30px 50px -22px rgba(0,0,0,.8), inset 0 1px 0 rgba(255,255,255,.2); animation:uxUp .6s both; }
-html body :is(#uploadCardReports,#uploadCardTransfers,#uploadCardLabel,#uploadCardLastPrice,#uploadCardMapCheck,#uploadCardMoneyMap,#uploadCardCount,#uploadCardTurnover,#uploadCardOrders,#uploadCardTarget,#uploadCardRecv,#uploadCardAnalysis) .step-tag{ position:absolute; top:18px; inset-inline-end:18px; margin:0; font-size:11px; padding:4px 11px; background:transparent; color:var(--c2); border:1px solid color-mix(in srgb,var(--c) 55%, transparent); box-shadow:0 0 14px -4px var(--c); letter-spacing:.3px; }
-html body :is(#uploadCardReports,#uploadCardTransfers,#uploadCardLabel,#uploadCardLastPrice,#uploadCardMapCheck,#uploadCardMoneyMap,#uploadCardCount,#uploadCardTurnover,#uploadCardOrders,#uploadCardTarget,#uploadCardRecv,#uploadCardAnalysis) h3{ font-size:21px; line-height:1.25; margin:0 0 2px; color:#F8FAFF; letter-spacing:0; text-shadow:0 0 18px color-mix(in srgb,var(--c) 45%, transparent); }
-html body :is(#uploadCardReports,#uploadCardTransfers,#uploadCardLabel,#uploadCardLastPrice,#uploadCardMapCheck,#uploadCardMoneyMap,#uploadCardCount,#uploadCardTurnover,#uploadCardOrders,#uploadCardTarget,#uploadCardRecv,#uploadCardAnalysis) .upload-btn{ margin-top:auto; align-self:stretch; display:flex; align-items:center; justify-content:space-between; gap:10px; width:100%; box-sizing:border-box; padding:13px 18px; border-radius:15px; font-size:14px; font-weight:800; color:#fff !important;
+html body :is(#uploadCardReports,#uploadCardTransfers,#uploadCardLabel,#uploadCardLastPrice,#uploadCardMapCheck,#uploadCardMoneyMap,#uploadCardCount,#uploadCardTurnover,#uploadCardOrders,#uploadCardTarget,#uploadCardRecv,#uploadCardAttend,#uploadCardAnalysis)::after{ content:var(--emoji); position:absolute; inset:auto; inset-inline-end:-16px; bottom:-36px; width:auto; height:auto; font-size:150px; line-height:1; opacity:.06; transform:rotate(-14deg); pointer-events:none; filter:grayscale(1) brightness(2); transition:transform .5s cubic-bezier(.2,.8,.2,1), opacity .4s; background:none; }
+html body :is(#uploadCardReports,#uploadCardTransfers,#uploadCardLabel,#uploadCardLastPrice,#uploadCardMapCheck,#uploadCardMoneyMap,#uploadCardCount,#uploadCardTurnover,#uploadCardOrders,#uploadCardTarget,#uploadCardRecv,#uploadCardAttend,#uploadCardAnalysis):hover::after{ transform:rotate(-4deg) scale(1.12); opacity:.11; }
+html body :is(#uploadCardReports,#uploadCardTransfers,#uploadCardLabel,#uploadCardLastPrice,#uploadCardMapCheck,#uploadCardMoneyMap,#uploadCardCount,#uploadCardTurnover,#uploadCardOrders,#uploadCardTarget,#uploadCardRecv,#uploadCardAttend,#uploadCardAnalysis):hover{ border-color:var(--c); box-shadow:0 0 0 1px var(--c), 0 0 52px -4px color-mix(in srgb,var(--c) 75%, transparent), 0 30px 50px -22px rgba(0,0,0,.8), inset 0 1px 0 rgba(255,255,255,.2); animation:uxUp .6s both; }
+html body :is(#uploadCardReports,#uploadCardTransfers,#uploadCardLabel,#uploadCardLastPrice,#uploadCardMapCheck,#uploadCardMoneyMap,#uploadCardCount,#uploadCardTurnover,#uploadCardOrders,#uploadCardTarget,#uploadCardRecv,#uploadCardAttend,#uploadCardAnalysis) .step-tag{ position:absolute; top:18px; inset-inline-end:18px; margin:0; font-size:11px; padding:4px 11px; background:transparent; color:var(--c2); border:1px solid color-mix(in srgb,var(--c) 55%, transparent); box-shadow:0 0 14px -4px var(--c); letter-spacing:.3px; }
+html body :is(#uploadCardReports,#uploadCardTransfers,#uploadCardLabel,#uploadCardLastPrice,#uploadCardMapCheck,#uploadCardMoneyMap,#uploadCardCount,#uploadCardTurnover,#uploadCardOrders,#uploadCardTarget,#uploadCardRecv,#uploadCardAttend,#uploadCardAnalysis) h3{ font-size:21px; line-height:1.25; margin:0 0 2px; color:#F8FAFF; letter-spacing:0; text-shadow:0 0 18px color-mix(in srgb,var(--c) 45%, transparent); }
+html body :is(#uploadCardReports,#uploadCardTransfers,#uploadCardLabel,#uploadCardLastPrice,#uploadCardMapCheck,#uploadCardMoneyMap,#uploadCardCount,#uploadCardTurnover,#uploadCardOrders,#uploadCardTarget,#uploadCardRecv,#uploadCardAttend,#uploadCardAnalysis) .upload-btn{ margin-top:auto; align-self:stretch; display:flex; align-items:center; justify-content:space-between; gap:10px; width:100%; box-sizing:border-box; padding:13px 18px; border-radius:15px; font-size:14px; font-weight:800; color:#fff !important;
   background:color-mix(in srgb,var(--c) 16%, #0B1230); border:1px solid var(--c); box-shadow:0 0 22px -6px var(--c), inset 0 0 14px color-mix(in srgb,var(--c) 18%, transparent); transition:background .25s, color .25s, box-shadow .25s, transform .18s; }
-html body :is(#uploadCardReports,#uploadCardTransfers,#uploadCardLabel,#uploadCardLastPrice,#uploadCardMapCheck,#uploadCardMoneyMap,#uploadCardCount,#uploadCardTurnover,#uploadCardOrders,#uploadCardTarget,#uploadCardRecv,#uploadCardAnalysis) .upload-btn::before{ content:'←'; order:2; display:grid; place-items:center; width:28px; height:28px; border-radius:50%; background:color-mix(in srgb,var(--c) 30%, transparent); color:#fff; font-size:15px; transition:transform .25s cubic-bezier(.2,.8,.2,1), background .25s; }
-html body :is(#uploadCardReports,#uploadCardTransfers,#uploadCardLabel,#uploadCardLastPrice,#uploadCardMapCheck,#uploadCardMoneyMap,#uploadCardCount,#uploadCardTurnover,#uploadCardOrders,#uploadCardTarget,#uploadCardRecv,#uploadCardAnalysis) .upload-btn:hover{ background:var(--c); color:#06101f !important; box-shadow:0 0 34px -2px var(--c), inset 0 0 0 transparent; }
-html body :is(#uploadCardReports,#uploadCardTransfers,#uploadCardLabel,#uploadCardLastPrice,#uploadCardMapCheck,#uploadCardMoneyMap,#uploadCardCount,#uploadCardTurnover,#uploadCardOrders,#uploadCardTarget,#uploadCardRecv,#uploadCardAnalysis) .upload-btn:hover::before{ transform:translateX(-5px); background:rgba(6,16,31,.18); color:#06101f; }
-html body :is(#uploadCardReports,#uploadCardTransfers,#uploadCardLabel,#uploadCardLastPrice,#uploadCardMapCheck,#uploadCardMoneyMap,#uploadCardCount,#uploadCardTurnover,#uploadCardOrders,#uploadCardTarget,#uploadCardRecv,#uploadCardAnalysis) .upload-status{ align-self:stretch; margin-top:4px; color:rgba(226,232,255,.72); }
+html body :is(#uploadCardReports,#uploadCardTransfers,#uploadCardLabel,#uploadCardLastPrice,#uploadCardMapCheck,#uploadCardMoneyMap,#uploadCardCount,#uploadCardTurnover,#uploadCardOrders,#uploadCardTarget,#uploadCardRecv,#uploadCardAttend,#uploadCardAnalysis) .upload-btn::before{ content:'←'; order:2; display:grid; place-items:center; width:28px; height:28px; border-radius:50%; background:color-mix(in srgb,var(--c) 30%, transparent); color:#fff; font-size:15px; transition:transform .25s cubic-bezier(.2,.8,.2,1), background .25s; }
+html body :is(#uploadCardReports,#uploadCardTransfers,#uploadCardLabel,#uploadCardLastPrice,#uploadCardMapCheck,#uploadCardMoneyMap,#uploadCardCount,#uploadCardTurnover,#uploadCardOrders,#uploadCardTarget,#uploadCardRecv,#uploadCardAttend,#uploadCardAnalysis) .upload-btn:hover{ background:var(--c); color:#06101f !important; box-shadow:0 0 34px -2px var(--c), inset 0 0 0 transparent; }
+html body :is(#uploadCardReports,#uploadCardTransfers,#uploadCardLabel,#uploadCardLastPrice,#uploadCardMapCheck,#uploadCardMoneyMap,#uploadCardCount,#uploadCardTurnover,#uploadCardOrders,#uploadCardTarget,#uploadCardRecv,#uploadCardAttend,#uploadCardAnalysis) .upload-btn:hover::before{ transform:translateX(-5px); background:rgba(6,16,31,.18); color:#06101f; }
+html body :is(#uploadCardReports,#uploadCardTransfers,#uploadCardLabel,#uploadCardLastPrice,#uploadCardMapCheck,#uploadCardMoneyMap,#uploadCardCount,#uploadCardTurnover,#uploadCardOrders,#uploadCardTarget,#uploadCardRecv,#uploadCardAttend,#uploadCardAnalysis) .upload-status{ align-self:stretch; margin-top:4px; color:rgba(226,232,255,.72); }
 html body #uploadCardReports{ --c:#22d3ee; --c2:#a5f3fc; --emoji:'📊'; }
 html body #uploadCardTransfers{ --c:#2dd4bf; --c2:#99f6e4; --emoji:'🔁'; }
 html body #uploadCardLabel{ --c:#a78bfa; --c2:#ddd6fe; --emoji:'🏷️'; }
@@ -492,13 +492,13 @@ html body #uploadCardRecv{ --c:#22d3ee; --c2:#a5f3fc; --emoji:'📥'; }
 /* ===== MOBILE (home tiles) ===== */
 @media (max-width:640px){
   html body .upload-row:has(#uploadCardReports){ padding:10px; gap:12px; border-radius:26px; }
-  html body :is(#uploadCardReports,#uploadCardTransfers,#uploadCardLabel,#uploadCardLastPrice,#uploadCardMapCheck,#uploadCardMoneyMap,#uploadCardCount,#uploadCardTurnover,#uploadCardOrders,#uploadCardTarget,#uploadCardRecv,#uploadCardAnalysis){ min-height:0; padding:16px 16px 14px; border-radius:20px; gap:4px; backdrop-filter:none; -webkit-backdrop-filter:none; animation:uxUp .5s both; }
-  html body :is(#uploadCardReports,#uploadCardTransfers,#uploadCardLabel,#uploadCardLastPrice,#uploadCardMapCheck,#uploadCardMoneyMap,#uploadCardCount,#uploadCardTurnover,#uploadCardOrders,#uploadCardTarget,#uploadCardRecv,#uploadCardAnalysis)::before{ width:48px; height:48px; border-radius:16px; font-size:24px; margin-bottom:6px; }
-  html body :is(#uploadCardReports,#uploadCardTransfers,#uploadCardLabel,#uploadCardLastPrice,#uploadCardMapCheck,#uploadCardMoneyMap,#uploadCardCount,#uploadCardTurnover,#uploadCardOrders,#uploadCardTarget,#uploadCardRecv,#uploadCardAnalysis)::after{ font-size:110px; bottom:-26px; }
-  html body :is(#uploadCardReports,#uploadCardTransfers,#uploadCardLabel,#uploadCardLastPrice,#uploadCardMapCheck,#uploadCardMoneyMap,#uploadCardCount,#uploadCardTurnover,#uploadCardOrders,#uploadCardTarget,#uploadCardRecv,#uploadCardAnalysis) .step-tag{ top:14px; inset-inline-end:14px; font-size:10px; padding:3px 9px; max-width:58%; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-  html body :is(#uploadCardReports,#uploadCardTransfers,#uploadCardLabel,#uploadCardLastPrice,#uploadCardMapCheck,#uploadCardMoneyMap,#uploadCardCount,#uploadCardTurnover,#uploadCardOrders,#uploadCardTarget,#uploadCardRecv,#uploadCardAnalysis) h3{ font-size:18px; }
-  html body :is(#uploadCardReports,#uploadCardTransfers,#uploadCardLabel,#uploadCardLastPrice,#uploadCardMapCheck,#uploadCardMoneyMap,#uploadCardCount,#uploadCardTurnover,#uploadCardOrders,#uploadCardTarget,#uploadCardRecv,#uploadCardAnalysis) .upload-btn{ padding:11px 14px; font-size:13px; border-radius:13px; }
-  html body :is(#uploadCardReports,#uploadCardTransfers,#uploadCardLabel,#uploadCardLastPrice,#uploadCardMapCheck,#uploadCardMoneyMap,#uploadCardCount,#uploadCardTurnover,#uploadCardOrders,#uploadCardTarget,#uploadCardRecv,#uploadCardAnalysis) .upload-btn::before{ width:24px; height:24px; font-size:13px; }
+  html body :is(#uploadCardReports,#uploadCardTransfers,#uploadCardLabel,#uploadCardLastPrice,#uploadCardMapCheck,#uploadCardMoneyMap,#uploadCardCount,#uploadCardTurnover,#uploadCardOrders,#uploadCardTarget,#uploadCardRecv,#uploadCardAttend,#uploadCardAnalysis){ min-height:0; padding:16px 16px 14px; border-radius:20px; gap:4px; backdrop-filter:none; -webkit-backdrop-filter:none; animation:uxUp .5s both; }
+  html body :is(#uploadCardReports,#uploadCardTransfers,#uploadCardLabel,#uploadCardLastPrice,#uploadCardMapCheck,#uploadCardMoneyMap,#uploadCardCount,#uploadCardTurnover,#uploadCardOrders,#uploadCardTarget,#uploadCardRecv,#uploadCardAttend,#uploadCardAnalysis)::before{ width:48px; height:48px; border-radius:16px; font-size:24px; margin-bottom:6px; }
+  html body :is(#uploadCardReports,#uploadCardTransfers,#uploadCardLabel,#uploadCardLastPrice,#uploadCardMapCheck,#uploadCardMoneyMap,#uploadCardCount,#uploadCardTurnover,#uploadCardOrders,#uploadCardTarget,#uploadCardRecv,#uploadCardAttend,#uploadCardAnalysis)::after{ font-size:110px; bottom:-26px; }
+  html body :is(#uploadCardReports,#uploadCardTransfers,#uploadCardLabel,#uploadCardLastPrice,#uploadCardMapCheck,#uploadCardMoneyMap,#uploadCardCount,#uploadCardTurnover,#uploadCardOrders,#uploadCardTarget,#uploadCardRecv,#uploadCardAttend,#uploadCardAnalysis) .step-tag{ top:14px; inset-inline-end:14px; font-size:10px; padding:3px 9px; max-width:58%; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  html body :is(#uploadCardReports,#uploadCardTransfers,#uploadCardLabel,#uploadCardLastPrice,#uploadCardMapCheck,#uploadCardMoneyMap,#uploadCardCount,#uploadCardTurnover,#uploadCardOrders,#uploadCardTarget,#uploadCardRecv,#uploadCardAttend,#uploadCardAnalysis) h3{ font-size:18px; }
+  html body :is(#uploadCardReports,#uploadCardTransfers,#uploadCardLabel,#uploadCardLastPrice,#uploadCardMapCheck,#uploadCardMoneyMap,#uploadCardCount,#uploadCardTurnover,#uploadCardOrders,#uploadCardTarget,#uploadCardRecv,#uploadCardAttend,#uploadCardAnalysis) .upload-btn{ padding:11px 14px; font-size:13px; border-radius:13px; }
+  html body :is(#uploadCardReports,#uploadCardTransfers,#uploadCardLabel,#uploadCardLastPrice,#uploadCardMapCheck,#uploadCardMoneyMap,#uploadCardCount,#uploadCardTurnover,#uploadCardOrders,#uploadCardTarget,#uploadCardRecv,#uploadCardAttend,#uploadCardAnalysis) .upload-btn::before{ width:24px; height:24px; font-size:13px; }
 }
 
 /* back buttons */
@@ -519,7 +519,7 @@ html body .upload-row:has(#uploadCardReports){
   overflow:visible; isolation:auto; gap:18px;
 }
 html body .upload-row:has(#uploadCardReports)::before{ content:none; display:none; }
-html body :is(#uploadCardReports,#uploadCardTransfers,#uploadCardLabel,#uploadCardLastPrice,#uploadCardMapCheck,#uploadCardMoneyMap,#uploadCardCount,#uploadCardTurnover,#uploadCardOrders,#uploadCardTarget,#uploadCardRecv,#uploadCardAnalysis){
+html body :is(#uploadCardReports,#uploadCardTransfers,#uploadCardLabel,#uploadCardLastPrice,#uploadCardMapCheck,#uploadCardMoneyMap,#uploadCardCount,#uploadCardTurnover,#uploadCardOrders,#uploadCardTarget,#uploadCardRecv,#uploadCardAttend,#uploadCardAnalysis){
   background:
     radial-gradient(420px 240px at 100% 0%, color-mix(in srgb,var(--c) 34%, transparent), transparent 62%),
     radial-gradient(300px 220px at 0% 100%, color-mix(in srgb,var(--c2) 15%, transparent), transparent 60%),
@@ -533,7 +533,7 @@ html body :is(#uploadCardTarget,#uploadCardAnalysis){
     radial-gradient(440px 260px at 100% 100%, rgba(129,140,248,.30), transparent 68%),
     linear-gradient(120deg,#14264f 0%,#0a1226 56%,#05070f 100%);
 }
-html body :is(#uploadCardReports,#uploadCardTransfers,#uploadCardLabel,#uploadCardLastPrice,#uploadCardMapCheck,#uploadCardMoneyMap,#uploadCardCount,#uploadCardTurnover,#uploadCardOrders,#uploadCardTarget,#uploadCardRecv,#uploadCardAnalysis):hover{
+html body :is(#uploadCardReports,#uploadCardTransfers,#uploadCardLabel,#uploadCardLastPrice,#uploadCardMapCheck,#uploadCardMoneyMap,#uploadCardCount,#uploadCardTurnover,#uploadCardOrders,#uploadCardTarget,#uploadCardRecv,#uploadCardAttend,#uploadCardAnalysis):hover{
   animation-play-state:paused;
   transform:translateY(-7px) scale(1.015);
 }
@@ -690,7 +690,7 @@ html body :is(#uploadCardReports,#uploadCardTransfers,#uploadCardLabel,#uploadCa
 @keyframes pRowIn{ from{ opacity:0; transform:translateY(8px); } to{ opacity:1; transform:none; } }
 @keyframes pHeroSweep{ 0%{ transform:translateX(-120%); } 60%,100%{ transform:translateX(280%); } }
 
-div:is(#screen-salespanel,#screen-label,#screen-lastprice,#screen-mapcheck,#screen-moneymap,#screen-count,#screen-turnover,#screen-orders,#screen-target,#screen-recv) > .panel-head{
+div:is(#screen-salespanel,#screen-label,#screen-lastprice,#screen-mapcheck,#screen-moneymap,#screen-count,#screen-turnover,#screen-orders,#screen-target,#screen-recv,#screen-attend) > .panel-head{
   position:relative; overflow:hidden;
   padding:16px 20px; margin-bottom:14px; border-radius:18px;
   border:1px solid rgba(148,163,184,.20);
@@ -701,32 +701,32 @@ div:is(#screen-salespanel,#screen-label,#screen-lastprice,#screen-mapcheck,#scre
   box-shadow:0 24px 56px -30px rgba(2,6,23,.95), 0 0 0 1px rgba(255,255,255,.04), inset 0 1px 0 rgba(255,255,255,.07);
   animation:pReportIn .5s cubic-bezier(.2,.8,.2,1) both;
 }
-div:is(#screen-salespanel,#screen-label,#screen-lastprice,#screen-mapcheck,#screen-moneymap,#screen-count,#screen-turnover,#screen-orders,#screen-target,#screen-recv) > .panel-head::after{
+div:is(#screen-salespanel,#screen-label,#screen-lastprice,#screen-mapcheck,#screen-moneymap,#screen-count,#screen-turnover,#screen-orders,#screen-target,#screen-recv,#screen-attend) > .panel-head::after{
   content:""; position:absolute; top:0; bottom:0; width:26%; pointer-events:none;
   background:linear-gradient(100deg,transparent,rgba(255,255,255,.10),transparent);
   transform:translateX(-120%); animation:pHeroSweep 7s ease-in-out 1.5s infinite;
 }
-div:is(#screen-salespanel,#screen-label,#screen-lastprice,#screen-mapcheck,#screen-moneymap,#screen-count,#screen-turnover,#screen-orders,#screen-target,#screen-recv) > .panel-head h2{
+div:is(#screen-salespanel,#screen-label,#screen-lastprice,#screen-mapcheck,#screen-moneymap,#screen-count,#screen-turnover,#screen-orders,#screen-target,#screen-recv,#screen-attend) > .panel-head h2{
   position:relative; color:#F8FAFF; letter-spacing:.2px; text-shadow:0 2px 18px rgba(56,189,248,.25);
   padding-inline-start:16px;
 }
-div:is(#screen-salespanel,#screen-label,#screen-lastprice,#screen-mapcheck,#screen-moneymap,#screen-count,#screen-turnover,#screen-orders,#screen-target,#screen-recv) > .panel-head h2::before{
+div:is(#screen-salespanel,#screen-label,#screen-lastprice,#screen-mapcheck,#screen-moneymap,#screen-count,#screen-turnover,#screen-orders,#screen-target,#screen-recv,#screen-attend) > .panel-head h2::before{
   content:""; position:absolute; inset-inline-start:0; top:3px; bottom:3px; width:5px; border-radius:6px;
   background:linear-gradient(180deg,#38BDF8,#F59E0B); box-shadow:0 0 16px -2px rgba(56,189,248,.8);
 }
-div:is(#screen-salespanel,#screen-label,#screen-lastprice,#screen-mapcheck,#screen-moneymap,#screen-count,#screen-turnover,#screen-orders,#screen-target,#screen-recv) > .panel-head .export-btn,
-div:is(#screen-salespanel,#screen-label,#screen-lastprice,#screen-mapcheck,#screen-moneymap,#screen-count,#screen-turnover,#screen-orders,#screen-target,#screen-recv) > .panel-head .link-btn{
+div:is(#screen-salespanel,#screen-label,#screen-lastprice,#screen-mapcheck,#screen-moneymap,#screen-count,#screen-turnover,#screen-orders,#screen-target,#screen-recv,#screen-attend) > .panel-head .export-btn,
+div:is(#screen-salespanel,#screen-label,#screen-lastprice,#screen-mapcheck,#screen-moneymap,#screen-count,#screen-turnover,#screen-orders,#screen-target,#screen-recv,#screen-attend) > .panel-head .link-btn{
   position:relative; z-index:2;
 }
-div:is(#screen-salespanel,#screen-label,#screen-lastprice,#screen-mapcheck,#screen-moneymap,#screen-count,#screen-turnover,#screen-orders,#screen-target,#screen-recv) > .panel-head .export-btn{
+div:is(#screen-salespanel,#screen-label,#screen-lastprice,#screen-mapcheck,#screen-moneymap,#screen-count,#screen-turnover,#screen-orders,#screen-target,#screen-recv,#screen-attend) > .panel-head .export-btn{
   background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.20); color:#E2E8F0;
   backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px);
 }
-div:is(#screen-salespanel,#screen-label,#screen-lastprice,#screen-mapcheck,#screen-moneymap,#screen-count,#screen-turnover,#screen-orders,#screen-target,#screen-recv) > .panel-head .export-btn:hover{
+div:is(#screen-salespanel,#screen-label,#screen-lastprice,#screen-mapcheck,#screen-moneymap,#screen-count,#screen-turnover,#screen-orders,#screen-target,#screen-recv,#screen-attend) > .panel-head .export-btn:hover{
   background:#fff; color:#0B1230; border-color:#fff; transform:translateY(-2px);
 }
-div:is(#screen-salespanel,#screen-label,#screen-lastprice,#screen-mapcheck,#screen-moneymap,#screen-count,#screen-turnover,#screen-orders,#screen-target,#screen-recv) > .panel-head .link-btn{ color:#CBD5E1; }
-div:is(#screen-salespanel,#screen-label,#screen-lastprice,#screen-mapcheck,#screen-moneymap,#screen-count,#screen-turnover,#screen-orders,#screen-target,#screen-recv) > .panel-head .link-btn:hover{ color:#fff; }
+div:is(#screen-salespanel,#screen-label,#screen-lastprice,#screen-mapcheck,#screen-moneymap,#screen-count,#screen-turnover,#screen-orders,#screen-target,#screen-recv,#screen-attend) > .panel-head .link-btn{ color:#CBD5E1; }
+div:is(#screen-salespanel,#screen-label,#screen-lastprice,#screen-mapcheck,#screen-moneymap,#screen-count,#screen-turnover,#screen-orders,#screen-target,#screen-recv,#screen-attend) > .panel-head .link-btn:hover{ color:#fff; }
 
 /* panels + stats */
 html body .panel{
@@ -1266,6 +1266,11 @@ service cloud.firestore {
         <div class="step-tag">14 - Analysis</div>
         <h3>تحليل مبيعات الفرع</h3>
         <button class="upload-btn" id="openAnalysisBtn">فتح التحليل</button>
+      </div>
+      <div class="upload-card" id="uploadCardAttend">
+        <div class="step-tag">15 - Attendance</div>
+        <h3>Attendance</h3>
+        <button class="upload-btn" id="openAttendBtn">فتح Attendance</button>
       </div>
     </div>
 
@@ -11988,6 +11993,307 @@ document.addEventListener('keydown', function(e){
   else if(typeof window.showToast === 'function') window.showToast('اكتب الكود الأول.');
   else alert('اكتب الكود كامل الأول.');
 }, true);
+</script>
+<div class="screen" id="screen-attend" style="padding:20px 14px 60px;max-width:1180px;margin:0 auto;">
+  <style>
+    html body #uploadCardAttend{--c:#a3e635;--c2:#d9f99d;--emoji:'🕘';}
+    #attBody .tgt-wrap{margin-bottom:12px;}
+    #attBody .main{min-width:900px;}
+    #attBody .sub{min-width:720px;}
+    #attBody .sub thead th{position:static;}
+    html body #screen-attend #attBody table.sub thead th{background:#0f766e !important;color:#fff !important;border-bottom:3px solid #5eead4 !important;}
+    #attBody tr.emp{cursor:pointer;}
+    #attBody tr.emp:hover td{background:#eef2ff;}
+    #attBody td.det{padding:10px;background:#f8fafc;}
+    #attBody td.note{text-align:right;line-height:2;}
+    #attBody tr.sw0 td{background:#dbeafe;} #attBody tr.sw1 td{background:#ede9fe;} #attBody tr.sw2 td{background:#ccfbf1;}
+    #attBody tr.sw3 td{background:#fce7f3;} #attBody tr.sw4 td{background:#ecfccb;} #attBody tr.shift td{background:#cffafe;}
+    #attBody tr.hour td{background:#fed7aa;}
+    #attBody .hint{color:#9a3412;font-weight:900;}
+    .att-chips{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 4px;}
+    .att-chips button{flex:1 1 150px;border:1px solid #cdd3db;background:#fff;border-radius:12px;padding:10px;font-family:inherit;font-size:14px;font-weight:900;color:#475569;cursor:pointer;}
+    .att-chips button.on{background:linear-gradient(135deg,#064e3b,#0f766e);color:#fff;border-color:#064e3b;}
+    .att-key{display:inline-block;width:12px;height:12px;border-radius:3px;margin-inline-end:5px;}
+    .att-tools{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:10px 0;font-weight:700;font-size:13px;}
+  </style>
+  <div class="panel-head">
+    <h2 style="font-family:'Cairo',sans-serif;">Attendance — الحضور والانصراف</h2>
+    <div style="display:flex;gap:10px;align-items:center;">
+      <button class="export-btn" id="attExportBtn" type="button">تنزيل Excel</button>
+      <button class="link-btn" id="attBackBtn" type="button" style="color:#CBD5E1 !important">رجوع</button>
+    </div>
+  </div>
+  <div class="upload-card" style="margin-bottom:10px;">
+    <div class="step-tag">شيت البصمة من أودو</div>
+    <label class="upload-btn" for="attFile">اختيار ملف</label>
+    <input type="file" id="attFile" accept=".xlsx,.xls,.csv" style="display:none;">
+    <div class="upload-status" id="attStatus"></div>
+  </div>
+  <div class="att-chips" id="attChips"></div>
+  <div class="att-tools">
+    <input class="search-input" id="attSearch" placeholder="دور بالاسم أو الكود...">
+    <label><input type="checkbox" id="attAll"> اعرض كل أيام الموظف</label>
+    <span><i class="att-key" style="background:#dbeafe"></i>تبديل إجازة (اليومين بنفس اللون)</span>
+    <span><i class="att-key" style="background:#cffafe"></i>تبديل شيفت</span>
+    <span><i class="att-key" style="background:#fed7aa"></i>تأخير ساعة أو أكتر</span>
+    <span><span class="tgt-pill r">خصم</span></span>
+  </div>
+  <div id="attBody"></div>
+</div>
+<script>
+(function(){
+  var DAYS = ['الأحد','الاتنين','التلات','الأربع','الخميس','الجمعة','السبت'];
+  var emps = [], permits = {}, openSet = {}, owner = null, filter = 'all';
+  function $a(id){ return document.getElementById(id); }
+  function esc(s){ return String(s).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+  /* دقايق من ساعة عشرية (13.5) أو نص (13:30) */
+  function toMin(v){
+    var s = String(v == null ? '' : v).trim(), m = s.match(/^(\d+):(\d+)/);
+    return m ? (+m[1]) * 60 + (+m[2]) : Math.round((parseFloat(s) || 0) * 60);
+  }
+  /* رقم اليوم (أيام من 1970) من تاريخ إكسل أو نص */
+  function toDay(v){
+    if(typeof v === 'number') return Math.floor(v) - 25569;
+    var s = String(v || '').trim(), m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+    if(m) return Date.UTC(+m[1], m[2]-1, +m[3]) / 864e5;
+    m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/); /* يوم/شهر/سنة */
+    return m ? Date.UTC(+m[3], m[2]-1, +m[1]) / 864e5 : NaN;
+  }
+  function dayLabel(n){ var d = new Date(n*864e5); return DAYS[d.getUTCDay()] + ' ' + d.getUTCDate() + '/' + (d.getUTCMonth()+1); }
+  function clock(min){ var h = Math.floor(min/60) % 24, m = min % 60; return (h % 12 || 12) + ':' + (m < 10 ? '0' : '') + m + (h < 12 ? ' ص' : ' م'); }
+  function unit(n, one, two, few){ return n === 1 ? one : n === 2 ? two : n + ' ' + (n <= 10 ? few : one); }
+  function dur(min){
+    if(!min) return '—';
+    var h = Math.floor(min/60), m = min % 60, p = [];
+    if(h) p.push(unit(h, 'ساعه', 'ساعتين', 'ساعات'));
+    if(m) p.push(unit(m, 'دقيقه', 'دقيقتين', 'دقايق'));
+    return p.join(' و ');
+  }
+  function deduct(late){ return late >= 60 ? 1 : late > 30 ? 0.5 : late > 10 ? 0.25 : 0; }
+
+  function analyzeDay(r){
+    var off = !r.pIn && !r.pOut, punched = r.aIn > 0 || r.aOut > 0;
+    var single = punched && (r.aOut - r.aIn) < 15;
+    r.late = 0; r.early = 0; r.type = 'work'; r.shift = null;
+    if(single) r.type = 'single';
+    else if(off) r.type = punched ? 'offWork' : 'off';
+    else if(!punched) r.type = 'absent';
+    else {
+      var pi = r.pIn, po = r.pOut, dIn = r.aIn - pi, dOut = r.aOut - po;
+      /* الحضور والانصراف اتحركوا مع بعض ساعة ونص أو أكتر = تبديل شيفت */
+      if(Math.abs(dIn) >= 90 && dIn * dOut > 0 && Math.abs(dOut - dIn) <= 60){
+        var move = Math.round(dIn/60) * 60; pi += move; po += move; r.shift = [pi, po];
+      }
+      /* 10 دقايق سماح: اللي أقل ما يتذكرش */
+      r.late = r.aIn - pi > 10 ? r.aIn - pi : 0; r.early = po - r.aOut > 10 ? po - r.aOut : 0;
+    }
+  }
+
+  function parseRows(rows){
+    var head = (rows[0] || []).map(function(h){ return String(h).toLowerCase(); });
+    function col(t){ for(var i=0;i<head.length;i++) if(head[i].indexOf(t) >= 0) return i; throw new Error('عمود ناقص: ' + t); }
+    var c = { emp:col('employee'), date:col('/date'), pIn:col('planned sign in'), aIn:col('actual sign in'), pOut:col('planned sign out'), aOut:col('actual sign out'), st:col('status') };
+    var list = [], cur = null;
+    rows.slice(1).forEach(function(x){
+      var name = String(x[c.emp] || '').trim();
+      if(name){ cur = list.filter(function(e){ return e.name === name; })[0]; if(!cur){ cur = { name:name, days:[] }; list.push(cur); } }
+      var date = toDay(x[c.date]);
+      if(!cur || isNaN(date)) return;
+      var r = { date:date, pIn:toMin(x[c.pIn]), aIn:toMin(x[c.aIn]), pOut:toMin(x[c.pOut]), aOut:toMin(x[c.aOut]), status:String(x[c.st] || '').trim() };
+      analyzeDay(r); cur.days.push(r);
+    });
+    list.forEach(pairSwaps);
+    return list;
+  }
+  /* كل يوم إجازة اشتغله يتربط بأقرب يوم شغل غابه (في حدود 6 أيام) */
+  function pairSwaps(e){
+    var pairs = [];
+    e.days.forEach(function(w){ if(w.type === 'offWork') e.days.forEach(function(a){
+      if(a.type === 'absent' && Math.abs(a.date - w.date) <= 6) pairs.push([Math.abs(a.date - w.date), w, a]);
+    }); });
+    pairs.sort(function(x,y){ return x[0]-y[0] || x[1].date - y[1].date; });
+    var n = 0;
+    pairs.forEach(function(p){ if(p[1].swap === undefined && p[2].swap === undefined){ p[1].swap = p[2].date; p[2].swap = p[1].date; p[1].pair = p[2].pair = ++n; } });
+  }
+
+  function key(e, r){ return e.name + '|' + r.date; }
+  function finalDed(e, r){ return deduct(permits[key(e,r)] ? Math.max(0, r.late - 120) : r.late); }
+  function summary(e){
+    var s = { present:0, late:0, lateN:0, early:0, earlyN:0, ded:0, hints:0, offWork:0, swaps:0, shifts:0, absent:0, review:0 };
+    e.days.forEach(function(r){
+      if(r.type === 'work' || r.type === 'offWork') s.present++;
+      s.late += r.late; if(r.late) s.lateN++;
+      s.early += r.early; if(r.early) s.earlyN++;
+      s.ded += finalDed(e, r);
+      if(r.late >= 60 && !permits[key(e,r)]) s.hints++;
+      if(r.type === 'offWork'){ if(r.swap === undefined) s.offWork++; else s.swaps++; }
+      if(r.type === 'absent' && r.swap === undefined) s.absent++;
+      if(r.shift) s.shifts++;
+      if(r.type === 'single') s.review++;
+    });
+    return s;
+  }
+  function notes(e, r){
+    var n = [];
+    if(r.shift) n.push('🔁 تبديل شيفت: من ' + clock(r.shift[0]) + ' إلى ' + clock(r.shift[1]));
+    if(r.late) n.push('متأخر ' + dur(r.late));
+    if(r.late >= 60) n.push(permits[key(e,r)] ? 'محسوب بإذن ساعتين' : 'هينت: اعمل له إذن ساعتين، الخصم يبقى ' + deduct(Math.max(0, r.late-120)) + ' يوم بدل ' + deduct(r.late));
+    if(r.early) n.push('مشي بدري ' + dur(r.early));
+    if(r.type === 'offWork') n.push(r.swap === undefined ? 'اشتغل في يوم إجازته' : 'تبديل إجازة ' + r.pair + ': اشتغل النهارده بدل يوم ' + dayLabel(r.swap));
+    if(r.type === 'absent') n.push(r.swap === undefined ? 'ما بصمش في يوم شغل' + (r.status ? ' (' + r.status + ')' : '') : 'تبديل إجازة ' + r.pair + ': أجاز النهارده مكان يوم ' + dayLabel(r.swap));
+    if(r.type === 'single') n.push('بصمة واحدة بس (' + clock(r.aIn || r.aOut) + ') — راجعها');
+    if(r.type === 'work' && r.status && (r.late || r.early)) n.push('متسجل ' + r.status + ' في أودو — راجع قبل الخصم');
+    return n;
+  }
+  var FILTERS = [
+    ['all', 'الكل', function(){ return true; }],
+    ['ded', 'الخصومات', function(e, r){ return finalDed(e, r) > 0; }],
+    ['swap', 'التبديلات', function(e, r){ return r.swap !== undefined || !!r.shift; }],
+    ['permit', 'الأذونات', function(e, r){ return r.late >= 60; }]
+  ];
+  function match(){ return FILTERS.filter(function(f){ return f[0] === filter; })[0][2]; }
+  function visible(){
+    var q = ($a('attSearch').value || '').trim().toLowerCase(), m = match();
+    return emps.filter(function(e){
+      return e.name.toLowerCase().indexOf(q) >= 0 && (filter === 'all' || e.days.some(function(r){ return m(e, r); }));
+    });
+  }
+  function shownDays(e){
+    var m = match(), all = $a('attAll').checked;
+    return e.days.filter(function(r){ return filter !== 'all' ? m(e, r) : all || notes(e, r).length; });
+  }
+  /* أيام التبديل ورا بعض */
+  function ordered(list){
+    var out = [];
+    list.forEach(function(r){
+      if(out.indexOf(r) >= 0) return;
+      out.push(r);
+      if(r.pair) list.forEach(function(o){ if(o !== r && o.pair === r.pair) out.push(o); });
+    });
+    return out;
+  }
+  function rowClass(r){ return r.pair ? 'sw' + ((r.pair - 1) % 5) : r.late >= 60 ? 'hour' : r.shift ? 'shift' : ''; }
+  function pill(v, c){ return v ? '<span class="tgt-pill ' + c + '">' + v + '</span>' : '—'; }
+  function dedPill(v){ return pill(v, v >= 1 ? 'r' : 'y'); }
+  function render(){
+    var body = $a('attBody');
+    $a('attAll').disabled = filter !== 'all';
+    $a('attChips').innerHTML = !emps.length ? '' : FILTERS.map(function(f){
+      var n = 0;
+      if(f[0] !== 'all') emps.forEach(function(e){ e.days.forEach(function(r){ if(f[2](e, r)) n++; }); });
+      return '<button type="button" data-f="' + f[0] + '" class="' + (filter === f[0] ? 'on' : '') + '">' + f[1] + (f[0] === 'all' ? ' (' + emps.length + ' موظف)' : ' (' + n + ' يوم)') + '</button>';
+    }).join('');
+    if(!emps.length){ body.innerHTML = ''; return; }
+    var h = '<div class="tgt-wrap"><table class="tgt-table main"><thead><tr><th>الموظف</th><th>أيام الحضور</th><th>إجمالي التأخير</th><th>مشي بدري</th><th>أيام الخصم</th><th>إذن مطلوب</th><th>تبديل إجازة</th><th>شغل في إجازة</th><th>تبديل شيفت</th><th>غياب/إجازة</th><th>مراجعة</th></tr></thead><tbody>';
+    var list = visible();
+    list.forEach(function(e){
+      var s = summary(e), i = emps.indexOf(e), open = openSet[i] !== undefined ? openSet[i] : filter !== 'all';
+      h += '<tr class="emp" data-i="' + i + '"><td class="nm">' + (open ? '▾ ' : '◂ ') + '<bdi dir="ltr">' + esc(e.name) + '</bdi></td><td>' + s.present + '</td><td>' + dur(s.late) + (s.lateN ? '<br>(' + s.lateN + ' مرة)' : '') +
+        '</td><td>' + dur(s.early) + (s.earlyN ? '<br>(' + s.earlyN + ' مرة)' : '') + '</td><td>' + dedPill(s.ded) + '</td><td>' + pill(s.hints, 'y') + '</td><td>' + (s.swaps || '—') + '</td><td>' + (s.offWork || '—') + '</td><td>' + (s.shifts || '—') + '</td><td>' + (s.absent || '—') + '</td><td>' + (s.review || '—') + '</td></tr>';
+      if(!open) return;
+      var rows = ordered(shownDays(e));
+      h += '<tr><td class="det" colspan="11"><div class="tgt-wrap"><table class="tgt-table sub"><thead><tr><th>اليوم</th><th>الميعاد</th><th>البصمة</th><th>الخلاصة</th><th>الخصم</th><th>إذن ساعتين</th></tr></thead><tbody>';
+      rows.forEach(function(r){
+        var text = notes(e,r).map(function(t){ return t.indexOf('متأخر') === 0 && r.late >= 60 ? '<span class="hint">' + esc(t) + '</span>' : esc(t); }).join('<br>');
+        h += '<tr class="' + rowClass(r) + '"><td>' + dayLabel(r.date) + '</td><td>' + (r.pIn || r.pOut ? clock(r.pIn) + ' - ' + clock(r.pOut) : 'إجازة') + '</td><td>' + (r.aIn || r.aOut ? clock(r.aIn) + ' - ' + clock(r.aOut) : '—') +
+          '</td><td class="note">' + (text || 'تمام') + '</td><td>' + dedPill(finalDed(e,r)) + '</td><td>' + (r.late >= 60 ? '<input type="checkbox" class="att-permit" data-k="' + esc(key(e,r)) + '"' + (permits[key(e,r)] ? ' checked' : '') + '>' : '') + '</td></tr>';
+      });
+      if(!rows.length) h += '<tr><td colspan="6">مفيش أي ملاحظات</td></tr>';
+      h += '</tbody></table></div></td></tr>';
+    });
+    if(!list.length) h += '<tr><td colspan="11">مفيش نتايج للفلتر ده</td></tr>';
+    body.innerHTML = h + '</tbody></table></div>';
+  }
+  function reset(){ emps = []; permits = {}; openSet = {}; filter = 'all'; $a('attStatus').textContent = ''; $a('attSearch').value = ''; render(); }
+
+  $a('openAttendBtn').addEventListener('click', function(){
+    var pill = $a('branchPill').textContent;
+    if(owner !== pill){ reset(); owner = pill; } /* بيانات فرع ما تظهرش لفرع تاني */
+    document.querySelectorAll('.screen').forEach(function(s){ s.classList.remove('active'); });
+    $a('screen-attend').classList.add('active'); window.scrollTo(0,0);
+  });
+  $a('attBackBtn').addEventListener('click', function(){
+    $a('screen-attend').classList.remove('active'); $a('screen-dashboard').classList.add('active');
+  });
+  $a('logoutBtn').addEventListener('click', function(){ reset(); owner = null; });
+  $a('attFile').addEventListener('change', function(ev){
+    var f = ev.target.files[0]; if(!f) return;
+    var st = $a('attStatus'), rd = new FileReader();
+    rd.onload = function(){
+      try{
+        var wb = XLSX.read(new Uint8Array(rd.result), { type:'array' });
+        var list = parseRows(XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header:1, defval:'', raw:true }));
+        if(!list.length) throw new Error('مفيش بيانات موظفين');
+        emps = list; permits = {}; openSet = {}; filter = 'all';
+        st.className = 'upload-status ok'; st.textContent = 'تم ✓ (' + list.length + ' موظف)';
+        render();
+      }catch(err){ st.className = 'upload-status err'; st.textContent = 'مش قادر أقرا الشيت: ' + err.message; }
+      ev.target.value = '';
+    };
+    rd.readAsArrayBuffer(f);
+  });
+  $a('attSearch').addEventListener('input', render);
+  $a('attAll').addEventListener('change', render);
+  $a('attBody').addEventListener('click', function(ev){
+    var tr = ev.target.closest('tr.emp'); if(!tr) return;
+    var i = tr.dataset.i; openSet[i] = !(openSet[i] !== undefined ? openSet[i] : filter !== 'all'); render();
+  });
+  $a('attBody').addEventListener('change', function(ev){
+    if(!ev.target.classList.contains('att-permit')) return;
+    permits[ev.target.dataset.k] = ev.target.checked; render();
+  });
+  $a('attChips').addEventListener('click', function(ev){
+    var btn = ev.target.closest('button'); if(!btn) return;
+    filter = btn.dataset.f; openSet = {}; render();
+  });
+  var XL = { sw0:'FFDBEAFE', sw1:'FFEDE9FE', sw2:'FFCCFBF1', sw3:'FFFCE7F3', sw4:'FFECFCCB', shift:'FFCFFAFE', hour:'FFFED7AA', r:'FFFEE2E2', y:'FFFEF9C3' };
+  function fill(c){ return { type:'pattern', pattern:'solid', fgColor:{ argb:c } }; }
+  /* نفس شكل جدول التارجت: هيدر أخضر فاتح وحدود */
+  function sheet(wb, name, head, widths){
+    var ws = wb.addWorksheet(name, { views:[{ rightToLeft:true, state:'frozen', ySplit:1 }] });
+    ws.columns = widths.map(function(w){ return { width:w }; });
+    ws.addRow(head);
+    return ws;
+  }
+  function style(ws){
+    var line = { style:'thin', color:{ argb:'FFD5DAE1' } };
+    ws.eachRow(function(row, n){ row.eachCell({ includeEmpty:true }, function(c){
+      c.border = { top:line, bottom:line, left:line, right:line };
+      c.alignment = { horizontal:'center', vertical:'middle', wrapText:true };
+      c.font = { bold:true, color:{ argb: n === 1 ? 'FF064E3B' : 'FF1B2231' } };
+      if(n === 1) c.fill = fill('FFE8F5F0');
+    }); });
+  }
+  $a('attExportBtn').addEventListener('click', function(){
+    if(!emps.length) return;
+    var wb = new ExcelJS.Workbook();
+    var sum = sheet(wb, 'الخلاصة', ['الموظف','أيام الحضور','إجمالي التأخير','مشي بدري','أيام الخصم','إذن مطلوب','تبديل إجازة','شغل في إجازة','تبديل شيفت','غياب/إجازة','مراجعة'], [42,14,24,24,12,12,12,12,12,12,10]);
+    var det = sheet(wb, 'التفاصيل', ['الموظف','اليوم','الميعاد','البصمة','الخلاصة','الخصم'], [42,16,22,22,70,10]);
+    var sumFill = [], detFill = [];
+    visible().forEach(function(e){
+      var s = summary(e);
+      sum.addRow([e.name, s.present, dur(s.late), dur(s.early), s.ded, s.hints, s.swaps, s.offWork, s.shifts, s.absent, s.review]);
+      if(s.ded) sumFill.push([sum.rowCount, s.ded >= 1 ? XL.r : XL.y]);
+      ordered(shownDays(e)).forEach(function(r){
+        det.addRow([e.name, dayLabel(r.date), r.pIn || r.pOut ? clock(r.pIn) + ' - ' + clock(r.pOut) : 'إجازة', r.aIn || r.aOut ? clock(r.aIn) + ' - ' + clock(r.aOut) : '—', notes(e,r).join(' | '), finalDed(e,r)]);
+        detFill.push([det.rowCount, rowClass(r), finalDed(e,r)]);
+      });
+    });
+    style(sum); style(det);
+    sumFill.forEach(function(x){ sum.getRow(x[0]).getCell(5).fill = fill(x[1]); });
+    detFill.forEach(function(x){
+      var row = det.getRow(x[0]);
+      if(x[1]) for(var i=1;i<=6;i++) row.getCell(i).fill = fill(XL[x[1]]);
+      if(x[2]) row.getCell(6).fill = fill(x[2] >= 1 ? XL.r : XL.y);
+    });
+    wb.xlsx.writeBuffer().then(function(buf){
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([buf])); a.download = 'attendance_summary.xlsx';
+      document.body.appendChild(a); a.click(); a.remove();
+    });
+  });
+  window.__att = { parseRows: parseRows, summary: summary };
+})();
 </script>
 </body>
 </html>
