@@ -12113,10 +12113,10 @@ document.addEventListener('keydown', function(e){
   }
 
   function key(e, r){ return e.name + '|' + r.date; }
-  /* الغياب = يوم (ماعدا الإجازة المتسجلة Leave والتبديل) | التأخير والمشي بدري نفس الشرايح، وأقصى خصم لليوم الواحد يوم */
+  /* الغياب = يومين وربع (ماعدا الإجازة المتسجلة Leave والتبديل) | التأخير والمشي بدري نفس الشرايح، وأقصى خصم لليوم الواحد يوم */
   function isAbsent(r){ return r.type === 'absent' && r.swap === undefined && !/^leave$/i.test(r.status); }
   function finalDed(e, r){
-    if(isAbsent(r)) return 1;
+    if(isAbsent(r)) return 2.25;
     return Math.min(1, deduct(permits[key(e,r)] ? Math.max(0, r.late - 120) : r.late) + deduct(r.early));
   }
   function summary(e){
