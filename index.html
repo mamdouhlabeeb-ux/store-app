@@ -1037,9 +1037,8 @@ html body #screen-target .panel-head button.link-btn{color:#fff!important;-webki
 <style id="liteFix">
 @media screen{
 *,*::before,*::after{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
-*:not(.spinner,.loading-spinner),*::before,*::after{animation-iteration-count:1!important}
-html body::before,html body::after,.login-bg i,.login-bg span{display:none!important}
-#screen-login *:not(.is-loading),#screen-login *:not(.is-loading)::before,#screen-login *:not(.is-loading)::after{animation:none!important;filter:none!important}
+*:not(.spinner,.loading-spinner,#screen-login,#screen-login *,.login-bg,.login-bg *),*:not(#screen-login,#screen-login *,.login-bg,.login-bg *)::before,*:not(#screen-login,#screen-login *,.login-bg,.login-bg *)::after{animation-iteration-count:1!important}
+html body::before,html body::after{display:none!important}
 html body .upload-card{transform:none!important}
 }
 @media screen and (max-width:640px){
@@ -12002,7 +12001,7 @@ if(pw){var sel=document.createElement('select');sel.id='darkBtn';sel.className='
   sel.addEventListener('change',function(){theme=sel.value;on=theme!=='light';try{localStorage.setItem(KEY,theme);}catch(e){}setup(document);});}
 new MutationObserver(function(l){l.forEach(function(m){m.addedNodes.forEach(function(n){if(n.nodeType!==1)return;if(n.tagName==='IFRAME')hook(n);else n.querySelectorAll('iframe').forEach(hook);});});}).observe(document.body,{childList:true,subtree:true});
 /* image exports stay light */
-if(window.html2canvas){var h=window.html2canvas;window.html2canvas=function(el,o){o=o||{};var prev=o.onclone;o.onclone=function(d){var st=d.createElement('style');st.textContent='*,*::before,*::after{box-shadow:none!important;text-shadow:none!important;animation:none!important;transition:none!important}';(d.head||d.documentElement).appendChild(st);d.documentElement.classList.remove('dk');if(prev)return prev.apply(this,arguments);};return h(el,o);};}
+if(window.html2canvas){var h=window.html2canvas;window.html2canvas=function(el,o){o=o||{};var prev=o.onclone;o.onclone=function(d){var st=d.createElement('style');st.textContent='*,*::before,*::after{box-shadow:none!important;text-shadow:none!important;animation:none!important;transition:none!important}';(d.head||d.documentElement).appendChild(st);d.documentElement.classList.remove('dk');d.querySelectorAll('table.m-fit').forEach(function(t){t.classList.remove('m-fit');t.style.zoom='';});if(prev)return prev.apply(this,arguments);};return h(el,o);};}
 setup(document);
 })();
 </script>
@@ -12360,19 +12359,17 @@ document.addEventListener('keydown', function(e){
 </style>
 <script id="mobileTablesJs">
 (function(){
-  var ids=['screen-target','screen-salespanel'], timer;
+  var timer;
   function fit(){
     var small=matchMedia('(orientation:landscape) and (max-width:950px), (orientation:landscape) and (max-height:500px)').matches;
-    ids.forEach(function(id){
-      var sc=document.getElementById(id); if(!sc) return;
-      sc.querySelectorAll('table').forEach(function(t){
-        t.style.zoom=''; t.classList.toggle('m-fit',small);
-        if(small){ var w=t.parentElement.clientWidth, n=t.scrollWidth; if(w && n>w) t.style.zoom=w/n; }
-      });
+    document.querySelectorAll('.screen table').forEach(function(t){
+      if(t.closest('.ux-pdf')) return;
+      t.style.zoom=''; t.classList.toggle('m-fit',small);
+      if(small){ var w=t.parentElement.clientWidth, n=t.scrollWidth; if(w && n>w) t.style.zoom=w/n; }
     });
   }
   function later(){ clearTimeout(timer); timer=setTimeout(fit,120); }
-  ids.forEach(function(id){ var sc=document.getElementById(id); if(sc) new MutationObserver(later).observe(sc,{childList:true,subtree:true}); });
+  new MutationObserver(later).observe(document.body,{childList:true,subtree:true});
   addEventListener('resize',later); addEventListener('orientationchange',later); document.addEventListener('click',later); later();
 })();
 </script>
