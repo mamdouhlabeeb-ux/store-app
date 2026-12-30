@@ -438,7 +438,7 @@ html body .ux-rect:not(.ux-in){ transform:scaleY(0); }
 
 
 /* ===== PDF / STATIC MODE ===== */
-.ux-pdf *, .ux-pdf *::before, .ux-pdf *::after{ animation:none !important; transition:none !important; backdrop-filter:none !important; -webkit-backdrop-filter:none !important; }
+.ux-pdf, .ux-pdf *, .ux-pdf *::before, .ux-pdf *::after{ animation:none !important; transition:none !important; backdrop-filter:none !important; -webkit-backdrop-filter:none !important; }
 .ux-pdf .tgt-fill::after, .ux-pdf .tgt-kpi::after, .ux-pdf .upload-btn::after{ display:none !important; }
 .ux-pdf .ux-r, .ux-pdf .ux-w, .ux-pdf .ux-rect{ opacity:1 !important; transform:none !important; }
 
@@ -8937,6 +8937,8 @@ function tgtCompute(){
   const br = { dim, today: bToday, daily: bDaily, target: B, exp: bExp, amt: totAmt, qty: totQty, rc: totRc,
     mp: B > 0 ? totAmt / B * 100 : null, dp: bExp > 0 ? totAmt / bExp * 100 : null,
     upt: totRc > 0 ? totQty / totRc : null, atv: totRc > 0 ? totAmt / totRc : null };
+  br.remDays = dim - bToday + 1;   // الأيام الباقية من الشهر بما فيها النهارده
+  rows.forEach(r=>{ r.rem = r.quit ? 0 : br.remDays; });
   const totExp = bExp;
   return { rows, active, leavers, locked, pool, daily, elapsed, today, wd, off, unmatched, onl, rawAmt, totAmt, totQty, totRc, totExp, br };
 }
@@ -9672,7 +9674,7 @@ function tgtRenderDash(C, opt){
   const staff = rows.filter(x=> !x.quit);
   if(!o.weekly && staff.length){
     out += '<div class="tgt-card wide"><h4>📋 ملخص كل بائع بالتفصيل</h4><div class="stf-grid">' + staff.map((x,i)=>{
-      const gap = x.amt - x.exp, rest = Math.max(0, x.target - x.amt), left = Math.max(0, x.days - x.el);
+      const gap = x.amt - x.exp, rest = Math.max(0, x.target - x.amt), left = x.rem != null ? x.rem : Math.max(0, x.days - x.el);
       const st = x.dp == null ? ['⏳','#94a3b8','لسه مبدأش'] : x.dp >= 100 ? ['🚀','#16a34a','سابق المفروض'] : x.dp >= 80 ? ['💪','#d97706','قريب من المفروض'] : ['⚠️','#dc2626','محتاج متابعة'];
       const cmp = (v, avg, d)=> (v == null || avg == null) ? '—' : tgtF(v, d) + (v >= avg ? ' ▲' : ' ▼') + ' (الفرع ' + tgtF(avg, d) + ')';
       const tips = [];
@@ -10254,7 +10256,7 @@ async function tgtNativeCanvas(holder, W, H, bg, scale){
   wrap.className = 'ux-root';
   wrap.setAttribute('style', 'direction:ltr;width:' + W + 'px;box-sizing:border-box;background:' + bg + ';font-family:' + cs.fontFamily + ';font-size:' + cs.fontSize + ';color:' + cs.color + ';line-height:' + cs.lineHeight + ';');
   const st = document.createElement('style');
-  st.textContent = fontCss + '\n' + tgtPageCss();
+  st.textContent = fontCss + '\n' + tgtPageCss() + '\n.ux-root, .ux-root *, .ux-root *::before, .ux-root *::after{ animation:none !important; transition:none !important; } .ux-root .ux-pdf{ opacity:1 !important; filter:none !important; transform:none !important; }';
   wrap.appendChild(st);
   wrap.appendChild(holder.firstElementChild.cloneNode(true));
   const xhtml = new XMLSerializer().serializeToString(wrap);
@@ -10295,6 +10297,7 @@ async function tgtBuildHolder(srcId, mutate){
     else if(el.tagName === 'TEXTAREA'){ d.textContent = el.value; }
     else { d.value = el.value; d.setAttribute('value', el.value); }
   });
+  clone.querySelectorAll('table').forEach(t=>{ t.classList.remove('m-fit'); t.style.zoom = ''; });
   if(mutate) mutate(clone);
   const tb = clone.querySelector('#tgtTopBox'); if(tb){ tb.style.position = 'static'; }
   const tbw = clone.querySelector('#tgtWkTopBox'); if(tbw){ tbw.style.position = 'static'; }
@@ -12347,56 +12350,24 @@ document.addEventListener('keydown', function(e){
 })();
 </script>
 <style id="mobileTables">
-@media screen and (max-width:950px), screen and (max-height:500px){
+@media screen and (orientation:landscape) and (max-width:950px), screen and (orientation:landscape) and (max-height:500px){
   html body #tgtTopBox, html body #tgtWkTopBox{position:static !important;}
   html body table.m-fit{min-width:0 !important;width:100% !important;}
   html body table.m-fit th, html body table.m-fit td{min-width:0 !important;white-space:normal !important;padding:4px 2px !important;font-size:11px !important;}
   html body table.m-fit input{width:40px !important;font-size:12px !important;}
   html body table.m-fit .tgt-pill{min-width:0;padding:2px 4px;font-size:11px;}
 }
-@media screen and (max-width:600px){
-  html body table.m-cards, html body table.m-cards tbody, html body table.m-cards tfoot{display:block !important;width:100% !important;min-width:0 !important;}
-  html body table.m-cards thead{display:none !important;}
-  html body table.m-cards tr{display:grid !important;grid-template-columns:1fr 1fr;border:2px solid #94a3b8;border-radius:10px;margin:0 0 10px;overflow:hidden;transform:none !important;filter:none !important;}
-  html body table.m-cards td{display:block !important;position:static !important;width:auto !important;min-width:0 !important;white-space:normal !important;text-align:center;font-size:13px !important;padding:6px 4px !important;overflow-wrap:anywhere;}
-  html body table.m-cards td[data-label]::before{content:attr(data-label);display:block;font-size:10.5px;font-weight:700;opacity:.7;}
-  html body table.m-cards td.nm, html body table.m-cards td[colspan]{grid-column:1 / -1;}
-}
 </style>
 <script id="mobileTablesJs">
 (function(){
   var ids=['screen-target','screen-salespanel'], timer;
-  function labels(t){
-    var grid=[];
-    if(!t.tHead) return [];
-    Array.prototype.forEach.call(t.tHead.rows,function(tr,r){
-      var c=0; grid[r]=grid[r]||[];
-      Array.prototype.forEach.call(tr.cells,function(h){
-        while(grid[r][c]!==undefined) c++;
-        var x=h.textContent.replace(/▼/g,'').trim();
-        for(var i=0;i<h.rowSpan;i++){ grid[r+i]=grid[r+i]||[]; for(var j=0;j<h.colSpan;j++) grid[r+i][c+j]=x; }
-        c+=h.colSpan;
-      });
-    });
-    return grid[t.tHead.rows.length-1]||[];
-  }
   function fit(){
-    var small=matchMedia('(max-width:950px), (max-height:500px)').matches, phone=matchMedia('(max-width:600px)').matches;
+    var small=matchMedia('(orientation:landscape) and (max-width:950px), (orientation:landscape) and (max-height:500px)').matches;
     ids.forEach(function(id){
       var sc=document.getElementById(id); if(!sc) return;
       sc.querySelectorAll('table').forEach(function(t){
-        t.style.zoom=''; t.classList.toggle('m-cards',phone && !!t.tHead); t.classList.toggle('m-fit',small && !(phone && t.tHead));
-        if(phone && t.tHead){
-          var L=labels(t);
-          Array.prototype.forEach.call(t.rows,function(tr){
-            if(tr.parentNode===t.tHead) return;
-            var c=0;
-            Array.prototype.forEach.call(tr.cells,function(td){ if(td.colSpan===1 && L[c]) td.setAttribute('data-label',L[c]); c+=td.colSpan; });
-          });
-        } else if(small){
-          var w=t.parentElement.clientWidth, n=t.scrollWidth;
-          if(w && n>w) t.style.zoom=w/n;
-        }
+        t.style.zoom=''; t.classList.toggle('m-fit',small);
+        if(small){ var w=t.parentElement.clientWidth, n=t.scrollWidth; if(w && n>w) t.style.zoom=w/n; }
       });
     });
   }
