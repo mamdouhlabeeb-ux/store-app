@@ -2293,6 +2293,7 @@ service cloud.firestore {
     </div>
     <div class="tgt-settings">
       <label>أيام العمل <input id="tgtWorkDays" inputmode="numeric" autocomplete="off"></label>
+<label>عدد أيام الشهر <input id="tgtMonthDays" inputmode="numeric" autocomplete="off"></label>
       <label>أيام الإجازة المحسوبة <input id="tgtOffDays" inputmode="numeric" autocomplete="off"></label>
       <label>اليوم من الشهر <input id="tgtTodayDay" inputmode="numeric" autocomplete="off"></label>
     </div>
@@ -8473,7 +8474,7 @@ let tgtSaveTimer = null;
 const TGT_COLORS = ['#10b981','#0ea5e9','#8b5cf6','#f59e0b','#ef4444','#14b8a6','#ec4899','#6366f1','#84cc16','#f97316','#06b6d4','#a855f7'];
 const TGT_HDR_RE = /^(sales\s*(person|persons|man|men|rep|reps|employee|employees|name|names)?|employees?|employee\s*name|sellers?|seller\s*name|names?|staff|cashiers?|اسم|الاسم|اسم البائع|اسم الموظف|الأسماء|الاسماء|اسماء|أسماء|البائع|البائعين|السيلز|سيلز|الموظف|الموظفين|مبيعات|المبيعات)$/i;
 function tgtIsHeaderName(n){ return TGT_HDR_RE.test(String(n == null ? '' : n).trim()); }
-function tgtNew(){ return { weekly:{ mode:'day', pct:{} }, branchTarget:1000000, workDays:26, offDays:2, todayDay:0, weekTarget:250000, weekFrom:0, weekTo:0, weekOff:1, sellers:[], agg:{}, offers:null, offersD:null, meta:null, updatedAt:'' }; }
+function tgtNew(){ return { weekly:{ mode:'day', pct:{} }, branchTarget:1000000, workDays:26, monthDays:0, offDays:2, todayDay:0, weekTarget:250000, weekFrom:0, weekTo:0, weekOff:1, sellers:[], agg:{}, offers:null, offersD:null, meta:null, updatedAt:'' }; }
 function tgtKey(){ return 'target_v1_' + (currentBranch ? currentBranch.id : 'anon'); }
 function tgtNorm(s){
   return String(s == null ? '' : s).toLowerCase().replace(/[\u064B-\u065F\u0670\u0640]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/\s+/g,' ').trim();
@@ -8495,6 +8496,7 @@ function tgtNormalizeState(p){
   if(!p || typeof p !== 'object') return o;
   if(isFinite(p.branchTarget)) o.branchTarget = Math.max(0, Number(p.branchTarget));
   if(p.workDays > 0) o.workDays = Math.round(p.workDays);
+  if(p.monthDays > 0) o.monthDays = Math.min(31, Math.max(28, Math.round(p.monthDays)));
   if(isFinite(p.offDays) && p.offDays >= 0) o.offDays = Math.round(p.offDays);
   if(p.todayDay > 0) o.todayDay = Math.min(31, Math.round(p.todayDay));
   if(isFinite(p.weekTarget)) o.weekTarget = Math.max(0, Number(p.weekTarget));
@@ -8879,6 +8881,7 @@ async function tgtHandleFile(file){
 /* ---------- الحسابات ---------- */
 // البائع المضاف بعدين مبيأثرش على تارجت تاركي العمل
 function tgtIsNewSeller(s){ return !!s.added || s.startDay > 0; }
+function tgtDim(y, m){ return tgt.monthDays > 0 ? tgt.monthDays : new Date(y, m, 0).getDate(); }
 function tgtCompute(){
   const today = tgtToday();
   const wd = Math.max(1, tgt.workDays || 26);
@@ -8895,7 +8898,7 @@ function tgtCompute(){
   const leavers = rows.filter(r=> r.left), active = rows.filter(r=> !r.left);
   // تارجت التارك بيتحسب بالتناسب مع يوم خروجه من الشهر (أيام الشهر الفعلية) ومالوش علاقة بأيام الإجازة
   const _ym0 = tgt.meta && tgt.meta.ym, _now0 = new Date();
-  const _dim0 = new Date(_ym0 ? Math.floor(_ym0 / 100) : _now0.getFullYear(), _ym0 ? (_ym0 % 100) : (_now0.getMonth() + 1), 0).getDate();
+  const _dim0 = tgtDim(_ym0 ? Math.floor(_ym0 / 100) : _now0.getFullYear(), _ym0 ? (_ym0 % 100) : (_now0.getMonth() + 1));
   const _orig = rows.filter(r=> !tgtIsNewSeller(r.s)).reduce((t,r)=> t + r.days, 0);
   leavers.forEach(r=>{
     const ld = Math.max(1, Math.min(_dim0, r.s.leftDay || today));
@@ -8928,7 +8931,7 @@ function tgtCompute(){
   const ym = tgt.meta && tgt.meta.ym;
   const now = new Date();
   const by = ym ? Math.floor(ym / 100) : now.getFullYear(), bm = ym ? (ym % 100) : (now.getMonth() + 1);
-  const dim = new Date(by, bm, 0).getDate();
+  const dim = tgtDim(by, bm);
   const B = tgt.branchTarget || 0;
   const bDaily = B / dim, bToday = Math.min(today, dim), bExp = bDaily * bToday;
   const br = { dim, today: bToday, daily: bDaily, target: B, exp: bExp, amt: totAmt, qty: totQty, rc: totRc,
@@ -8960,6 +8963,8 @@ function tgtRender(){
   const C = tgtCompute();
   tgtSetInput('tgtBranchTarget', tgtF(tgt.branchTarget, 0));
   tgtSetInput('tgtWorkDays', String(tgt.workDays));
+  tgtSetInput('tgtMonthDays', tgt.monthDays > 0 ? String(tgt.monthDays) : '');
+  if($('tgtMonthDays')) $('tgtMonthDays').placeholder = C.br.dim;
   tgtSetInput('tgtOffDays', String(tgt.offDays));
   tgtSetInput('tgtTodayDay', tgt.todayDay > 0 ? String(tgt.todayDay) : '');
   $('tgtTodayDay').placeholder = String(new Date().getDate());
@@ -8980,10 +8985,6 @@ function tgtRender(){
   // تنبيهات
   let warn = '';
   if(!tgt.sellers.length) warn += '<div class="tgt-warn">لسه مفيش بائعين — ارفع الشيت أو ضيف بائع من تحت.</div>';
-  if(C.unmatched.length){
-    warn += '<div class="tgt-warn">أسماء موجودة في تاب المبيعات ومش في قائمة السيلز: ' +
-      C.unmatched.map(u=> escapeHtml(u.name) + ' (' + tgtF(u.amt) + ') <button type="button" data-add-name="' + escapeAttr(u.name) + '">إضافة</button>').join(' ') + '</div>';
-  }
   if(C.active.length === 0 && tgt.sellers.length) warn += '<div class="tgt-warn">كل البائعين تاركين العمل — مفيش حد يتوزع عليه الباقي.</div>';
   if(tgt.meta && !tgt.meta.hasDates && C.leavers.length) warn += '<div class="tgt-warn">الشيت مفيهوش عمود تاريخ — محقق التارك بيتحسب بإجمالي الشيت كله مش لحد يوم خروجه (تارجته لسه بيتحسب لحد يوم خروجه).</div>';
   $('tgtWarn').innerHTML = warn;
@@ -9051,7 +9052,7 @@ function tgtMonthInfo(){
   const ym = tgt.meta && tgt.meta.ym;
   const now = new Date();
   const y = ym ? Math.floor(ym / 100) : now.getFullYear(), m = ym ? (ym % 100) : (now.getMonth() + 1);
-  return { y, m, dim: new Date(y, m, 0).getDate() };
+  return { y, m, dim: tgtDim(y, m) };
 }
 function tgtWeekRange(){
   const mi = tgtMonthInfo(), today = Math.min(tgtToday(), mi.dim);
@@ -10406,6 +10407,7 @@ $('tgtUploadCard') && ['dragover','dragenter'].forEach(n=> $('tgtUploadCard').ad
 $('tgtUploadCard') && $('tgtUploadCard').addEventListener('drop', e=>{ e.preventDefault(); const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]; if(f) tgtHandleFile(f); });
 $('tgtBranchTarget') && $('tgtBranchTarget').addEventListener('change', ()=>{ tgt.branchTarget = Math.max(0, tgtNum($('tgtBranchTarget').value)); tgtPersist(); tgtRender(); });
 $('tgtBranchTarget') && $('tgtBranchTarget').addEventListener('keydown', e=>{ if(e.key === 'Enter'){ e.preventDefault(); e.currentTarget.blur(); } });
+  $('tgtMonthDays').addEventListener('change', ()=>{ const n = Math.round(tgtNum($('tgtMonthDays').value)); tgt.monthDays = n > 0 ? Math.min(31, Math.max(28, n)) : 0; $('tgtMonthDays').blur(); tgtPersist(); tgtRender(); });
 $('tgtWorkDays') && $('tgtWorkDays').addEventListener('change', ()=>{ const n = Math.round(tgtNum($('tgtWorkDays').value)); tgt.workDays = n > 0 ? n : 26; tgtPersist(); tgtRender(); });
 $('tgtOffDays') && $('tgtOffDays').addEventListener('change', ()=>{ const n = Math.round(tgtNum($('tgtOffDays').value)); tgt.offDays = n >= 0 ? n : 2; tgtPersist(); tgtRender(); });
 $('tgtTodayDay') && $('tgtTodayDay').addEventListener('change', ()=>{ const n = Math.round(tgtNum($('tgtTodayDay').value)); tgt.todayDay = (n >= 1 && n <= 31) ? n : 0; tgtPersist(); tgtRender(); });
@@ -12342,6 +12344,65 @@ document.addEventListener('keydown', function(e){
     });
   });
   window.__att = { parseRows: parseRows, summary: summary };
+})();
+</script>
+<style id="mobileTables">
+@media screen and (max-width:950px), screen and (max-height:500px){
+  html body #tgtTopBox, html body #tgtWkTopBox{position:static !important;}
+  html body table.m-fit{min-width:0 !important;width:100% !important;}
+  html body table.m-fit th, html body table.m-fit td{min-width:0 !important;white-space:normal !important;padding:4px 2px !important;font-size:11px !important;}
+  html body table.m-fit input{width:40px !important;font-size:12px !important;}
+  html body table.m-fit .tgt-pill{min-width:0;padding:2px 4px;font-size:11px;}
+}
+@media screen and (max-width:600px){
+  html body table.m-cards, html body table.m-cards tbody, html body table.m-cards tfoot{display:block !important;width:100% !important;min-width:0 !important;}
+  html body table.m-cards thead{display:none !important;}
+  html body table.m-cards tr{display:grid !important;grid-template-columns:1fr 1fr;border:2px solid #94a3b8;border-radius:10px;margin:0 0 10px;overflow:hidden;transform:none !important;filter:none !important;}
+  html body table.m-cards td{display:block !important;position:static !important;width:auto !important;min-width:0 !important;white-space:normal !important;text-align:center;font-size:13px !important;padding:6px 4px !important;overflow-wrap:anywhere;}
+  html body table.m-cards td[data-label]::before{content:attr(data-label);display:block;font-size:10.5px;font-weight:700;opacity:.7;}
+  html body table.m-cards td.nm, html body table.m-cards td[colspan]{grid-column:1 / -1;}
+}
+</style>
+<script id="mobileTablesJs">
+(function(){
+  var ids=['screen-target','screen-salespanel'], timer;
+  function labels(t){
+    var grid=[];
+    if(!t.tHead) return [];
+    Array.prototype.forEach.call(t.tHead.rows,function(tr,r){
+      var c=0; grid[r]=grid[r]||[];
+      Array.prototype.forEach.call(tr.cells,function(h){
+        while(grid[r][c]!==undefined) c++;
+        var x=h.textContent.replace(/▼/g,'').trim();
+        for(var i=0;i<h.rowSpan;i++){ grid[r+i]=grid[r+i]||[]; for(var j=0;j<h.colSpan;j++) grid[r+i][c+j]=x; }
+        c+=h.colSpan;
+      });
+    });
+    return grid[t.tHead.rows.length-1]||[];
+  }
+  function fit(){
+    var small=matchMedia('(max-width:950px), (max-height:500px)').matches, phone=matchMedia('(max-width:600px)').matches;
+    ids.forEach(function(id){
+      var sc=document.getElementById(id); if(!sc) return;
+      sc.querySelectorAll('table').forEach(function(t){
+        t.style.zoom=''; t.classList.toggle('m-cards',phone && !!t.tHead); t.classList.toggle('m-fit',small && !(phone && t.tHead));
+        if(phone && t.tHead){
+          var L=labels(t);
+          Array.prototype.forEach.call(t.rows,function(tr){
+            if(tr.parentNode===t.tHead) return;
+            var c=0;
+            Array.prototype.forEach.call(tr.cells,function(td){ if(td.colSpan===1 && L[c]) td.setAttribute('data-label',L[c]); c+=td.colSpan; });
+          });
+        } else if(small){
+          var w=t.parentElement.clientWidth, n=t.scrollWidth;
+          if(w && n>w) t.style.zoom=w/n;
+        }
+      });
+    });
+  }
+  function later(){ clearTimeout(timer); timer=setTimeout(fit,120); }
+  ids.forEach(function(id){ var sc=document.getElementById(id); if(sc) new MutationObserver(later).observe(sc,{childList:true,subtree:true}); });
+  addEventListener('resize',later); addEventListener('orientationchange',later); document.addEventListener('click',later); later();
 })();
 </script>
 </body>
