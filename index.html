@@ -6208,7 +6208,7 @@ function loadCntSheet(){
     });
     const rowIndex = new Map();
     Object.keys(raw.rowIndex || {}).forEach(dept=>{
-      rowIndex.set(dept, (raw.rowIndex[dept] || []).map(r=>({ code: r.code, size: r.size, qty: r.qty, loc: r.loc })));
+      rowIndex.set(dept, (raw.rowIndex[dept] || []).map(r=>({ code: r.code, size: r.size, qty: r.qty, loc: r.loc, price: r.price })));
     });
     cntIndex = index;
     cntRowIndex = rowIndex;
@@ -6384,6 +6384,7 @@ function processCountRows(rows){
   let startIdx = 0;
   const firstQty = parseFloat((rows[0]||[])[1]);
   if(isNaN(firstQty)) startIdx = 1;
+  const priceCol = startIdx ? (rows[0]||[]).findIndex(h=> /price|سعر/i.test(String(h))) : -1;
   for(let i=startIdx; i<rows.length; i++){
     const row = rows[i];
     if(!row || row.length === 0) continue;
@@ -6392,7 +6393,8 @@ function processCountRows(rows){
     const qty = parseFloat(row[1]) || 0;
     const deptRaw = (row[2] !== undefined && row[2] !== null) ? String(row[2]).trim() : '';
     const dept = shortDept(deptRaw);
-    const loc = (row[3] !== undefined && row[3] !== null) ? String(row[3]).trim() : '-';
+    const price = priceCol >= 0 ? (parseFloat(String(row[priceCol]).replace(/,/g,'')) || 0) : 0;
+    const loc = (priceCol !== 3 && row[3] !== undefined && row[3] !== null) ? String(row[3]).trim() : '-';
     const { code: rawCode, size } = splitCodeSize(rawCodeSize);
     const code = fixLeadingZero(rawCode);
     if(!code) continue;
@@ -6403,7 +6405,7 @@ function processCountRows(rows){
     if(!entry.depts.has(deptKey)) entry.depts.set(deptKey, { total:0, loc: loc === '-' ? '-' : loc });
     entry.depts.get(deptKey).total += qty;
     if(!rowIndex.has(deptKey)) rowIndex.set(deptKey, []);
-    rowIndex.get(deptKey).push({ code, size: size || '-', qty, loc });
+    rowIndex.get(deptKey).push({ code, size: size || '-', qty, loc, price });
   }
   return { index, rowIndex, depts: Array.from(deptSet) };
 }
@@ -6712,6 +6714,20 @@ function sortCntSizes(sizeMap){
   });
 }
 
+function cntPriceOf(code, size){
+  let same = 0, any = 0;
+  cntRowIndex.forEach(rows=> rows.forEach(r=>{
+    if(r.code !== code || !r.price) return;
+    any = any || r.price;
+    if(r.size === size) same = r.price;
+  }));
+  return same || any;
+}
+function cntPriceLabel(code){
+  const set = new Set();
+  cntRowIndex.forEach(rows=> rows.forEach(r=>{ if(r.code === code && r.price) set.add(r.price); }));
+  return Array.from(set).join(' / ');
+}
 function renderCountCard(code){
   const info = cntSizesForCode(code);
   if(!info) return '';
@@ -6754,7 +6770,7 @@ function renderCountCard(code){
     + '<div class="cnt-head">'
     + imgHtml
     + '<div>'
-    + '<div class="cnt-code">'+escapeHtml(code)+'</div>'
+    + '<div class="cnt-code">'+escapeHtml(code)+(cntPriceLabel(code) ? '<div class="cnt-price" style="font-size:22px;font-weight:900;color:#b45309;-webkit-text-fill-color:#b45309;">'+cntPriceLabel(code)+'</div>' : '')+'</div>'
     + '<div class="cnt-dept">'+(Array.from(usedDepts).join(' / ') || '—')+'</div>'
     + '</div>'
     + '</div>'
@@ -6960,6 +6976,7 @@ async function uxStyledExport(o){
       if(k !== last){ gi++; last = k; }
       const vals = r.map(function(v, ci){
         if(o.formulaCol === ci && o.formula) return { formula: o.formula(rowNum), result: v };
+        if(o.valueCol === ci) return { formula: o.valueFormula(rowNum), result: v };
         return (v === '' || v == null) ? null : v;
       });
       const xr = ws.addRow(vals); xr.height = 23.25;
@@ -6981,6 +6998,25 @@ async function uxStyledExport(o){
         ]
       });
     }
+    if(o.moneySummary && rows.length){
+      const sm = wb.addWorksheet('ملخص الفلوس');
+      const end = rows.length + 1, src = "'" + ws.name + "'!";
+      const val = src + '$K$2:$K$' + end, dpt = src + '$I$2:$I$' + end;
+      const add = function(vals, fill){ const x = sm.addRow(vals); x.height = 23.25; for(let c = 1; c <= 4; c++){ const cell = x.getCell(c); cell.font = font; cell.alignment = al; cell.border = border; cell.numFmt = '#,##0.00'; if(fill) cell.fill = orange; } };
+      add(['الدبارتمنت', 'عجز', 'زيادة', 'الصافي'], true);
+      const depts = Array.from(new Set(rows.map(r=> r[8])));
+      depts.forEach(function(d){
+        const n = sm.rowCount + 1;
+        const vals = rows.filter(r=> r[8] === d).map(r=> r[10]);
+        const sh = vals.filter(v=> v > 0).reduce((a,b)=> a+b, 0), ex = -vals.filter(v=> v < 0).reduce((a,b)=> a+b, 0);
+        add([d, { formula: 'SUMIFS(' + val + ',' + dpt + ',A' + n + ',' + val + ',">0")', result: sh },
+                { formula: '-SUMIFS(' + val + ',' + dpt + ',A' + n + ',' + val + ',"<0")', result: ex },
+                { formula: 'B' + n + '-C' + n, result: sh - ex }]);
+      });
+      const last = sm.rowCount, tot = function(L){ return { formula: 'SUM(' + L + '2:' + L + last + ')' }; };
+      add(['الإجمالي', tot('B'), tot('C'), tot('D')], true);
+      [22, 24, 24, 24].forEach((w,i)=>{ sm.getColumn(i+1).width = w; });
+    }
     const buf = await wb.xlsx.writeBuffer();
     const blob = new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
     const url = URL.createObjectURL(blob);
@@ -6997,7 +7033,7 @@ async function uxStyledExport(o){
 function renderCountExport(){
   const depts = cntSelectedDepts();
   if(depts.length === 0){ showToast('اختار دبارتمنت واحد أو أكتر الأول.'); return; }
-  const header = ['الكود', 'المقاس', 'توتال', 'Floor', 'Stock', 'النتيجة', 'العلامة', 'الدبارتمنت', 'اللوكيشن'];
+  const header = ['الكود', 'السعر', 'المقاس', 'توتال', 'Floor', 'Stock', 'النتيجة', 'العلامة', 'الدبارتمنت', 'اللوكيشن', 'قيمة الفرق'];
   const rowsData = [header];
   const gkeys = [];
   const qtyOf = (code, size)=>{
@@ -7027,11 +7063,12 @@ function renderCountExport(){
       }else{
         mark = 'زيادة';
       }
-      rowsData.push([r.code, r.size, r.qty, floor === 0 ? '' : floor, stock === 0 ? '' : stock, result, result === 0 ? '' : mark, d, r.loc]);
+      const price = cntPriceOf(r.code, r.size);
+      rowsData.push([r.code, price, r.size, r.qty, floor === 0 ? '' : floor, stock === 0 ? '' : stock, result, result === 0 ? '' : mark, d, r.loc, result * price]);
       gkeys.push(r.code);
     });
   });
-  uxStyledExport({ sheet: 'الجرد', header: header, rows: rowsData.slice(1), keys: gkeys, formulaCol: 5, formula: function(n){ return 'C' + n + '-(D' + n + '+E' + n + ')'; }, filename: branchFname('جرد_و_ترصيد') });
+  uxStyledExport({ sheet: 'الجرد', header: header, rows: rowsData.slice(1), keys: gkeys, formulaCol: 6, formula: function(n){ return 'D' + n + '-(E' + n + '+F' + n + ')'; }, valueCol: 10, valueFormula: function(n){ return 'G' + n + '*B' + n; }, moneySummary: true, filename: branchFname('جرد_و_ترصيد') });
 }
 
 function cntOpen(){
